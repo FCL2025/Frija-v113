@@ -25,6 +25,7 @@ import java.net.SocketAddress;
 import org.apache.mina.core.session.IoSession;
 
 import handling.MaplePacket;
+import tools.MapleAESOFB;
 
 /**
  * What {@code MapleClient.getSession()} hands out: the five things the rest of
@@ -52,6 +53,8 @@ import handling.MaplePacket;
  */
 public final class MapleSession {
 
+    private static final System.Logger LOG = System.getLogger(MapleSession.class.getName());
+
     private final IoSession session;
 
     public MapleSession(final IoSession session) {
@@ -74,8 +77,21 @@ public final class MapleSession {
      * releasing the lock in between - the send cipher chains its IV from one
      * packet to the next, so a client that receives two packets in the other
      * order can never resynchronise.
+     *
+     * <p>A packet longer than {@link MapleAESOFB#MAX_PACKET_LENGTH} is logged
+     * and <b>not sent</b>. Its length does not fit the header, so the client
+     * would cut it short, fail with error 38 and take the rest of the bytes for
+     * new packets. That is how the cash shop broke in 2026-09 without a single
+     * line in any log.
      */
     public void write(final MaplePacket packet) {
+        final byte[] bytes = packet.getBytes();
+        if (bytes.length > MapleAESOFB.MAX_PACKET_LENGTH) {
+            LOG.log(System.Logger.Level.ERROR, String.format(
+                    "封包 0x%02X%02X 長達 %d bytes，超過上限 %d，沒有送給 %s",
+                    bytes[1], bytes[0], bytes.length, MapleAESOFB.MAX_PACKET_LENGTH, getRemoteAddress()));
+            return;
+        }
         session.write(packet);
     }
 

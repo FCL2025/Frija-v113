@@ -31,6 +31,12 @@ import server.MapleItemInformationProvider;
 import tools.Encodings;
 
 /**
+ * Puts every item of Commodity.img on sale by inserting a row for it into
+ * cashshop_modified_items, about 3800 more than sql/twmsv113.sql has.
+ *
+ * <p>That is more than the shop can show: all rows travel in one CS_OPEN packet
+ * of at most 65535 bytes, so {@code MTSCSPacket.warpCS} leaves part of these
+ * rows out again. Delete the ones that are not wanted afterwards.
  *
  * @author Flower
  */

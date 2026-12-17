@@ -184,4 +184,17 @@ class MapleAESOFBTest {
         return ((header[0] & 0xFF) << 24) | ((header[1] & 0xFF) << 16)
                 | ((header[2] & 0xFF) << 8) | (header[3] & 0xFF);
     }
+
+    @Test
+    @DisplayName("the header carries lengths up to MAX_PACKET_LENGTH; a longer one comes out wrong")
+    void headerLengthLimit() {
+        assertEquals(MapleAESOFB.MAX_PACKET_LENGTH, lengthInHeader(MapleAESOFB.MAX_PACKET_LENGTH));
+        assertEquals(41000, lengthInHeader(41000));
+        // What the client was told about the cash shop packet that gave error 38.
+        assertEquals(36465, lengthInHeader(102000));
+    }
+
+    private static int lengthInHeader(final int length) {
+        return MapleAESOFB.getPacketLength(java.nio.ByteBuffer.wrap(cipher().getPacketHeader(length)).getInt());
+    }
 }

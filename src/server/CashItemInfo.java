@@ -119,6 +119,49 @@ public class CashItemInfo {
             }
         }
 
+        /**
+         * The flags this row is sent with: {@link #flags} minus every field
+         * whose value the client already has in its own Commodity.img. A field
+         * whose flag is absent keeps its WZ value on the client, so the item
+         * looks the same and the row is up to 12 bytes shorter - which matters,
+         * because all of them have to fit into one packet (see
+         * {@code MTSCSPacket.warpCS}).
+         *
+         * <p>Fields {@code extra_flags} asks for explicitly are always sent.
+         * Gender is never dropped: some Commodity.img entries have none, and
+         * what the client assumes then is not known.
+         *
+         * @param wz the item as Commodity.img has it, or null
+         */
+        public int wireFlags(final CashItemInfo wz) {
+            if (wz == null || wz.itemId <= 0) { // nothing to compare with
+                return flags;
+            }
+            int known = 0;
+            if (itemid == wz.itemId) {
+                known |= 0x1;
+            }
+            if (count == wz.count) {
+                known |= 0x2;
+            }
+            if (discountPrice == wz.price) {
+                known |= 0x4;
+            }
+            if (period == wz.expire) {
+                known |= 0x20;
+            }
+            return flags & ~(known & ~extra_flags);
+        }
+
+        /**
+         * True for a row that looks like {@code tools.wztosql.CashShopDumper}
+         * wrote it. The dumper puts 0 in both columns, the hand-made rows use
+         * -2 and -1. These are the first to go when the shop does not fit.
+         */
+        public boolean isDumped() {
+            return mark == 0 && priority == 0;
+        }
+
         public CashItemInfo toCItem(CashItemInfo backup) {
             if (cii != null) {
                 return cii;

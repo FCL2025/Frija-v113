@@ -199,12 +199,21 @@ public class MapleAESOFB {
     }
 
     /**
+     * The longest packet v113 can carry: the header has 16 bits for the length.
+     * {@link #getPacketHeader} silently writes a wrong length for anything
+     * longer, e.g. 36465 for 102000.
+     */
+    public static final int MAX_PACKET_LENGTH = 0xFFFF;
+
+    /**
      * Generates a packet header for a packet that is <code>length</code> long.
      *
      * @param length How long the packet that this header is for is.
      * @return The header.
      */
     public byte[] getPacketHeader(int length) {
+        // Above MAX_PACKET_LENGTH the result is simply wrong; MapleSession.write
+        // refuses such a packet before it gets here.
         int iiv = (((iv[3]) & 0xFF) | ((iv[2] << 8) & 0xFF00)) ^ mapleVersion;
         int mlength = (((length << 8) & 0xFF00) | (length >>> 8)) ^ iiv;
 

@@ -34,20 +34,30 @@ import server.CashItemInfo.CashModInfo;
 import handling.MaplePacket;
 import handling.SendPacketOpcode;
 import constants.ServerConstants;
-import java.util.Collection;
 import tools.Pair;
 import java.util.Map;
 import java.util.Map.Entry;
 import server.MTSStorage.MTSItemInfo;
 import tools.HexTool;
 import tools.KoreanDateUtil;
+import tools.MapleAESOFB;
 import tools.data.output.MaplePacketLittleEndianWriter;
 
 public class MTSCSPacket {
 
+    private static final System.Logger LOG = System.getLogger(MTSCSPacket.class.getName());
+
     private static final byte[] warpCS = HexTool.getByteArrayFromHexString("00 00 0A 00 50 10 27 00 00 00 5A 00 00 00 00 00 00 00 00 00 00 00 00 FF 00 00 00 00 00 00 00 00 00");
     private static final byte[] warpCS2 = HexTool.getByteArrayFromHexString("06 00 00 00 31 00 30 00 31 00 00 00 00 00 00 00 05 00 0E 00 05 00 08 06 A0 01 14 00 C8 FE 8D 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 03 00 13 00 0A 01 0C 06 06 00 00 00 31 00 30 00 31 00 00 00 00 00 00 00 03 00 16 00 0D 00 0C 06 90 01 14 00 F8 36 8C 06 31 00 00 00 00 00 00 00 03 00 19 00 10 01 0C 06 06 00 00 00 31 00 30 00");
   
+    /**
+     * CS_OPEN. The character, every modified item and the rest of the shop all
+     * travel in this one packet, and a packet cannot be longer than
+     * {@link MapleAESOFB#MAX_PACKET_LENGTH}. So the fixed parts are built
+     * first and the item list gets what is left; items that do not fit are left
+     * out with a WARNING. They keep their WZ state on the client, i.e. they are
+     * simply not for sale.
+     */
     public static MaplePacket warpCS(MapleClient c) {
         final MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
 
@@ -56,28 +66,46 @@ public class MTSCSPacket {
         PacketHelper.addCharacterInfo(mplew, c.getPlayer());
         mplew.writeMapleAsciiString(c.getAccountName());
 
-        Collection<CashModInfo> cmi = CashItemFactory.getInstance().getAllModInfo();
         mplew.writeInt(0);
-        mplew.writeShort(cmi.size());
-        for (CashModInfo cm : cmi) {
-            addModCashItemInfo(mplew, cm);
-        }
-        mplew.write(warpCS);
-        mplew.write(warpCS2);
+
+        final MaplePacketLittleEndianWriter tail = new MaplePacketLittleEndianWriter(1200);
+        tail.write(warpCS);
+        tail.write(warpCS2);
 
         int[] itemz = CashItemFactory.getInstance().getBestItems();
         for (int i = 1; i <= 8; i++) {
             for (int j = 0; j <= 1; j++) {
                 for (int item : itemz) {
-                    mplew.writeInt(i);
-                    mplew.writeInt(j);
-                    mplew.writeInt(item);
+                    tail.writeInt(i);
+                    tail.writeInt(j);
+                    tail.writeInt(item);
                 }
             }
          }
-        mplew.writeShort(0); //stock
-        mplew.writeShort(0); //limited goods 1-> A2 35 4D 00 CE FD FD 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 FF FF FF FF FF FF FF FF 06 00 00 00 1F 1C 32 01 A7 3F 32 01 FF FF FF FF FF FF FF FF 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00
-        mplew.write(0); //eventON
+        tail.writeShort(0); //stock
+        tail.writeShort(0); //limited goods 1-> A2 35 4D 00 CE FD FD 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 FF FF FF FF FF FF FF FF 06 00 00 00 1F 1C 32 01 A7 3F 32 01 FF FF FF FF FF FF FF FF 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+        tail.write(0); //eventON
+
+        final List<CashModInfo> cmi = CashItemFactory.getInstance().getModInfoForClient();
+        final int room = MapleAESOFB.MAX_PACKET_LENGTH - mplew.size() - 2 - tail.size(); // 2 = the item count
+        final MaplePacketLittleEndianWriter items = new MaplePacketLittleEndianWriter(Math.max(32, room));
+        int sent = 0;
+        for (CashModInfo cm : cmi) {
+            final MaplePacketLittleEndianWriter item = new MaplePacketLittleEndianWriter();
+            addModCashItemInfo(item, cm);
+            if (items.size() + item.size() > room) {
+                break;
+            }
+            items.write(item);
+            sent++;
+        }
+        if (sent < cmi.size()) {
+            LOG.log(System.Logger.Level.WARNING, "商城道具太多，一個封包放不下：" + c.getPlayer().getName()
+                    + " 只收到 " + cmi.size() + " 件中的 " + sent + " 件。請減少 cashshop_modified_items 的筆數");
+        }
+        mplew.writeShort(sent);
+        mplew.write(items);
+        mplew.write(tail);
 
         return mplew.getPacket();
     }
@@ -330,7 +358,7 @@ public class MTSCSPacket {
     }
 
     public static void addModCashItemInfo(MaplePacketLittleEndianWriter mplew, CashModInfo item) {
-        int flags = item.flags;
+        final int flags = item.wireFlags(CashItemFactory.getInstance().getWzItem(item.sn));
         mplew.writeInt(item.sn);
         mplew.writeInt(flags);
         if ((flags & 0x1) != 0) {

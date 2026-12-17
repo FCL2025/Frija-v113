@@ -91,6 +91,16 @@ public final class MaplePacketLittleEndianWriter extends GenericLittleEndianWrit
         return new ByteArrayMaplePacket(baos.toByteArray());
     }
 
+    /** How many bytes have been written so far. */
+    public int size() {
+        return baos.size();
+    }
+
+    /** Appends everything written to <code>other</code> so far. */
+    public void write(final MaplePacketLittleEndianWriter other) {
+        write(other.baos.toByteArray());
+    }
+
     /**
      * Changes this packet into a human-readable hexadecimal stream of bytes.
      *

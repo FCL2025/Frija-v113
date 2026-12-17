@@ -7,6 +7,7 @@ import database.DatabaseConnection;
 import java.io.File;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Collection;
 import java.util.concurrent.ConcurrentHashMap;
@@ -200,6 +201,31 @@ public class CashItemFactory {
             initialize();
         }
         return itemMods.values();
+    }
+
+    /**
+     * The modified items worth telling a client about, most important first:
+     * hand-made rows before the ones {@code CashShopDumper} generated, then by
+     * serial, so that whatever {@code MTSCSPacket.warpCS} has to leave out is
+     * the same for everybody. A row that is not shown, for an item that is not
+     * on sale in the WZ either, changes nothing the player can see and is
+     * skipped.
+     */
+    public final List<CashModInfo> getModInfoForClient() {
+        final List<CashModInfo> ret = new ArrayList<>();
+        for (final CashModInfo mod : getAllModInfo()) {
+            final CashItemInfo wz = getWzItem(mod.sn);
+            if (mod.showUp || (wz != null && wz.onSale())) {
+                ret.add(mod);
+            }
+        }
+        ret.sort(Comparator.comparing(CashModInfo::isDumped).thenComparingInt(mod -> mod.sn));
+        return ret;
+    }
+
+    /** The item as Commodity.img has it, without cashshop_modified_items. */
+    public final CashItemInfo getWzItem(final int sn) {
+        return itemStats.get(sn);
     }
 
     public final int[] getBestItems() {

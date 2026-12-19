@@ -608,16 +608,6 @@ public class MapleServerHandler extends IoHandlerAdapter implements MapleServerH
         session.getConfig().setIdleTime(IdleStatus.READER_IDLE, 60);
         session.getConfig().setIdleTime(IdleStatus.WRITER_IDLE, 60);
 
-        StringBuilder sb = new StringBuilder();
-        if (channel > -1) {
-            sb.append("[Channel Server] Channel ").append(channel).append(" : ");
-        } else if (cs) {
-            sb.append("[Cash Server]");
-        } else {
-            sb.append("[Login Server]");
-        }
-        sb.append("IoSession opened ").append(address);
-        LOG.log(System.Logger.Level.INFO, sb.toString());
         Client.addClient(client);
 
         FileWriter fw = isLoggedIP(session);

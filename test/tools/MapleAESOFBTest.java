@@ -190,6 +190,8 @@ class MapleAESOFBTest {
     void headerLengthLimit() {
         assertEquals(MapleAESOFB.MAX_PACKET_LENGTH, lengthInHeader(MapleAESOFB.MAX_PACKET_LENGTH));
         assertEquals(41000, lengthInHeader(41000));
+        // The client counts the header along with the packet, in 16 bits.
+        assertEquals(0xFFFF, MapleAESOFB.MAX_PACKET_LENGTH + cipher().getPacketHeader(1).length);
         // What the client was told about the cash shop packet that gave error 38.
         assertEquals(36465, lengthInHeader(102000));
     }

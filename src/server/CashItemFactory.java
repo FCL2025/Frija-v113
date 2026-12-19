@@ -55,12 +55,15 @@ public class CashItemFactory {
             final int itemId = MapleDataTool.getIntConvert("ItemId", field, 0);
             final int SN = MapleDataTool.getIntConvert("SN", field, 0);
 
+            final int price = MapleDataTool.getIntConvert("Price", field, 0);
+
             final CashItemInfo stats = new CashItemInfo(itemId,
                     MapleDataTool.getIntConvert("Count", field, 1),
-                    MapleDataTool.getIntConvert("Price", field, 0), SN,
+                    price, SN,
                     MapleDataTool.getIntConvert("Period", field, 0),
                     MapleDataTool.getIntConvert("Gender", field, 2),
-                    MapleDataTool.getIntConvert("OnSale", field, 0) > 0);
+                    MapleDataTool.getIntConvert("OnSale", field, 0) > 0 && CashModInfo.hasPrice(SN, 0, price),
+                    field.getChildByPath("Gender") != null);
 
             if (SN > 0) {
                 itemStats.put(SN, stats);
@@ -119,7 +122,9 @@ public class CashItemFactory {
      *
      * <p>Serials Commodity.img does not know are skipped, because the old
      * per-serial loop could only ever have found the ones it asked about, and
-     * the size of this map goes out on the wire in the CS_OPEN packet.
+     * the size of this map goes out on the wire in the CS_OPEN packet. So are
+     * items on sale without a price ({@link CashModInfo#hasPrice}), which
+     * {@code CashShopDumper} used to add: they would be free.
      */
     private void loadModInfo() {
         loadModInfo(itemMods);
@@ -149,12 +154,20 @@ public class CashItemFactory {
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("SELECT * FROM cashshop_modified_items");
              ResultSet rs = ps.executeQuery()) {
+            int noPrice = 0;
             while (rs.next()) {
                 final int sn = rs.getInt("serial");
                 if (!itemStats.containsKey(sn)) {
                     continue;
                 }
+                if (rs.getInt("showup") > 0 && !CashModInfo.hasPrice(sn, rs.getInt("discount_price"), itemStats.get(sn).getPrice())) {
+                    noPrice++;
+                    continue;
+                }
                 into.put(sn, new CashModInfo(sn, rs.getInt("discount_price"), rs.getInt("mark"), rs.getInt("showup") > 0, rs.getInt("itemid"), rs.getInt("priority"), rs.getInt("package") > 0, rs.getInt("period"), rs.getInt("gender"), rs.getInt("count"), rs.getInt("meso"), rs.getInt("unk_1"), rs.getInt("unk_2"), rs.getInt("unk_3"), rs.getInt("extra_flags")));
+            }
+            if (noPrice > 0) {
+                LOG.log(System.Logger.Level.INFO, "商城略過 " + noPrice + " 件沒有定價的道具；要販售請先設定價格");
             }
         } catch (Exception e) {
             // ERROR: the map is left as far as the query got, so the cash items
@@ -205,11 +218,12 @@ public class CashItemFactory {
 
     /**
      * The modified items worth telling a client about, most important first:
-     * hand-made rows before the ones {@code CashShopDumper} generated, then by
-     * serial, so that whatever {@code MTSCSPacket.warpCS} has to leave out is
-     * the same for everybody. A row that is not shown, for an item that is not
-     * on sale in the WZ either, changes nothing the player can see and is
-     * skipped.
+     * rows that change an item before rows that only put it on sale (see
+     * {@link #isOnlyPutOnSale}), hand-made rows before the ones
+     * {@code CashShopDumper} generated, then by serial, so that whatever
+     * {@code MTSCSPacket.warpCS} has to leave out is the same for everybody. A
+     * row that is not shown, for an item that is not on sale in the WZ either,
+     * changes nothing the player can see and is skipped.
      */
     public final List<CashModInfo> getModInfoForClient() {
         final List<CashModInfo> ret = new ArrayList<>();
@@ -219,8 +233,25 @@ public class CashItemFactory {
                 ret.add(mod);
             }
         }
-        ret.sort(Comparator.comparing(CashModInfo::isDumped).thenComparingInt(mod -> mod.sn));
+        ret.sort(Comparator.comparing(this::isOnlyPutOnSale)
+                .thenComparing(CashModInfo::isDumped).thenComparingInt(mod -> mod.sn));
         return ret;
+    }
+
+    /** True for a row that tells the client nothing but "this item is on sale". */
+    public final boolean isOnlyPutOnSale(final CashModInfo mod) {
+        return mod.wireFlags(getWzItem(mod.sn)) == CashModInfo.FLAG_ON_SALE;
+    }
+
+    /**
+     * Every serial of Commodity.img that is not for sale, in ascending order:
+     * the exact complement of what {@link #getItem(int)} lets a player buy.
+     */
+    public final int[] getHiddenSerials() {
+        if (!initialized) {
+            initialize();
+        }
+        return itemStats.values().stream().filter(item -> !item.onSale()).mapToInt(CashItemInfo::getSN).sorted().toArray();
     }
 
     /** The item as Commodity.img has it, without cashshop_modified_items. */

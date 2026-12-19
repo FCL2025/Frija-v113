@@ -29,7 +29,6 @@ import client.MapleCharacter;
 import client.inventory.IItem;
 import server.CashShop;
 import server.CashItemFactory;
-import server.CashItemInfo;
 import server.CashItemInfo.CashModInfo;
 import handling.MaplePacket;
 import handling.SendPacketOpcode;
@@ -54,9 +53,15 @@ public class MTSCSPacket {
      * CS_OPEN. The character, every modified item and the rest of the shop all
      * travel in this one packet, and a packet cannot be longer than
      * {@link MapleAESOFB#MAX_PACKET_LENGTH}. So the fixed parts are built
-     * first and the item list gets what is left; items that do not fit are left
-     * out with a WARNING. They keep their WZ state on the client, i.e. they are
-     * simply not for sale.
+     * first and the item list gets what is left.
+     *
+     * <p>What is for sale reaches the client twice. The hidden list
+     * ({@link CashShopItemList#writeHidden}) lets a current Hook.dll work it out
+     * without any row, however large the character is. Rows that only put an item
+     * on sale are for clients with an older Hook.dll; they come last and are
+     * dropped without notice when there is no room, so such a client can miss a
+     * few items. Rows that change an item are needed by everyone, so leaving one
+     * out is worth a WARNING.
      */
     public static MaplePacket warpCS(MapleClient c) {
         final MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
@@ -66,13 +71,14 @@ public class MTSCSPacket {
         PacketHelper.addCharacterInfo(mplew, c.getPlayer());
         mplew.writeMapleAsciiString(c.getAccountName());
 
-        mplew.writeInt(0);
+        final CashItemFactory factory = CashItemFactory.getInstance();
+        CashShopItemList.writeHidden(mplew, factory.getHiddenSerials());
 
         final MaplePacketLittleEndianWriter tail = new MaplePacketLittleEndianWriter(1200);
         tail.write(warpCS);
         tail.write(warpCS2);
 
-        int[] itemz = CashItemFactory.getInstance().getBestItems();
+        int[] itemz = factory.getBestItems();
         for (int i = 1; i <= 8; i++) {
             for (int j = 0; j <= 1; j++) {
                 for (int item : itemz) {
@@ -86,22 +92,22 @@ public class MTSCSPacket {
         tail.writeShort(0); //limited goods 1-> A2 35 4D 00 CE FD FD 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 FF FF FF FF FF FF FF FF 06 00 00 00 1F 1C 32 01 A7 3F 32 01 FF FF FF FF FF FF FF FF 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00
         tail.write(0); //eventON
 
-        final List<CashModInfo> cmi = CashItemFactory.getInstance().getModInfoForClient();
+        final List<CashModInfo> cmi = factory.getModInfoForClient();
         final int room = MapleAESOFB.MAX_PACKET_LENGTH - mplew.size() - 2 - tail.size(); // 2 = the item count
         final MaplePacketLittleEndianWriter items = new MaplePacketLittleEndianWriter(Math.max(32, room));
         int sent = 0;
         for (CashModInfo cm : cmi) {
             final MaplePacketLittleEndianWriter item = new MaplePacketLittleEndianWriter();
-            addModCashItemInfo(item, cm);
+            CashShopItemList.writeItem(item, cm, factory.getWzItem(cm.sn), factory.getPackageItems(cm.sn));
             if (items.size() + item.size() > room) {
                 break;
             }
             items.write(item);
             sent++;
         }
-        if (sent < cmi.size()) {
-            LOG.log(System.Logger.Level.WARNING, "商城道具太多，一個封包放不下：" + c.getPlayer().getName()
-                    + " 只收到 " + cmi.size() + " 件中的 " + sent + " 件。請減少 cashshop_modified_items 的筆數");
+        if (sent < cmi.size() && !factory.isOnlyPutOnSale(cmi.get(sent))) { // the rest are even less important
+            LOG.log(System.Logger.Level.WARNING, "商城修改過的道具太多，一個封包放不下：" + c.getPlayer().getName()
+                    + " 只收到前 " + sent + " 件，其餘會以 WZ 的價格與數量顯示。請減少 cashshop_modified_items 裡和 Commodity.img 不同的筆數");
         }
         mplew.writeShort(sent);
         mplew.write(items);
@@ -355,71 +361,6 @@ public class MTSCSPacket {
         //		mplew.writeShort(quantity);
         //	}
         //}
-    }
-
-    public static void addModCashItemInfo(MaplePacketLittleEndianWriter mplew, CashModInfo item) {
-        final int flags = item.wireFlags(CashItemFactory.getInstance().getWzItem(item.sn));
-        mplew.writeInt(item.sn);
-        mplew.writeInt(flags);
-        if ((flags & 0x1) != 0) {
-            mplew.writeInt(item.itemid);
-        }
-        if ((flags & 0x2) != 0) {
-            mplew.writeShort(item.count);
-        }
-        if ((flags & 0x4) != 0) {
-            mplew.writeInt(item.discountPrice);
-        }
-        if ((flags & 0x8) != 0) {
-            mplew.write(item.unk_1 - 1);
-        }
-        if ((flags & 0x10) != 0) {
-            mplew.write(item.priority);
-        }
-        if ((flags & 0x20) != 0) {
-            mplew.writeShort(item.period);
-        }
-        if ((flags & 0x40) != 0) {
-            mplew.writeInt(0);
-        }
-        if ((flags & 0x80) != 0) {
-            mplew.writeInt(item.meso);
-        }
-        if ((flags & 0x100) != 0) {
-            mplew.write(item.unk_2 - 1);
-        }
-        if ((flags & 0x200) != 0) {
-            mplew.write(item.gender);
-        }
-        if ((flags & 0x400) != 0) {
-            mplew.write(item.showUp ? 1 : 0);
-        }
-        if ((flags & 0x800) != 0) {
-            mplew.write(item.mark);
-        }
-        if ((flags & 0x1000) != 0) {
-            mplew.write(item.unk_3 - 1);
-        }
-        if ((flags & 0x2000) != 0) {
-            mplew.writeShort(0);
-        }
-        if ((flags & 0x4000) != 0) {
-            mplew.writeShort(0);
-        }
-        if ((flags & 0x8000) != 0) {
-            mplew.writeShort(0);
-        }
-        if ((flags & 0x10000) != 0) {
-            List<CashItemInfo> pack = CashItemFactory.getInstance().getPackageItems(item.sn);
-            if (pack == null) {
-                mplew.write(0);
-            } else {
-                mplew.write(pack.size());
-                for (int i = 0; i < pack.size(); i++) {
-                    mplew.writeInt(pack.get(i).getSN());
-                }
-            }
-        }
     }
 
     public static MaplePacket showBoughtCSQuestItem(int price, short quantity, byte position, int itemid) {

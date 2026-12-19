@@ -31,12 +31,12 @@ import server.MapleItemInformationProvider;
 import tools.Encodings;
 
 /**
- * Puts every item of Commodity.img on sale by inserting a row for it into
- * cashshop_modified_items, about 3800 more than sql/twmsv113.sql has.
+ * Puts every cash item of Commodity.img on sale by inserting a row for it into
+ * cashshop_modified_items, about 3600 more than sql/twmsv113.sql has.
  *
- * <p>That is more than the shop can show: all rows travel in one CS_OPEN packet
- * of at most 65535 bytes, so {@code MTSCSPacket.warpCS} leaves part of these
- * rows out again. Delete the ones that are not wanted afterwards.
+ * <p>With a current Hook.dll the client shows all of them. An older one needs a
+ * row per item in the CS_OPEN packet, and {@code MTSCSPacket.warpCS} leaves out
+ * what does not fit into its 65531 bytes.
  *
  * @author Flower
  */
@@ -75,7 +75,7 @@ public class CashShopDumper {
                         dics.put(cat, new ArrayList<>());
                     }
                     boolean check = false;
-                    if (meso > 0) {
+                    if (meso > 0 || !CashModInfo.hasPrice(sn, 0, price)) {
                         check = true;
                     }
                     if (MapleItemInformationProvider.getInstance().getInventoryType(itemId) == MapleInventoryType.EQUIP) {

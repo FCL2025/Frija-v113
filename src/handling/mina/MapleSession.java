@@ -79,9 +79,9 @@ public final class MapleSession {
      * order can never resynchronise.
      *
      * <p>A packet longer than {@link MapleAESOFB#MAX_PACKET_LENGTH} is logged
-     * and <b>not sent</b>. Its length does not fit the header, so the client
-     * would cut it short, fail with error 38 and take the rest of the bytes for
-     * new packets. That is how the cash shop broke in 2026-09 without a single
+     * and <b>not sent</b>. The client would wait for the end of it forever, or,
+     * when the length does not even fit the header, cut it short, fail with error
+     * 38 and take the rest of the bytes for new packets. That is how the cash shop broke in 2026-09 without a single
      * line in any log.
      */
     public void write(final MaplePacket packet) {

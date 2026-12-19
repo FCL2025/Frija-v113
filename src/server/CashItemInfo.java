@@ -9,8 +9,14 @@ public class CashItemInfo {
     private int expire;
     private int gender;
     private boolean onSale;
+    /** Whether Commodity.img states the gender, or {@link #gender} is our default. */
+    private boolean genderStated;
 
     public CashItemInfo(int itemId, int count, int price, int sn, int expire, int gender, boolean sale) {
+        this(itemId, count, price, sn, expire, gender, sale, false);
+    }
+
+    public CashItemInfo(int itemId, int count, int price, int sn, int expire, int gender, boolean sale, boolean genderStated) {
         this.itemId = itemId;
         this.count = count;
         this.price = price;
@@ -18,6 +24,7 @@ public class CashItemInfo {
         this.expire = expire;
         this.gender = gender;
         this.onSale = sale;
+        this.genderStated = genderStated;
     }
 
     public int getId() {
@@ -53,6 +60,28 @@ public class CashItemInfo {
     }
 
     public static class CashModInfo {
+
+        /** Serials of the client's event category: 80000000 to 89999999. */
+        private static final int EVENT_CATEGORY = 8;
+
+        /**
+         * Whether an item has a price to be sold for. Without one it would be free.
+         *
+         * <p>An event item only counts when cashshop_modified_items gives it a price
+         * of its own. Commodity.img has some 800 of them, mostly ordinary potions,
+         * scrolls and chairs that official events gave away, and the client has no
+         * tab for them: it scatters them at random over all the others.
+         *
+         * @param discountPrice the price in cashshop_modified_items; 0 means the
+         *        one of Commodity.img applies
+         * @param wzPrice the price in Commodity.img
+         */
+        public static boolean hasPrice(final int sn, final int discountPrice, final int wzPrice) {
+            return discountPrice > 0 || (wzPrice > 0 && sn / 10000000 != EVENT_CATEGORY);
+        }
+
+        /** The flag of {@link #showUp}. */
+        public static final int FLAG_ON_SALE = 0x400;
 
         public int discountPrice, mark, priority, sn, itemid, flags, period, gender, count, meso, unk_1, unk_2, unk_3, extra_flags;
         public boolean showUp, packagez;
@@ -105,7 +134,7 @@ public class CashItemInfo {
                 this.flags |= 0x200;
             }
             if (this.showUp) {
-                this.flags |= 0x400;
+                this.flags |= FLAG_ON_SALE;
             }
             if (this.mark >= -1 || this.mark <= 3) {
                 this.flags |= 0x800;
@@ -123,13 +152,17 @@ public class CashItemInfo {
          * The flags this row is sent with: {@link #flags} minus every field
          * whose value the client already has in its own Commodity.img. A field
          * whose flag is absent keeps its WZ value on the client, so the item
-         * looks the same and the row is up to 12 bytes shorter - which matters,
-         * because all of them have to fit into one packet (see
-         * {@code MTSCSPacket.warpCS}).
+         * looks the same and the row is shorter - which matters, because all of
+         * them have to fit into one packet (see {@code MTSCSPacket.warpCS}).
+         *
+         * <p>Two fields are left out because of what the client assumes when its
+         * Commodity.img does not have them, as none of ours has a Class: a
+         * negative mark is the client's own "no label" (-1), and the 0 that
+         * {@code CashShopDumper} writes into mark and priority means nothing was
+         * chosen. An entry without a Gender gets -1 on the client, so a gender is
+         * only left out when Commodity.img really states the same one.
          *
          * <p>Fields {@code extra_flags} asks for explicitly are always sent.
-         * Gender is never dropped: some Commodity.img entries have none, and
-         * what the client assumes then is not known.
          *
          * @param wz the item as Commodity.img has it, or null
          */
@@ -149,6 +182,15 @@ public class CashItemInfo {
             }
             if (period == wz.expire) {
                 known |= 0x20;
+            }
+            if (wz.genderStated && gender == wz.gender) {
+                known |= 0x200;
+            }
+            if (mark < 0) {
+                known |= 0x800;
+            }
+            if (isDumped()) {
+                known |= 0x10 | 0x800;
             }
             return flags & ~(known & ~extra_flags);
         }

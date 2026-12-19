@@ -33,10 +33,11 @@
 --
 -- 2026-09 到 2026-12 之間，檔尾還多併了 3840 筆商城道具（tools.wztosql.CashShopDumper
 -- 從 Commodity.img 產生的），cashshop_modified_items 變成 6653 筆。**已於 2026-12-17
--- 移除**：整張表會放進同一個 CS_OPEN 封包，而 v113 的封包最長 65535 bytes，6653 筆
+-- 移除**：整張表會放進同一個 CS_OPEN 封包，而 v113 的封包最長 65531 bytes，6653 筆
 -- 要 100687 bytes，所有人一進商城就跳錯誤 38。現在回到 2813 筆。
--- 伺服器端現在放不下時會自己少送（先捨棄 dumper 產生的那些），所以這段期間建立的
--- 資料庫不清也能進商城，只是有一部分道具不會出現。要清掉就執行（先備份；自己新增的
+-- 2026-12-19 起，搭配新版 Hook.dll 的客戶端能顯示其中 6406 筆（另外 247 筆沒有定價，
+-- 伺服器會略過），所以這段期間建立的
+-- 資料庫不必清；舊版 Hook.dll 也能進商城，只是有一部分道具不會出現。想清掉就執行（先備份；自己新增的
 -- 商品如果 mark 和 priority 也都是 0，會一起被刪）：
 --
 --     DELETE FROM cashshop_modified_items WHERE mark = 0 AND priority = 0;
@@ -370,8 +371,9 @@ CREATE TABLE `cashshop_modified_items` (
 --
 -- 資料表的匯出資料 `cashshop_modified_items`
 --
--- 每一筆都會在玩家進商城時送出去（8～20 bytes），封包上限 65535 bytes 還要扣掉
--- 角色資料，所以不要把整份 Commodity.img 倒進來，理由見檔頭。
+-- 只是把 WZ 商品上架的資料，新版 Hook.dll 不需要逐筆接收；價格、數量、期限等和
+-- Commodity.img 不同的資料才會逐筆送給玩家（10～20 bytes），封包上限 65531 bytes
+-- 還要扣掉角色資料，所以這種資料請控制在兩千筆以內。
 --
 
 INSERT INTO `cashshop_modified_items` (`name`, `serial`, `discount_price`, `mark`, `showup`, `itemid`, `priority`, `package`, `period`, `gender`, `count`, `meso`, `unk_1`, `unk_2`, `unk_3`, `extra_flags`) VALUES

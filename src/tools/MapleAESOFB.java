@@ -199,11 +199,17 @@ public class MapleAESOFB {
     }
 
     /**
-     * The longest packet v113 can carry: the header has 16 bits for the length.
-     * {@link #getPacketHeader} silently writes a wrong length for anything
-     * longer, e.g. 36465 for 102000.
+     * The longest packet the v113 client can receive, opcode included and header
+     * not. The header has 16 bits for the length, but the client also counts the
+     * bytes it has received in 16 bits, <b>with the 4 header bytes</b>
+     * (CInPacket::RawAppendBuffer, 0x6F02E2). From 65532 on that counter wraps
+     * to 0, so the client waits for the rest of the packet forever: no error, no
+     * disconnect, just a black screen when it was CS_OPEN.
+     *
+     * <p>Above 65535 {@link #getPacketHeader} silently writes a wrong length as
+     * well, e.g. 36465 for 102000.
      */
-    public static final int MAX_PACKET_LENGTH = 0xFFFF;
+    public static final int MAX_PACKET_LENGTH = 0xFFFF - 4;
 
     /**
      * Generates a packet header for a packet that is <code>length</code> long.

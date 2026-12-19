@@ -3,7 +3,10 @@ package server.panel;
 import client.CharacterLiveEdit;
 import client.MapleCharacter;
 import client.MapleClient;
+import client.PlayerStats;
+import constants.ServerConstants;
 import database.DatabaseConnection;
+import handling.cashshop.CashShopServer;
 import handling.channel.ChannelServer;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -13,11 +16,13 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import server.MapleCarnivalChallenge;
 
 /**
@@ -69,6 +74,8 @@ final class AccountsApi {
 
     private static final int DEFAULT_PAGE_SIZE = 50;
     private static final int MAX_PAGE_SIZE = 200;
+    /** The highest level a character's {@code gm} column may hold. */
+    private static final int MAX_GM_LEVEL = ServerConstants.PlayerGMRank.ADMIN.getLevel();
     /** Everything on {@code accounts} except the password columns. */
     private static final String ACCOUNT_COLUMNS = "id, name, loggedin, lastlogin, createdat, birthday, banned, banreason, gm, "
             + "email, macs, tempban, greason, ACash, mPoints, gender, SessionIP, points, vpoints, lastlogon, expiration";
@@ -469,7 +476,7 @@ final class AccountsApi {
         final int id = rs.getInt("id");
         final Online o = online.byCharacter.get(id);
         final int job = rs.getInt("job");
-        return Json.obj(
+        final Map<String, Object> row = Json.obj(
                 "id", id,
                 "accountId", rs.getInt("accountid"),
                 "name", rs.getString("name"),
@@ -507,6 +514,44 @@ final class AccountsApi {
                 "online", o != null,
                 "onlineChannel", o == null ? null : o.channel(),
                 "onlineMap", o == null ? null : o.chr().getMapId());
+        if (o != null) {
+            overlayLive(row, o.chr());
+        }
+        return row;
+    }
+
+    /**
+     * Replaces the editable columns with what the online character has right
+     * now. The row is only as fresh as the last save, so without this the edit
+     * form opens on old numbers - a {@code !setgm} since then would show the
+     * old GM level. {@code spawnpoint} stays as stored: a character standing in
+     * a map has no portal, one is only worked out when they are saved.
+     */
+    private static void overlayLive(final Map<String, Object> row, final MapleCharacter chr) {
+        final PlayerStats stat = chr.getStat();
+        row.put("level", (int) chr.getLevel());
+        row.put("exp", chr.getExp());
+        row.put("job", (int) chr.getJob());
+        row.put("jobName", MapleCarnivalChallenge.getJobNameById(chr.getJob()));
+        row.put("str", (int) stat.getStr());
+        row.put("dex", (int) stat.getDex());
+        row.put("int", (int) stat.getInt());
+        row.put("luk", (int) stat.getLuk());
+        row.put("hp", (int) stat.getHp());
+        row.put("mp", (int) stat.getMp());
+        row.put("maxhp", (int) stat.getMaxHp());
+        row.put("maxmp", (int) stat.getMaxMp());
+        row.put("meso", chr.getMeso());
+        row.put("fame", (int) chr.getFame());
+        row.put("ap", (int) chr.getRemainingAp());
+        row.put("sp", Arrays.stream(chr.getRemainingSps()).mapToObj(String::valueOf).collect(Collectors.joining(",")));
+        row.put("map", chr.getMapId());
+        row.put("gm", chr.getGMLevel());
+        row.put("hair", chr.getHair());
+        row.put("face", chr.getFace());
+        row.put("skincolor", (int) chr.getSkinColor());
+        row.put("gender", (int) chr.getGender());
+        row.put("beans", chr.getBeans());
     }
 
     /**
@@ -541,6 +586,15 @@ final class AccountsApi {
         }
         if (values.isEmpty()) {
             throw new Router.HttpError(400, "沒有可寫入的欄位，可用：" + String.join(", ", CHARACTER_EDITABLE.keySet()));
+        }
+        // setGMLevel clamps, the row would not: refuse rather than let the two differ.
+        if (values.get("gm") instanceof Integer gm && (gm < 0 || gm > MAX_GM_LEVEL)) {
+            throw new Router.HttpError(400, "gm 必須是 0～" + MAX_GM_LEVEL);
+        }
+        // In the cash shop they are in no channel, yet leaving it saves the
+        // character from memory: a write to the row alone would be lost.
+        if (o == null && CashShopServer.getPlayerStorage().getCharacterById(id) != null) {
+            throw new Router.HttpError(409, "角色正在商城裡，請等他離開商城再改");
         }
         CharacterLiveEdit.Result live = null;
         if (o != null) {

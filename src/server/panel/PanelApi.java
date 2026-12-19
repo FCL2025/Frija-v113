@@ -4,6 +4,7 @@ import client.MapleCharacter;
 import client.MapleClient;
 import constants.ServerConstants;
 import database.DatabaseConnection;
+import handling.cashshop.CashShopServer;
 import handling.channel.ChannelServer;
 import handling.login.LoginServer;
 import handling.world.World;
@@ -15,12 +16,18 @@ import java.lang.management.MemoryUsage;
 import java.nio.charset.CodingErrorAction;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import server.MapleCarnivalChallenge;
 import server.maps.MapleMap;
@@ -128,25 +135,79 @@ final class PanelApi {
         return out;
     }
 
-    private static List<Object> players() {
+    /**
+     * Every character: the online ones from memory, the rest from the
+     * database. The table is read first, so that someone who logs in while
+     * this runs is listed as online rather than missed.
+     */
+    private static List<Object> players() throws SQLException {
+        final List<Map<String, Object>> stored = new ArrayList<>();
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT c.id, c.name, c.level, c.job, c.map, c.gm, c.accountid, "
+                     + "a.name AS account FROM characters c LEFT JOIN accounts a ON a.id = c.accountid ORDER BY c.id");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                stored.add(storedPlayer(rs));
+            }
+        }
         final List<ChannelServer> sorted = new ArrayList<>(ChannelServer.getAllInstances());
         sorted.sort(Comparator.comparingInt(ChannelServer::getChannel));
         final List<Object> out = new ArrayList<>();
+        final Set<Object> seen = new HashSet<>();
         for (final ChannelServer cs : sorted) {
             // getAllCharacters() is a snapshot copy; a player who logs out
             // while this runs is still in it, with a client that is closing.
             for (final MapleCharacter chr : cs.getPlayerStorage().getAllCharacters()) {
-                try {
-                    out.add(player(chr, cs.getChannel()));
-                } catch (final RuntimeException e) {
-                    // Half torn-down player: skip rather than fail the list.
-                }
+                addOnline(out, seen, chr, cs.getChannel());
+            }
+        }
+        // In the cash shop a character belongs to no channel, but is still in
+        // memory and saved from there - calling them offline would be wrong.
+        for (final MapleCharacter chr : CashShopServer.getPlayerStorage().getAllCharacters()) {
+            addOnline(out, seen, chr, null);
+        }
+        for (final Map<String, Object> row : stored) {
+            if (!seen.contains(row.get("id"))) {
+                out.add(row);
             }
         }
         return out;
     }
 
-    private static Map<String, Object> player(final MapleCharacter chr, final int channel) {
+    private static void addOnline(final List<Object> out, final Set<Object> seen, final MapleCharacter chr, final Integer channel) {
+        if (seen.contains(chr.getId())) {
+            return; // changing channel: in two storages for a moment
+        }
+        try {
+            out.add(player(chr, channel));
+            seen.add(chr.getId());
+        } catch (final RuntimeException e) {
+            // Half torn-down player: the stored row stands in for them.
+        }
+    }
+
+    private static Map<String, Object> storedPlayer(final ResultSet rs) throws SQLException {
+        final int job = rs.getInt("job");
+        final String account = rs.getString("account");
+        return Json.obj(
+                "id", rs.getInt("id"),
+                "name", rs.getString("name"),
+                "level", rs.getInt("level"),
+                "job", job,
+                "jobName", MapleCarnivalChallenge.getJobNameById(job),
+                "online", false,
+                "channel", null,
+                "mapId", rs.getInt("map"),
+                "mapName", Names.maps().getOrDefault(rs.getInt("map"), ""),
+                "accountId", rs.getInt("accountid"),
+                "accountName", account == null ? "" : account,
+                "gmLevel", rs.getInt("gm"),
+                "hidden", false,
+                "ip", "");
+    }
+
+    /** @param channel null for a character in the cash shop */
+    private static Map<String, Object> player(final MapleCharacter chr, final Integer channel) {
         final MapleMap map = chr.getMap();
         final MapleClient c = chr.getClient();
         String ip = "";
@@ -167,9 +228,10 @@ final class PanelApi {
                 "level", chr.getLevel(),
                 "job", chr.getJob(),
                 "jobName", MapleCarnivalChallenge.getJobNameById(chr.getJob()),
+                "online", true,
                 "channel", channel,
                 "mapId", chr.getMapId(),
-                "mapName", map == null ? "" : map.getMapName(),
+                "mapName", map == null ? Names.maps().getOrDefault(chr.getMapId(), "") : map.getMapName(),
                 "accountId", c == null ? 0 : c.getAccID(),
                 "accountName", c == null ? "" : String.valueOf(c.getAccountName()),
                 "gmLevel", chr.getGMLevel(),

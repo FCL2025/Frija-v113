@@ -16,7 +16,7 @@ import tools.Pair;
 
 /**
  * Item, monster and NPC names for the data editors, and a substring search
- * over them.
+ * over them; map names for the player list.
  *
  * <p>Items come from {@code MapleItemInformationProvider.getAllItems()},
  * which the game already caches. Monsters and NPCs are read once from
@@ -30,6 +30,7 @@ final class Names {
     private static volatile Map<Integer, String> items;
     private static volatile Map<Integer, String> mobs;
     private static volatile Map<Integer, String> npcs;
+    private static volatile Map<Integer, String> maps;
 
     private Names() {
     }
@@ -75,6 +76,38 @@ final class Names {
             }
         }
         return m;
+    }
+
+    static Map<Integer, String> maps() {
+        Map<Integer, String> m = maps;
+        if (m == null) {
+            synchronized (Names.class) {
+                m = maps;
+                if (m == null) {
+                    maps = m = readMapNames();
+                }
+            }
+        }
+        return m;
+    }
+
+    /** {@code Map.img} has one more level than the others: region, then id. */
+    private static Map<Integer, String> readMapNames() {
+        final Map<Integer, String> out = new LinkedHashMap<>();
+        final MapleData root = MapleDataProviderFactory.getDataProvider(
+                new File(System.getProperty("net.sf.odinms.wzpath") + "/String.wz")).getData("Map.img");
+        if (root != null) {
+            for (final MapleData region : root.getChildren()) {
+                for (final MapleData child : region.getChildren()) {
+                    try {
+                        out.put(Integer.parseInt(child.getName()), MapleDataTool.getString("mapName", child, ""));
+                    } catch (final NumberFormatException e) {
+                        // Not an id-keyed entry.
+                    }
+                }
+            }
+        }
+        return Collections.unmodifiableMap(out);
     }
 
     private static Map<Integer, String> readStrings(final String img) {

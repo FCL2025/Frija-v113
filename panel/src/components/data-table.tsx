@@ -12,7 +12,9 @@ import {
   type TableOptions,
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
+import { Pager } from '@/components/pager'
 import { cn } from '@/lib/utils'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import {
   Table,
   TableBody,
@@ -49,6 +51,10 @@ export interface DataTableProps<TData> {
   initialSorting?: SortingState
   /** 每一列的額外 class */
   rowClassName?: (row: Row<TData>) => string | undefined
+  /** 每一列的右鍵選單內容（一個 ContextMenuContent）；不給就保留瀏覽器原本的選單 */
+  rowMenu?: (row: TData) => ReactNode
+  /** 每頁列數；不給就不分頁 */
+  pageSize?: number
   className?: string
   /** 載入中且沒有舊資料 */
   loading?: boolean
@@ -67,16 +73,28 @@ export function DataTable<TData>({
   globalFilterFn,
   initialSorting = [],
   rowClassName,
+  rowMenu,
+  pageSize,
   className,
   loading = false,
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>(initialSorting)
+  // 篩選或排序一變就回到第一頁；輪詢換資料則留在原頁
+  const [page, setPage] = useState(0)
+  const [pagedFilter, setPagedFilter] = useState(globalFilter)
+  if (pagedFilter !== globalFilter) {
+    setPagedFilter(globalFilter)
+    setPage(0)
+  }
 
   const table = useReactTable<TData>({
     data,
     columns,
     state: { sorting, globalFilter: globalFilter ?? '' },
-    onSortingChange: setSorting,
+    onSortingChange: (next) => {
+      setSorting(next)
+      setPage(0)
+    },
     getRowId,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -85,9 +103,15 @@ export function DataTable<TData>({
     enableSortingRemoval: true,
   })
 
-  const rows = table.getRowModel().rows
+  const allRows = table.getRowModel().rows
+  const total = allRows.length
+  // 資料變少時，停在最後一頁而不是空白頁
+  const current = pageSize ? Math.min(page, Math.max(0, Math.ceil(total / pageSize) - 1)) : 0
+  const rows = pageSize
+    ? allRows.slice(current * pageSize, (current + 1) * pageSize)
+    : allRows
 
-  return (
+  const body = (
     <div className={cn('overflow-x-auto rounded-lg border', className)}>
       <Table>
         <TableHeader>
@@ -141,21 +165,45 @@ export function DataTable<TData>({
               </TableCell>
             </TableRow>
           ) : (
-            rows.map((row) => (
-              <TableRow key={row.id} className={rowClassName?.(row)}>
-                {row.getVisibleCells().map((cell) => {
-                  const meta = cell.column.columnDef.meta
-                  return (
-                    <TableCell key={cell.id} className={cn(meta?.className, meta?.cellClassName)}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  )
-                })}
-              </TableRow>
-            ))
+            rows.map((row) => {
+              const tr = (
+                <TableRow
+                  key={row.id}
+                  className={cn(rowMenu && 'data-[state=open]:bg-muted', rowClassName?.(row))}
+                >
+                  {row.getVisibleCells().map((cell) => {
+                    const meta = cell.column.columnDef.meta
+                    return (
+                      <TableCell key={cell.id} className={cn(meta?.className, meta?.cellClassName)}>
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </TableCell>
+                    )
+                  })}
+                </TableRow>
+              )
+              if (!rowMenu) return tr
+              return (
+                <ContextMenu key={row.id}>
+                  <ContextMenuTrigger asChild>{tr}</ContextMenuTrigger>
+                  {rowMenu(row.original)}
+                </ContextMenu>
+              )
+            })
           )}
         </TableBody>
       </Table>
+    </div>
+  )
+  if (!pageSize) return body
+  return (
+    <div className="flex flex-col gap-3">
+      {body}
+      <Pager
+        page={current + 1}
+        size={pageSize}
+        total={total}
+        onPage={(p) => setPage(p - 1)}
+      />
     </div>
   )
 }

@@ -24,7 +24,7 @@ export interface SectionMeta {
 export const SECTIONS: readonly SectionMeta[] = [
   { id: 'dashboard', label: '儀表板', icon: LayoutDashboard, group: '監控' },
   { id: 'channels', label: '頻道', icon: Radio, group: '監控' },
-  { id: 'players', label: '線上玩家', icon: Users, group: '監控' },
+  { id: 'players', label: '玩家', icon: Users, group: '監控' },
   { id: 'logs', label: '日誌', icon: FileText, group: '監控' },
   { id: 'actions', label: '即時操作', icon: Zap, group: '管理' },
   { id: 'settings', label: '設定檔', icon: Settings2, group: '管理' },

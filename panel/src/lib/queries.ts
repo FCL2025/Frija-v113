@@ -354,6 +354,7 @@ export function useUpdateCharacter() {
       void qc.invalidateQueries({ queryKey: accountKeys.character(v.id) })
       void qc.invalidateQueries({ queryKey: ['characters', 'list'] })
       void qc.invalidateQueries({ queryKey: ['accounts', 'detail'] })
+      void qc.invalidateQueries({ queryKey: queryKeys.players })
     },
   })
 }

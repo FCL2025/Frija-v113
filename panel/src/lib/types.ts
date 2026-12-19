@@ -66,14 +66,16 @@ export interface ChannelInfo {
   megaphoneMuted: boolean
 }
 
-/** GET /api/players 的單一元素 */
+/** GET /api/players 的單一元素：所有角色，含離線 */
 export interface PlayerInfo {
   id: number
   name: string
   level: number
   job: number
   jobName: string
-  channel: number
+  online: boolean
+  /** 離線或在商城裡時是 null */
+  channel: number | null
   mapId: number
   mapName: string
   accountId: number

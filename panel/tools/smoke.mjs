@@ -131,8 +131,16 @@ try {
   await shot('03-channels')
   t = await go('players')
   const players = await api('/api/players')
-  check('線上玩家', players.length === 0 ? /目前沒有玩家在線上/.test(t) : players.every((p) => t.includes(p.name)), `${players.length} 人`)
+  check('玩家', players.length === 0 ? /還沒有任何角色/.test(t) : t.includes(`共 ${players.length.toLocaleString()} 個角色`) && players.filter((p) => p.online).slice(0, 50).every((p) => t.includes(p.name)), `${players.length} 個角色`)
   await shot('04-players')
+  if (players.length > 0) {
+    // 只開選單，不改玩家的資料
+    await ev(`(() => { const tr = document.querySelector('tbody tr'); const r = tr.getBoundingClientRect(); tr.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: r.x + 40, clientY: r.y + 10 })) })()`); await sleep(500)
+    t = await text()
+    check('玩家：右鍵選單', /編輯角色/.test(t) && /GM 等級/.test(t) && /踢下線/.test(t))
+    await shot('04-players-menu')
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(300)
+  }
   t = await go('logs')
   check('日誌分頁', /日誌/.test(t))
   await shot('05-logs')

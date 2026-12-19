@@ -1,5 +1,6 @@
 package client.messages.commands;
 
+import client.CharacterLiveEdit;
 import client.ISkill;
 import client.MapleCharacter;
 import constants.ServerConstants.PlayerGMRank;
@@ -9,6 +10,7 @@ import client.MapleStat;
 import client.SkillFactory;
 import client.messages.CommandProcessorUtil;
 import database.DatabaseConnection;
+import handling.cashshop.CashShopServer;
 import handling.channel.ChannelServer;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -18,9 +20,10 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import server.MapleItemInformationProvider;
 import server.life.MobSkillFactory;
 import server.quest.MapleQuest;
-import tools.Pair;
 import tools.StringUtil;
 import tools.packet.CharacterPacket;
 
@@ -30,6 +33,11 @@ import tools.packet.CharacterPacket;
  * @author Emilyx3
  */
 public class AdminPlayerCommands {
+
+    /** 新角色的四項能力值。 */
+    private static final int MIN_STAT = 4;
+    /** 客戶端的 HP、MP 上限，PlayerStats 也夾在這個值。 */
+    private static final int MAX_HP_MP = 30000;
 
     /**
      * The "banned until" stamp echoed back to the GM who ran {@code !tempban}.
@@ -337,15 +345,7 @@ public class AdminPlayerCommands {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            ISkill skill = SkillFactory.getSkill(Integer.parseInt(splitted[1]));
-            byte level = (byte) CommandProcessorUtil.getOptionalIntArg(splitted, 2, 1);
-            byte masterlevel = (byte) CommandProcessorUtil.getOptionalIntArg(splitted, 3, 1);
-
-            if (level > skill.getMaxLevel()) {
-                level = skill.getMaxLevel();
-            }
-            c.getPlayer().changeSkillLevel(skill, level, masterlevel);
-            return 1;
+            return giveSkill(c, c.getPlayer(), splitted, 1, "!skill <技能代碼> [等級] [最高等級]");
         }
     }
 
@@ -422,17 +422,31 @@ public class AdminPlayerCommands {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            MapleCharacter victim = c.getChannelServer().getPlayerStorage().getCharacterByName(splitted[1]);
-            ISkill skill = SkillFactory.getSkill(Integer.parseInt(splitted[2]));
-            byte level = (byte) CommandProcessorUtil.getOptionalIntArg(splitted, 3, 1);
-            byte masterlevel = (byte) CommandProcessorUtil.getOptionalIntArg(splitted, 4, 1);
-
-            if (level > skill.getMaxLevel()) {
-                level = skill.getMaxLevel();
+            final String usage = "!giveskill <玩家> <技能代碼> [等級] [最高等級]";
+            if (splitted.length < 3) {
+                c.getPlayer().dropMessage(6, "用法：" + usage);
+                return 0;
             }
-            victim.changeSkillLevel(skill, level, masterlevel);
-            return 1;
+            final MapleCharacter victim = CommandProcessorUtil.findPlayer(c, splitted[1]);
+            return victim == null ? 0 : giveSkill(c, victim, splitted, 2, usage);
         }
+    }
+
+    private static int giveSkill(final MapleClient c, final MapleCharacter target, final String[] splitted,
+            final int position, final String usage) {
+        final Integer id = CommandProcessorUtil.getIntArg(c, splitted, position, 0, Integer.MAX_VALUE, usage);
+        if (id == null) {
+            return 0;
+        }
+        final ISkill skill = SkillFactory.getSkill(id);
+        if (skill == null) {
+            c.getPlayer().dropMessage(6, "技能 " + id + " 不存在。");
+            return 0;
+        }
+        final int level = Math.min(CommandProcessorUtil.getOptionalIntArg(splitted, position + 1, 1), skill.getMaxLevel());
+        final byte masterlevel = (byte) CommandProcessorUtil.getOptionalIntArg(splitted, position + 2, 1);
+        target.changeSkillLevel(skill, (byte) level, masterlevel);
+        return 1;
     }
 
     /** 所有職業的技能全滿，包含管理員與活動技能。 */
@@ -493,12 +507,247 @@ public class AdminPlayerCommands {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            c.getPlayer().setRemainingAp((short) CommandProcessorUtil.getOptionalIntArg(splitted, 1, 1));
-            final List<Pair<MapleStat, Integer>> statupdate = new ArrayList<>();
-            c.send(CharacterPacket.updatePlayerStats(statupdate, c.getPlayer().getJob()));
+            final Integer ap = CommandProcessorUtil.getIntArg(c, splitted, 1, 0, Short.MAX_VALUE, "!ap <點數>");
+            if (ap == null) {
+                return 0;
+            }
+            c.getPlayer().setRemainingAp(ap.shortValue());
+            c.getPlayer().updateSingleStat(MapleStat.AVAILABLEAP, ap);
             return 1;
         }
+    }
 
+    /** 直接設定自己的單項能力值。 */
+    public abstract static class SetStat extends CommandExecute {
+
+        private final String column;
+        private final String label;
+        private final int min;
+        private final int max;
+
+        SetStat(final String column, final String label, final int min, final int max) {
+            this.column = column;
+            this.label = label;
+            this.min = min;
+            this.max = max;
+        }
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final Integer value = CommandProcessorUtil.getIntArg(c, splitted, 1, min, max, splitted[0] + " <數值>");
+            if (value == null) {
+                return 0;
+            }
+            CharacterLiveEdit.apply(c.getPlayer(), Map.of(column, value));
+            if (column.startsWith("max")) { // 改上限時順便補滿，setHp / setMp 會夾在實際上限
+                CharacterLiveEdit.apply(c.getPlayer(), Map.of(column.substring(3), MAX_HP_MP));
+            }
+            c.getPlayer().dropMessage(6, label + "已設為 " + value + "。");
+            return 1;
+        }
+    }
+
+    public static class Str extends SetStat {
+
+        public Str() {
+            super("str", "力量", MIN_STAT, Short.MAX_VALUE);
+        }
+    }
+
+    public static class Dex extends SetStat {
+
+        public Dex() {
+            super("dex", "敏捷", MIN_STAT, Short.MAX_VALUE);
+        }
+    }
+
+    public static class Int extends SetStat {
+
+        public Int() {
+            super("int", "智力", MIN_STAT, Short.MAX_VALUE);
+        }
+    }
+
+    public static class Luk extends SetStat {
+
+        public Luk() {
+            super("luk", "幸運", MIN_STAT, Short.MAX_VALUE);
+        }
+    }
+
+    public static class HP extends SetStat {
+
+        public HP() {
+            super("maxhp", "最大 HP ", 1, MAX_HP_MP);
+        }
+    }
+
+    public static class MP extends SetStat {
+
+        public MP() {
+            super("maxmp", "最大 MP ", 1, MAX_HP_MP);
+        }
+    }
+
+    /** 四項能力值與 HP、MP 上限全滿，不改等級。 */
+    public static class MaxStats extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            setAllStats(c, Short.MAX_VALUE, MAX_HP_MP);
+            c.getPlayer().dropMessage(6, "能力值已全滿。");
+            return 1;
+        }
+    }
+
+    /** 四項能力值與 HP、MP 上限回到新角色的數值，不改等級，也不退回能力點數。 */
+    public static class MinStats extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            setAllStats(c, MIN_STAT, 50);
+            c.getPlayer().dropMessage(6, "能力值已還原為最低值。");
+            return 1;
+        }
+    }
+
+    private static void setAllStats(final MapleClient c, final int stat, final int hpMp) {
+        CharacterLiveEdit.apply(c.getPlayer(), Map.of("str", stat, "dex", stat, "int", stat, "luk", stat,
+                "maxhp", hpMp, "maxmp", hpMp, "hp", MAX_HP_MP, "mp", MAX_HP_MP));
+    }
+
+    /** 對自己施放管理員技能：終極祈禱、終極祝福、hyper body、終極輕功。 */
+    public static class Buff extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            for (final int id : new int[]{9001002, 9001003, 9001008, 9001001}) {
+                SkillFactory.getSkill(id).getEffect(1).applyTo(c.getPlayer());
+            }
+            return 1;
+        }
+    }
+
+    public static class CancelBuffs extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            c.getPlayer().cancelAllBuffs();
+            return 1;
+        }
+    }
+
+    public static class Mesos extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final Integer amount = CommandProcessorUtil.getIntArg(c, splitted, 1, -Integer.MAX_VALUE, Integer.MAX_VALUE, "!mesos <數量>");
+            if (amount == null) {
+                return 0;
+            }
+            if (!c.getPlayer().gainMeso(amount, true)) {
+                c.getPlayer().dropMessage(6, "楓幣不足或超過上限，沒有變動。");
+                return 0;
+            }
+            return 1;
+        }
+    }
+
+    public static class GiveMeso extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final Integer amount = CommandProcessorUtil.getIntArg(c, splitted, 2, -Integer.MAX_VALUE, Integer.MAX_VALUE, "!givemeso <玩家> <數量>");
+            final MapleCharacter victim = amount == null ? null : CommandProcessorUtil.findPlayer(c, splitted[1]);
+            if (victim == null) {
+                return 0;
+            }
+            if (!victim.gainMeso(amount, true)) {
+                c.getPlayer().dropMessage(6, victim.getName() + " 的楓幣不足或超過上限，沒有變動。");
+                return 0;
+            }
+            c.getPlayer().dropMessage(6, victim.getName() + " 的楓幣已調整 " + amount + "，目前 " + victim.getMeso() + "。");
+            return 1;
+        }
+    }
+
+    public static class 發點數 extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final Integer amount = CommandProcessorUtil.getIntArg(c, splitted, 2, -Integer.MAX_VALUE, Integer.MAX_VALUE, "!發點數 <玩家> <數量>");
+            final MapleCharacter victim = amount == null ? null : CommandProcessorUtil.findPlayer(c, splitted[1]);
+            if (victim == null) {
+                return 0;
+            }
+            if (!victim.modifyCSPoints(1, amount, true)) {
+                c.getPlayer().dropMessage(6, victim.getName() + " 的點數不足或超過上限，沒有變動。");
+                return 0;
+            }
+            c.getPlayer().dropMessage(6, victim.getName() + " 的點數已調整 " + amount + "，目前 " + victim.getCSPoints(1) + "。");
+            return 1;
+        }
+    }
+
+    /** 發點數給所有線上玩家，包含在購物商城和拍賣裡的。 */
+    public static class 全服發點數 extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final Integer amount = CommandProcessorUtil.getIntArg(c, splitted, 1, -Integer.MAX_VALUE, Integer.MAX_VALUE, "!全服發點數 <數量>");
+            if (amount == null) {
+                return 0;
+            }
+            final List<MapleCharacter> players = new ArrayList<>();
+            for (final ChannelServer cserv : ChannelServer.getAllInstances()) {
+                players.addAll(cserv.getPlayerStorage().getAllCharacters());
+            }
+            // 商城裡的客戶端畫面不同，只改點數、不送訊息
+            final List<MapleCharacter> shoppers = new ArrayList<>(CashShopServer.getPlayerStorage().getAllCharacters());
+            shoppers.addAll(CashShopServer.getPlayerStorageMTS().getAllCharacters());
+
+            int changed = 0;
+            for (final MapleCharacter chr : players) {
+                changed += chr.modifyCSPoints(1, amount, true) ? 1 : 0;
+            }
+            for (final MapleCharacter chr : shoppers) {
+                changed += chr.modifyCSPoints(1, amount, false) ? 1 : 0;
+            }
+            final int refused = players.size() + shoppers.size() - changed;
+            c.getPlayer().dropMessage(6, "已調整 " + changed + " 位玩家的點數"
+                    + (refused > 0 ? "，" + refused + " 位因不足或超過上限沒有變動。" : "。"));
+            return 1;
+        }
+    }
+
+    public static class Hair extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            return setStyle(c, splitted, "Hair", "髮型");
+        }
+    }
+
+    public static class Face extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            return setStyle(c, splitted, "Face", "臉型");
+        }
+    }
+
+    private static int setStyle(final MapleClient c, final String[] splitted, final String type, final String label) {
+        final Integer id = CommandProcessorUtil.getIntArg(c, splitted, 1, 0, Integer.MAX_VALUE, splitted[0] + " <" + label + "代碼>");
+        if (id == null) {
+            return 0;
+        }
+        if (!MapleItemInformationProvider.getInstance().styleExists(type, id)) {
+            c.getPlayer().dropMessage(6, label + " " + id + " 不存在。");
+            return 0;
+        }
+        CharacterLiveEdit.apply(c.getPlayer(), Map.of(type.toLowerCase(), id));
+        c.getPlayer().dropMessage(6, label + "已改為 " + id + "。");
+        return 1;
     }
 
     public static class Job extends CommandExecute {

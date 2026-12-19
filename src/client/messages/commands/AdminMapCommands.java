@@ -13,6 +13,7 @@ import java.awt.Point;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -428,7 +429,12 @@ public class AdminMapCommands {
         }
     }
 
-    public static class KillAllDrops extends CommandExecute {
+    /** 清除地圖上的掉落物，同 {@code !removedrops}。殺怪並掉寶是 {@link KillAllWithDrops}。 */
+    public static class KillAllDrops extends AdminItemCommands.RemoveDrops {
+    }
+
+    /** 殺掉怪物並掉寶；{@link KillAll} 不掉寶。 */
+    public static class KillAllWithDrops extends CommandExecute {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
@@ -798,26 +804,57 @@ public class AdminMapCommands {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            MapleCharacter victim = c.getChannelServer().getPlayerStorage().getCharacterByName(splitted[1]);
-            if (victim != null) {
-                victim.changeMap(c.getPlayer().getMap(), c.getPlayer().getMap().findClosestSpawnpoint(c.getPlayer().getPosition()));
-            } else {
-                int ch = Find.findChannel(splitted[1]);
-                if (ch < 0) {
-                    c.getPlayer().dropMessage(5, "Not found.");
-                    return 0;
-                }
-                victim = ChannelServer.getInstance(ch).getPlayerStorage().getCharacterByName(splitted[1]);
-                c.getPlayer().dropMessage(5, "Victim is cross changing channel.");
-                victim.dropMessage(5, "Cross changing channel.");
-                if (victim.getMapId() != c.getPlayer().getMapId()) {
-                    final MapleMap mapp = victim.getClient().getChannelServer().getMapFactory().getMap(c.getPlayer().getMapId());
-                    victim.changeMap(mapp, mapp.getPortal(0));
-                }
-                victim.changeChannel(c.getChannel());
+            if (splitted.length < 2) {
+                c.getPlayer().dropMessage(6, "用法：!warphere <玩家>");
+                return 0;
             }
+            final MapleCharacter victim = CommandProcessorUtil.findPlayer(c, splitted[1]);
+            if (victim == null) {
+                return 0;
+            }
+            bringHere(c, victim);
             return 1;
         }
+    }
+
+    /** 把所有頻道的玩家傳送過來，已經在同一張地圖的不動。 */
+    public static class WarpAllHere extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final List<MapleCharacter> players = new ArrayList<>();
+            for (final ChannelServer cserv : ChannelServer.getAllInstances()) {
+                players.addAll(cserv.getPlayerStorage().getAllCharacters());
+            }
+            int moved = 0;
+            for (final MapleCharacter chr : players) {
+                if (chr.getMap() == c.getPlayer().getMap()) {
+                    continue;
+                }
+                try {
+                    bringHere(c, chr);
+                    moved++;
+                } catch (final RuntimeException e) { // 一個人失敗不影響其他人
+                    LOG.log(System.Logger.Level.WARNING, "!warpallhere 無法傳送 " + chr.getName(), e);
+                }
+            }
+            c.getPlayer().dropMessage(6, "已傳送 " + moved + " 位玩家。");
+            return 1;
+        }
+    }
+
+    private static void bringHere(final MapleClient c, final MapleCharacter victim) {
+        final MapleMap here = c.getPlayer().getMap();
+        if (victim.getClient().getChannel() == c.getChannel()) {
+            victim.changeMap(here, here.findClosestSpawnpoint(c.getPlayer().getPosition()));
+            return;
+        }
+        victim.dropMessage(5, "正在切換頻道。");
+        if (victim.getMapId() != here.getId()) {
+            final MapleMap target = victim.getClient().getChannelServer().getMapFactory().getMap(here.getId());
+            victim.changeMap(target, target.getPortal(0));
+        }
+        victim.changeChannel(c.getChannel());
     }
 
     public static class LOLCastle extends CommandExecute {

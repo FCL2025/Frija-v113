@@ -1401,6 +1401,19 @@ public class MapleItemInformationProvider {
         }
     }
   
+    /**
+     * 髮型或臉型的圖檔是否存在。客戶端載入不存在的外觀會當掉。
+     *
+     * @param type {@code "Hair"} 或 {@code "Face"}
+     */
+    public boolean styleExists(final String type, final int id) {
+        try {
+            return equipData.getData(type + "/" + StringUtil.getLeftPaddedStr(id + ".img", '0', 12)) != null;
+        } catch (final RuntimeException e) { // 找不到檔案時 XMLWZFile 丟例外
+            return false;
+        }
+    }
+
     public boolean faceExists(int face)
     {
         if (faceList.isEmpty()) {

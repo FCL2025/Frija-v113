@@ -1776,7 +1776,7 @@ if ((c.getPlayer().getSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c
      c.getPlayer().dropMessage(6, "很抱歉為了防止刷廣,所以你每10秒只能用一次.");
             return CashUse.of(used);
         }
-        if (!c.getChannelServer().getMegaphoneMuteState()) {
+        if (!c.getChannelServer().getMegaphoneMuteState() && c.getPlayer().getCanTalk()) {
             final String message = slea.readMapleAsciiString();
 
             if (message.length() > 65) {
@@ -1807,7 +1807,7 @@ if ((c.getPlayer().getSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c
             c.getPlayer().dropMessage(6, "很抱歉為了防止刷廣,所以你每10秒只能用一次.");
             return CashUse.of(used);
         }
-        if (!c.getChannelServer().getMegaphoneMuteState()) {
+        if (!c.getChannelServer().getMegaphoneMuteState() && c.getPlayer().getCanTalk()) {
             final String message = slea.readMapleAsciiString();
 
             if (message.length() > 65) {
@@ -1839,7 +1839,7 @@ if ((c.getPlayer().getSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c
             c.getPlayer().dropMessage(6, "很抱歉為了防止刷廣,所以你每10秒只能用一次.");
             return CashUse.of(used);
         }
-        if (!c.getChannelServer().getMegaphoneMuteState()) {
+        if (!c.getChannelServer().getMegaphoneMuteState() && c.getPlayer().getCanTalk()) {
             final byte numLines = slea.readByte();
             if (numLines > 3) {
                 return CashUse.ABORT;
@@ -1874,7 +1874,7 @@ if ((c.getPlayer().getSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c
             c.getPlayer().dropMessage(6, "很抱歉為了防止刷廣,所以你每10秒只能用一次.");
             return CashUse.of(used);
         }
-        if (!c.getChannelServer().getMegaphoneMuteState()) {
+        if (!c.getChannelServer().getMegaphoneMuteState() && c.getPlayer().getCanTalk()) {
             final String message = slea.readMapleAsciiString();
 
             if (message.length() > 65) {
@@ -1907,7 +1907,7 @@ if ((c.getPlayer().getSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c
             c.getPlayer().dropMessage(6, "很抱歉為了防止刷廣,所以你每10秒只能用一次.");
             return CashUse.of(used);
         }
-        if (!c.getChannelServer().getMegaphoneMuteState()) {
+        if (!c.getChannelServer().getMegaphoneMuteState() && c.getPlayer().getCanTalk()) {
             final String message = slea.readMapleAsciiString();
 
             if (message.length() > 65) {
@@ -1944,7 +1944,7 @@ if ((c.getPlayer().getSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c
             c.getPlayer().dropMessage(6, "很抱歉為了防止刷廣,所以你每10秒只能用一次.");
             return CashUse.of(used);
         }
-        if (!c.getChannelServer().getMegaphoneMuteState()) {
+        if (!c.getChannelServer().getMegaphoneMuteState() && c.getPlayer().getCanTalk()) {
             final String message = slea.readMapleAsciiString();
 
             if (message.length() > 65) {
@@ -1977,7 +1977,7 @@ if ((c.getPlayer().getSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c
             c.getPlayer().dropMessage(6, "很抱歉為了防止刷廣,所以你每10秒只能用一次.");
             return CashUse.of(used);
         }
-        if (!c.getChannelServer().getMegaphoneMuteState()) {
+        if (!c.getChannelServer().getMegaphoneMuteState() && c.getPlayer().getCanTalk()) {
             final String message = slea.readMapleAsciiString();
 
             if (message.length() > 65) {
@@ -2239,7 +2239,7 @@ if ((c.getPlayer().getSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c
             c.getPlayer().dropMessage(6, "很抱歉為了防止刷廣,所以你每10秒只能用一次.");
             return CashUse.of(used);
         }
-        if (!c.getChannelServer().getMegaphoneMuteState()) {
+        if (!c.getChannelServer().getMegaphoneMuteState() && c.getPlayer().getCanTalk()) {
             final String text = slea.readMapleAsciiString();
             if (text.length() > 55) {
                 return CashUse.of(used);

@@ -54,7 +54,7 @@ public class ChatHandler {
                     chr.getMap().broadcastMessage(ChatPacket.getChatText(chr.getId(), text, c.getPlayer().isGM(), unk), c.getPlayer().getPosition());
                 }
             } else {
-                c.send(ChatPacket.serverNotice(6, "You have been muted and are therefore unable to talk."));
+                c.send(ChatPacket.serverNotice(6, "你目前被禁言，無法說話。"));
             }
         }
     }
@@ -69,7 +69,7 @@ public class ChatHandler {
         }
         final String chattext = slea.readMapleAsciiString();
         if (chr == null || !chr.getCanTalk()) {
-            c.send(ChatPacket.serverNotice(6, "You have been muted and are therefore unable to talk."));
+            c.send(ChatPacket.serverNotice(6, "你目前被禁言，無法說話。"));
             return;
         }
         if (CommandProcessor.processCommand(c, chattext, CommandType.NORMAL)) {
@@ -174,6 +174,10 @@ public class ChatHandler {
                 }
                 break;
             case 0x06: // message
+                if (!c.getPlayer().getCanTalk()) {
+                    c.send(ChatPacket.serverNotice(6, "你目前被禁言，無法說話。"));
+                    return;
+                }
                 if (messenger != null) {
                     Messenger.messengerChat(messenger.getId(), slea.readMapleAsciiString(), c.getPlayer().getName());
 
@@ -226,7 +230,7 @@ public class ChatHandler {
             }
             case 6: { // Whisper
                 if (!c.getPlayer().getCanTalk()) {
-                    c.send(ChatPacket.serverNotice(6, "You have been muted and are therefore unable to talk."));
+                    c.send(ChatPacket.serverNotice(6, "你目前被禁言，無法說話。"));
                     return;
                 }
                 c.getPlayer().getCheatTracker().checkMsg();

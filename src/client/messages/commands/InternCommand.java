@@ -3,10 +3,13 @@ package client.messages.commands;
 import client.MapleCharacter;
 import client.MapleClient;
 import client.SkillFactory;
+import client.messages.CommandProcessorUtil;
 import constants.ServerConstants;
 import handling.channel.ChannelServer;
 import handling.world.Broadcast;
 import handling.world.Find;
+import java.util.ArrayList;
+import java.util.List;
 import server.maps.MapleMap;
 import tools.StringUtil;
 import tools.packet.ChatPacket;
@@ -129,32 +132,58 @@ public class InternCommand {
             }
         }
     }
-        public static class spy extends CommandExecute {
-            
-        @Override
-       public int execute(MapleClient c, String[] splitted) {
-            if (splitted.length < 2) {
-                c.getPlayer().dropMessage(6, "使用規則: !spy <玩家名字>");
-            } else {
-                MapleCharacter victim = c.getChannelServer().getPlayerStorage().getCharacterByName(splitted[1]);
-                 if (victim.getGMLevel() > 3) {
-                        c.getPlayer().dropMessage(5, "你不能查看比你高權限的人!");
-                        return 0;
-                    }
-                if (victim != null) {
-                    c.getPlayer().dropMessage(5, "此玩家狀態:");
-                    c.getPlayer().dropMessage(5, "等級: " + victim.getLevel() + "職業: " + victim.getJob() + "名聲: " + victim.getFame());
-                    c.getPlayer().dropMessage(5, "地圖: " + victim.getMapId() +  " - " + victim.getMap().getMapName().toString());
-                    c.getPlayer().dropMessage(5, "力量: " + victim.getStat().getStr() + "  ||  敏捷: " + victim.getStat().getDex() + "  ||  智力: " + victim.getStat().getInt() + "  ||  幸運: " + victim.getStat().getLuk());
-                    c.getPlayer().dropMessage(5, "擁有 " + victim.getMeso() + " 楓幣.");
-                    victim.dropMessage(5, c.getPlayer().getName() + " GM在觀察您..");
-                } else {
-                    c.getPlayer().dropMessage(5, "找不到此玩家.");
-                }
-        }
-            return 1;
+    public static class spy extends GMCommand.spy {
     }
- }
+
+    /** 切換玩家的禁言狀態。換頻道或重新登入都不會解除，伺服器重開後清空。 */
+    public static class Mute extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            if (splitted.length < 2) {
+                c.getPlayer().dropMessage(6, "用法：!mute <玩家>（再打一次解除）");
+                return 0;
+            }
+            final MapleCharacter victim = CommandProcessorUtil.findPlayer(c, splitted[1]);
+            if (victim == null) {
+                return 0;
+            }
+            if (victim.getGMLevel() >= c.getPlayer().getGMLevel()) {
+                c.getPlayer().dropMessage(6, "不能禁言同級或更高權限的人。");
+                return 0;
+            }
+            victim.setMuted(!victim.isMuted());
+            victim.dropMessage(6, victim.isMuted() ? "你已被 GM 禁言。" : "你的禁言已解除。");
+            c.getPlayer().dropMessage(6, victim.getName() + (victim.isMuted() ? " 已禁言。" : " 已解除禁言。"));
+            return 1;
+        }
+    }
+
+    /** 禁言目前地圖上的一般玩家；全部都已禁言時改為全部解除。 */
+    public static class MuteMap extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final List<MapleCharacter> players = new ArrayList<>();
+            boolean mute = false;
+            for (final MapleCharacter chr : c.getPlayer().getMap().getCharactersThreadsafe()) {
+                if (!chr.isStaff() && !chr.isClone()) {
+                    players.add(chr);
+                    mute |= !chr.isMuted();
+                }
+            }
+            if (players.isEmpty()) {
+                c.getPlayer().dropMessage(6, "這張地圖沒有一般玩家。");
+                return 0;
+            }
+            for (final MapleCharacter chr : players) {
+                chr.setMuted(mute);
+                chr.dropMessage(6, mute ? "你已被 GM 禁言。" : "你的禁言已解除。");
+            }
+            c.getPlayer().dropMessage(6, (mute ? "已禁言 " : "已解除禁言 ") + players.size() + " 位玩家。");
+            return 1;
+        }
+    }
 
     public static class online1 extends CommandExecute {
 

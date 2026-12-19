@@ -269,6 +269,8 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
     byte[] petStore;
     private IMaplePlayerShop playerShop;
     MapleParty party;
+    // 被 GM 禁言的角色 id。放在角色物件外面，換頻道或重新登入才不會解除；伺服器重開後清空。
+    private static final Set<Integer> mutedCharacters = ConcurrentHashMap.newKeySet();
     private boolean invincible = false, canTalk = true, clone = false, followinitiator = false, followon = false;
     MapleGuildCharacter mgc;
     private MapleFamilyCharacter mfc;
@@ -2186,15 +2188,18 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         savedLocations[type.getValue()] = -1;
     }
 
-    public void gainMeso(int gain, boolean show) {
-        gainMeso(gain, show, false, false);
+    /**
+     * @return 餘額不足或超過上限而沒有變動時為 false
+     */
+    public boolean gainMeso(int gain, boolean show) {
+        return gainMeso(gain, show, false, false);
     }
 
     public void gainMeso(int gain, boolean show, boolean enableActions) {
         gainMeso(gain, show, enableActions, false);
     }
 
-    public void gainMeso(int gain, boolean show, boolean enableActions, boolean inChat) {
+    public boolean gainMeso(int gain, boolean show, boolean enableActions, boolean inChat) {
         // C10：守門與加總必須是一步，否則兩條執行緒可以各自通過 meso + gain < 0 的檢查後
         // 都寫回自己算出來的值（掉更新），或是在溢位邊界上兩邊都以為自己沒有溢位。
         // 送封包在鎖外，而且送的是「這一次呼叫算出來的」值而不是再讀一次欄位。
@@ -2209,12 +2214,13 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         }
         if (refused) {
             client.send(CharacterPacket.enableActions());
-            return;
+            return false;
         }
         updateSingleStat(MapleStat.MESO, newMeso, enableActions);
         if (show) {
             client.send(CharacterPacket.showMesoGain(gain, inChat));
         }
+        return true;
     }
 
     public void controlMonster(MapleMonster monster, boolean aggro) {
@@ -3172,7 +3178,10 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         dropMessage(6, message);
     }
 
-    public void modifyCSPoints(int type, int quantity, boolean show) {
+    /**
+     * @return 餘額不足或超過上限而沒有變動時為 false
+     */
+    public boolean modifyCSPoints(int type, int quantity, boolean show) {
         // C10：上限守門與加總必須是一步。商城的 handler thread（MTSCSPacket / CashShopOperation）
         // 與面板的 Panel-Worker-N（AccountsApi 改帳號貨幣）會同時進來，中間夾一個「讀 → 判斷 →
         // 寫」就會掉更新。dropMessage 會送封包，所以拒絕訊息也搬到鎖外送。
@@ -3200,13 +3209,14 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             if (show) {
                 dropMessage(-1, refusal);
             }
-            return;
+            return false;
         }
         if (show && quantity != 0) {
             dropMessage(-1, "你" + (quantity > 0 ? "獲得了 " : "失去 ") + quantity + (type == 1 ? " CASH" : " 楓葉點數"));
             // D9：點數增減時的特效，刻意只留上面那行文字訊息。showSpecialEffect 仍在，解開即可用。
             //client.send(CharacterPacket.showSpecialEffect(19));
         }
+        return true;
     }
 
     public int getCSPoints(int type) {
@@ -3760,7 +3770,22 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
     }
 
     public boolean getCanTalk() {
-        return this.canTalk;
+        return this.canTalk && !isMuted();
+    }
+
+    public boolean isMuted() {
+        return mutedCharacters.contains(id);
+    }
+
+    /**
+     * GM 禁言。和 {@link #canTalk(boolean)} 分開，OX 活動結束時才不會順便解除。
+     */
+    public void setMuted(final boolean muted) {
+        if (muted) {
+            mutedCharacters.add(id);
+        } else {
+            mutedCharacters.remove(id);
+        }
     }
 
     public void canTalk(boolean talk) {

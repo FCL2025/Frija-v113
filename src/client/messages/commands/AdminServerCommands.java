@@ -3,6 +3,7 @@ package client.messages.commands;
 import client.MapleCharacter;
 import constants.ServerConstants.PlayerGMRank;
 import client.MapleClient;
+import client.messages.CommandProcessorUtil;
 import handling.MaplePacket;
 import handling.MapleServerHandler;
 import handling.RecvPacketOpcode;
@@ -24,6 +25,7 @@ import server.LiveSettings;
 import server.MapleShopFactory;
 import server.MapleSquad;
 import server.ShutdownServer;
+import server.TimedRate;
 import server.Timer;
 import server.events.MapleEvent;
 import server.events.MapleEventType;
@@ -304,6 +306,27 @@ public class AdminServerCommands {
         public int execute(MapleClient c, String[] splitted) {
             World.toggleMegaphoneMuteState();
             c.getPlayer().dropMessage(6, "Megaphone state : " + (c.getChannelServer().getMegaphoneMuteState() ? "Enabled" : "Disabled"));
+            return 1;
+        }
+    }
+
+    /** 所有頻道的限時倍率，時間到自動還原。 */
+    public static class SetRate extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final String usage = "!setrate <經驗/掉寶/楓幣> <倍率> <分鐘>";
+            final TimedRate type = splitted.length > 1 ? TimedRate.find(splitted[1]) : null;
+            if (type == null) {
+                c.getPlayer().dropMessage(6, "用法：" + usage);
+                return 0;
+            }
+            final Integer rate = CommandProcessorUtil.getIntArg(c, splitted, 2, 1, 100000, usage);
+            final Integer minutes = rate == null ? null : CommandProcessorUtil.getIntArg(c, splitted, 3, 1, 10080, usage);
+            if (minutes == null) {
+                return 0;
+            }
+            type.start(rate, minutes);
             return 1;
         }
     }

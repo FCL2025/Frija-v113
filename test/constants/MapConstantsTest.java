@@ -15,15 +15,11 @@ import org.junit.jupiter.api.Test;
 class MapConstantsTest {
 
     @Test
-    @DisplayName("maxViewRangeSq is 800000, which is not what its comment says")
+    @DisplayName("maxViewRangeSq covers the whole screen at the largest client resolution")
     void maxViewRangeSq() {
-        // The source says `return 800000; // 800 * 800`, but 800 * 800 is 640000.
-        // Every caller compares it against Point.distanceSq, so the view radius the
-        // server actually uses is sqrt(800000) ~ 894 units, not 800. Pinned at the
-        // value the code has rather than the one the comment claims: correcting it
-        // would shrink what every player on every map can see, which is a gameplay
-        // change and not a test's decision.
-        assertEquals(800_000, MapConstants.maxViewRangeSq());
-        assertEquals(640_000, 800 * 800);
+        // With the camera stopped at the edge of the map, the far corner of the screen
+        // is one whole screen away from the player. 3840x2160 is the largest entry of
+        // the resolution list in Frija-TMSLauncher (Hook/Resolution.cpp).
+        assertEquals(3840 * 3840 + 2160 * 2160, MapConstants.maxViewRangeSq());
     }
 }

@@ -62,22 +62,27 @@ public class MapConstants {
             MapleMapObjectType.NPC,
             MapleMapObjectType.MIST));
 
-    /** 視野半徑的平方，換算半徑 ≈ 894.4。詳見 {@link #maxViewRangeSq()}。 */
-    private static final int MAX_VIEW_RANGE_SQ = 800000;
+    /**
+     * 客戶端能選的最大解析度。解析度清單在 Frija-TMSLauncher 的
+     * {@code Hook/Resolution.cpp}，那邊加了更大的就要一起改這裡。
+     */
+    private static final int MAX_SCREEN_WIDTH = 3840;
+    private static final int MAX_SCREEN_HEIGHT = 2160;
+
+    /** 視野半徑的平方，換算半徑 ≈ 4405.8。詳見 {@link #maxViewRangeSq()}。 */
+    private static final int MAX_VIEW_RANGE_SQ =
+            MAX_SCREEN_WIDTH * MAX_SCREEN_WIDTH + MAX_SCREEN_HEIGHT * MAX_SCREEN_HEIGHT;
 
     /**
-     * 視野半徑的平方，值刻意維持 800000。
+     * 視野半徑的平方：最大解析度的畫面對角線。
      *
-     * <p>這裡原本掛著一行 {@code // 800 * 800} 的註解，而 800 * 800 是
-     * 640000，不是 800000——註解是錯的，值不是。七個呼叫端（全部在
-     * {@code server.maps.MapleMap}）都拿它跟 {@code Point.distanceSq} 比，
-     * 所以這台伺服器的實際視野半徑是 sqrt(800000) ≈ 894.4，比那行註解
-     * 宣稱的 800 大約多了 11.8%。
+     * <p>怪物、NPC、掉落物等物件超出這個距離，客戶端就收不到。用對角線而不是
+     * 半個畫面，是因為鏡頭會貼齊地圖邊緣：玩家站在地圖角落時，畫面的另一端離他
+     * 正好是一整個畫面。伺服器不知道每個玩家選哪個解析度，所以一律用最大的。
      *
-     * <p>要讓它符合舊註解就是把值改成 {@code 640000}，但那是<b>遊戲行為
-     * 變更</b>不是修 bug：視野半徑會縮小約 11%（面積少 20%），玩家能看見
-     * 的怪物／其他玩家／掉落物會變少，範圍廣播（攻擊動作、技能特效、
-     * 聊天氣泡）的收件人也會跟著變少。要動請當成一次平衡調整來評估。
+     * <p>2026-12 以前是 800000（半徑 ≈ 894），只夠 800x600。呼叫端全部在
+     * {@code server.maps.MapleMap}，都拿它跟 {@code Point.distanceSq} 比；
+     * 攻擊、撿物等動作的距離檢查是另外的常數，不受影響。
      */
     public static int maxViewRangeSq() {
         return MAX_VIEW_RANGE_SQ;

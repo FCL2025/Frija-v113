@@ -52,6 +52,7 @@ import handling.login.handler.CharLoginHandler;
 import server.MTSStorage;
 import tools.FileoutputUtil;
 import tools.data.input.SeekableLittleEndianAccessor;
+import tools.packet.CharacterPacket;
 import tools.packet.LoginPacket;
 
 /**
@@ -171,6 +172,8 @@ public final class PacketHandlerRegistry {
             // 刻意保留：拍賣場（MTS）是接好的，但本服刻意關閉，改成回一則「目前暫停使用」。
             //                InterServerHandler.enterCS(c, c.getPlayer(), true);
             c.getPlayer().dropMessage(1, "目前暫停使用.");
+            // 客戶端送出後會一直等回應；沒有這行，之後按購物商城等按鈕都不會有反應，直到換地圖。
+            c.send(CharacterPacket.enableActions());
         });
         put(RecvPacketOpcode.MOVE_PLAYER, (slea, c, cs) -> PlayerHandler.movePlayer(slea, c, c.getPlayer()));
         put(RecvPacketOpcode.CHAR_INFO_REQUEST, (slea, c, cs) -> {

@@ -1,5 +1,6 @@
 package constants;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,5 +47,47 @@ class JobConstantsTest {
         assertTrue(JobConstants.isJobFamily(100, 100));
         assertFalse(JobConstants.isJobFamily(110, 100), "an advancement never goes backwards");
         assertFalse(JobConstants.isJobFamily(100, 200));
+    }
+
+    @Test
+    @DisplayName("isJobLineSkill follows one advancement branch")
+    void jobLineSkill() {
+        assertTrue(JobConstants.isJobLineSkill(322, 3000000));
+        assertTrue(JobConstants.isJobLineSkill(322, 3200000));
+        assertTrue(JobConstants.isJobLineSkill(322, 3221001));
+        assertFalse(JobConstants.isJobLineSkill(322, 3100000), "a marksman is not a hunter");
+        assertFalse(JobConstants.isJobLineSkill(321, 3221001), "not advanced that far yet");
+        assertFalse(JobConstants.isJobLineSkill(300, 3200000));
+        assertFalse(JobConstants.isJobLineSkill(112, 2000000));
+
+        assertTrue(JobConstants.isJobLineSkill(1111, 11000000));
+        assertFalse(JobConstants.isJobLineSkill(1111, 11120000));
+        assertTrue(JobConstants.isJobLineSkill(2112, 21000000));
+
+        assertFalse(JobConstants.isJobLineSkill(0, 1000), "beginner skills are not part of the line");
+        assertFalse(JobConstants.isJobLineSkill(1000, 10001000));
+        assertFalse(JobConstants.isJobLineSkill(2000, 20001000));
+    }
+
+    @Test
+    @DisplayName("each family has its own beginner job")
+    void beginnerJob() {
+        assertEquals(0, JobConstants.getBeginnerJob(322));
+        assertEquals(0, JobConstants.getBeginnerJob(900));
+        assertEquals(1000, JobConstants.getBeginnerJob(1111));
+        assertEquals(2000, JobConstants.getBeginnerJob(2112));
+        assertEquals(2001, JobConstants.getBeginnerJob(2218));
+        assertEquals(3000, JobConstants.getBeginnerJob(3512));
+    }
+
+    @Test
+    @DisplayName("event skills are told apart from ordinary beginner skills")
+    void eventSkill() {
+        assertTrue(JobConstants.isEventSkill(1009), "Mu Lung dojo");
+        assertTrue(JobConstants.isEventSkill(10001020), "pyramid");
+        assertTrue(JobConstants.isEventSkill(20001041), "low level riding");
+        assertFalse(JobConstants.isEventSkill(1004), "monster riding");
+        assertFalse(JobConstants.isEventSkill(1007), "maker");
+        assertFalse(JobConstants.isEventSkill(12), "blessing of the fairy");
     }
 }

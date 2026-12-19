@@ -179,6 +179,71 @@ public class JobConstants {
         return false;
     }
 
+    /**
+     * 職業所屬族群的初心者職業 id，初心者技能（0 轉）都掛在它底下。
+     */
+    public static int getBeginnerJob(final int job) {
+        if (isKOC(job)) {
+            return 1000;
+        } else if (isEvan(job)) {
+            return 2001;
+        } else if (isAran(job)) {
+            return 2000;
+        } else if (isResist(job)) {
+            return 3000;
+        }
+        return 0;
+    }
+
+    /**
+     * 技能是否屬於這個職業一路轉職上來的職業線（不含初心者技能）。
+     *
+     * <p>和 {@code Skill.canBeLearnedBy} 不同：那一個只比較各位數的大小，
+     * 箭神（322）會被當成能學獵人（310）的技能。這裡要求二轉的分支相同。
+     */
+    public static boolean isJobLineSkill(final int job, final int skill) {
+        final int skillJob = skill / 10000;
+        if (skillJob == getBeginnerJob(skillJob) || skillJob / 100 != job / 100) {
+            return false;
+        }
+        return skillJob % 100 == 0 || (skillJob / 10 == job / 10 && skillJob % 10 <= job % 10);
+    }
+
+    /**
+     * 只在特定地圖或活動中暫時使用的初心者技能，一般角色不該學會。
+     *
+     * <p>武陵道場的技能尤其不能學：{@code PlayerHandler} 只在角色「沒有」這個技能時
+     * 才檢查地圖並扣除能量。有期限的騎乘技能另由 {@code ISkill.isTimeLimited} 判斷。
+     */
+    public static boolean isEventSkill(final int skill) {
+        if (isMulungSkill(skill) || isPyramidSkill(skill)) {
+            return true;
+        }
+        switch (skill) {
+            case 1016: // 低等級怪物騎乘
+            case 10001017:
+            case 20001041:
+            case 9000: // 肥肥、木妖、綠水靈的弱點攻擊
+            case 9001:
+            case 9002:
+            case 10009000:
+            case 10009001:
+            case 10009002:
+            case 20009000:
+            case 20009001:
+            case 20009002:
+            case 10001013: // String.wz 裡沒有名稱
+            case 20000014: // 狂狼勇士新手區
+            case 20000015:
+            case 20000016:
+            case 20000017:
+            case 20000018:
+            case 20001013: // 助手
+                return true;
+        }
+        return false;
+    }
+
     public static short getSummonAttackDelay(final int id) {
         switch (id) {
             case 15001004: // Lightning

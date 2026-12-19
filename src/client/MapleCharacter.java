@@ -56,6 +56,7 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 
 import client.anticheat.CheatTracker;
 import constants.ServerConstants;
@@ -1543,7 +1544,11 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         if (skill == null) {
             return;
         }
-        changeSkillLevel(skill, newLevel, newMasterlevel, skill.isTimeLimited() ? (System.currentTimeMillis() + (30L * 24L * 60L * 60L * 1000L)) : -1);
+        changeSkillLevel(skill, newLevel, newMasterlevel, getDefaultSkillExpiration(skill));
+    }
+
+    private static long getDefaultSkillExpiration(final ISkill skill) {
+        return skill.isTimeLimited() ? (System.currentTimeMillis() + (30L * 24L * 60L * 60L * 1000L)) : -1;
     }
 
     public void changeSkillLevel(final ISkill skill, byte newLevel, byte newMasterlevel, long expiration) {
@@ -1566,6 +1571,88 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             stats.recalcLocalStats();
         }
 
+    }
+
+    /**
+     * 一次變更多個技能：只送一個封包、只重算一次能力值。等級與精通等級都是 0 表示移除。
+     *
+     * @return 實際變更的技能數
+     */
+    public int changeSkillsLevel(final Map<ISkill, SkillEntry> changes) {
+        final Map<ISkill, SkillEntry> changed = new LinkedHashMap<>();
+        for (final Entry<ISkill, SkillEntry> change : changes.entrySet()) {
+            final ISkill skill = change.getKey();
+            final SkillEntry entry = change.getValue();
+            if (!JobConstants.isApplicableSkill(skill.getId()) && !JobConstants.isApplicableSkill_(skill.getId())) {
+                continue;
+            }
+            if (entry.skillevel == 0 && entry.masterlevel == 0) {
+                if (skills.remove(skill) == null) {
+                    continue;
+                }
+            } else {
+                skills.put(skill, entry);
+            }
+            changed.put(skill, entry);
+        }
+        if (!changed.isEmpty()) {
+            client.send(CharacterPacket.updateSkills(changed));
+            stats.recalcLocalStats();
+            stats.relocHeal();
+        }
+        return changed.size();
+    }
+
+    private int maxSkills(final Predicate<ISkill> filter) {
+        final Map<ISkill, SkillEntry> changes = new LinkedHashMap<>();
+        for (final ISkill skill : SkillFactory.getAllSkills()) {
+            if (JobConstants.isApplicableSkill(skill.getId()) && filter.test(skill)) {
+                changes.put(skill, new SkillEntry(skill.getMaxLevel(), skill.getMaxLevel(), getDefaultSkillExpiration(skill)));
+            }
+        }
+        return changeSkillsLevel(changes);
+    }
+
+    /**
+     * 所有職業的技能全滿，包含管理員與活動技能。
+     *
+     * @return 變更的技能數
+     */
+    public final int maxAllSkills() {
+        return maxSkills(skill -> true);
+    }
+
+    /**
+     * 目前職業線的技能全滿，包含自己族群的初心者技能，但不含活動與限時技能。
+     *
+     * @return 變更的技能數
+     */
+    public final int maxSkillsByJob() {
+        final int beginnerJob = JobConstants.getBeginnerJob(job);
+        return maxSkills(skill -> JobConstants.isJobLineSkill(job, skill.getId())
+                || (skill.getId() / 10000 == beginnerJob && !skill.isTimeLimited() && !JobConstants.isEventSkill(skill.getId())));
+    }
+
+    /**
+     * 目前職業線的技能全滿，初心者技能維持原狀。
+     *
+     * @return 變更的技能數
+     */
+    public final int maxSkillsByJobExceptBeginner() {
+        return maxSkills(skill -> JobConstants.isJobLineSkill(job, skill.getId()));
+    }
+
+    /**
+     * 移除身上所有技能。
+     *
+     * @return 移除的技能數
+     */
+    public final int clearSkills() {
+        final Map<ISkill, SkillEntry> changes = new LinkedHashMap<>();
+        for (final ISkill skill : skills.keySet()) {
+            changes.put(skill, new SkillEntry((byte) 0, (byte) 0, -1));
+        }
+        return changeSkillsLevel(changes);
     }
 
     public void changeSkillLevel_Skip(final ISkill skill, byte newLevel, byte newMasterlevel) {

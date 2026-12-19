@@ -435,6 +435,50 @@ public class AdminPlayerCommands {
         }
     }
 
+    /** 所有職業的技能全滿，包含管理員與活動技能。 */
+    public static class MaxSkills extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final int count = c.getPlayer().maxAllSkills();
+            c.getPlayer().dropMessage(6, "所有技能已全滿，共 " + count + " 個。");
+            return 1;
+        }
+    }
+
+    /** 目前職業線的技能全滿，包含初心者技能。 */
+    public static class MaxSkillsByJob extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final int count = c.getPlayer().maxSkillsByJob();
+            c.getPlayer().dropMessage(6, "職業技能已全滿，共 " + count + " 個。");
+            return 1;
+        }
+    }
+
+    /** 同 {@link MaxSkillsByJob}，但不動初心者技能。 */
+    public static class MaxSkillsByJob2 extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final int count = c.getPlayer().maxSkillsByJobExceptBeginner();
+            c.getPlayer().dropMessage(6, "職業技能（不含初心者）已全滿，共 " + count + " 個。");
+            return 1;
+        }
+    }
+
+    /** 移除自己的所有技能。 */
+    public static class ClearSkills extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final int count = c.getPlayer().clearSkills();
+            c.getPlayer().dropMessage(6, "技能已全部清除，共 " + count + " 個。");
+            return 1;
+        }
+    }
+
     public static class SP extends CommandExecute {
 
         @Override

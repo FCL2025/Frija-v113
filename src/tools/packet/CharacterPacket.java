@@ -24,10 +24,12 @@ import java.awt.Point;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import client.inventory.MapleMount;
 import client.inventory.IItem;
 import constants.ItemConstants;
 import constants.JobConstants;
+import client.ISkill;
 import client.MapleBuffStat;
 import client.MapleCharacter;
 import client.inventory.MapleInventoryType;
@@ -36,6 +38,7 @@ import client.inventory.MaplePet;
 import client.MapleQuestStatus;
 import client.MapleStat;
 import client.inventory.MapleRing;
+import client.SkillEntry;
 import client.SkillMacro;
 import handling.MaplePacket;
 import handling.SendPacketOpcode;
@@ -894,6 +897,26 @@ public class CharacterPacket {
         mplew.writeInt(level);
         mplew.writeInt(masterlevel);
         PacketHelper.addExpirationTime(mplew, expiration);
+        mplew.write(4);
+
+        return mplew.getPacket();
+    }
+
+    /**
+     * {@link #updateSkill} 的多筆版本：客戶端依筆數逐筆讀取，讀完才重算一次能力值。
+     */
+    public static MaplePacket updateSkills(final Map<ISkill, SkillEntry> skills) {
+        MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
+
+        mplew.writeShort(SendPacketOpcode.UPDATE_SKILLS.getValue());
+        mplew.write(1);
+        mplew.writeShort(skills.size());
+        for (final Map.Entry<ISkill, SkillEntry> skill : skills.entrySet()) {
+            mplew.writeInt(skill.getKey().getId());
+            mplew.writeInt(skill.getValue().skillevel);
+            mplew.writeInt(skill.getValue().masterlevel);
+            PacketHelper.addExpirationTime(mplew, skill.getValue().expiration);
+        }
         mplew.write(4);
 
         return mplew.getPacket();

@@ -28,20 +28,17 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
-import java.util.Map.Entry;
 
 import client.inventory.Equip;
 import client.ISkill;
 import client.inventory.IItem;
 import client.MapleCharacter;
 import constants.ItemConstants;
-import constants.JobConstants;
 import client.inventory.ItemFlag;
 import client.MapleClient;
 import client.inventory.MapleInventory;
 import client.inventory.MapleInventoryType;
 import client.SkillFactory;
-import client.SkillEntry;
 import client.MapleStat;
 import server.MapleCarnivalParty;
 import server.Randomizer;
@@ -543,10 +540,7 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
     }
 
     public final void clearSkills() {
-        Map<ISkill, SkillEntry> skills = getPlayer().getSkills();
-        for (Entry<ISkill, SkillEntry> skill : skills.entrySet()) {
-            getPlayer().changeSkillLevel(skill.getKey(), (byte) 0, (byte) 0);
-        }
+        getPlayer().clearSkills();
     }
 
     public boolean hasSkill(int skillid) {
@@ -1261,11 +1255,7 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
     }
     
     public final void maxAllSkills() {
-        for (ISkill skil : SkillFactory.getAllSkills()) {
-            if (JobConstants.isApplicableSkill(skil.getId())) { //no db/additionals/resistance skills
-                teachSkill(skil.getId(), skil.getMaxLevel(), skil.getMaxLevel());
-            }
-        }
+        getPlayer().maxAllSkills();
     }
 
     public final void resetStats(int str, int dex, int z, int luk) {

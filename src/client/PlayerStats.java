@@ -45,6 +45,7 @@ import server.StructSetItem;
 import server.StructSetItem.SetItem;
 import tools.data.output.MaplePacketLittleEndianWriter;
 import tools.packet.CharacterPacket;
+import tools.packet.HpTail;
 import tools.packet.InventoryPacket;
 
 public class PlayerStats {
@@ -55,8 +56,15 @@ public class PlayerStats {
     private Map<Integer, Integer> setHandling = new HashMap<>();
     private List<Equip> durabilityHandling = new ArrayList<>(), equipLevelHandling = new ArrayList<>();
     private float shouldHealHP, shouldHealMP;
-    public short str, dex, luk, int_, hp, maxhp, mp, maxmp;
-    private short passive_sharpeye_percent, localmaxhp, localmaxmp;
+    /**
+     * HP 的上限，包含裝備和技能的加成。必須和 Frija-TMSLauncher（Hook/MaxHp.cpp）的
+     * kMaxHp 相同，狀態列也只放得下六位數。MP 在封包和客戶端裡都是 short，維持 30000。
+     */
+    public static final int MAX_HP = 999999;
+    public short str, dex, luk, int_, mp, maxmp;
+    public int hp, maxhp;
+    private short passive_sharpeye_percent, localmaxmp;
+    private int localmaxhp;
     private byte passive_mastery, passive_sharpeye_rate;
     private int localstr, localdex, localluk, localint_;
     private int magic, watk, hands, accuracy;
@@ -126,7 +134,7 @@ public class PlayerStats {
     }
 
     public final boolean setHp(int newhp, boolean silent) {
-        final short oldHp = hp;
+        final int oldHp = hp;
         int thp = newhp;
         if (thp < 0) {
             thp = 0;
@@ -134,7 +142,7 @@ public class PlayerStats {
         if (thp > localmaxhp) {
             thp = localmaxhp;
         }
-        this.hp = (short) thp;
+        this.hp = thp;
 
         final MapleCharacter chra = chr.get();
         if (chra != null) {
@@ -161,7 +169,7 @@ public class PlayerStats {
         return mp != oldMp;
     }
 
-    public final void setMaxHp(final short hp) {
+    public final void setMaxHp(final int hp) {
         this.maxhp = hp;
         recalcLocalStats();
     }
@@ -171,11 +179,11 @@ public class PlayerStats {
         recalcLocalStats();
     }
 
-    public final short getHp() {
+    public final int getHp() {
         return hp;
     }
 
-    public final short getMaxHp() {
+    public final int getMaxHp() {
         return maxhp;
     }
 
@@ -219,7 +227,7 @@ public class PlayerStats {
         return watk;
     }
 
-    public final short getCurrentMaxHp() {
+    public final int getCurrentMaxHp() {
         return localmaxhp;
     }
 
@@ -505,7 +513,7 @@ public class PlayerStats {
         applyMovementModifiers(chra, speed, jump);
         hands = this.localdex + this.localint_ + this.localluk;
 
-        localmaxhp = (short) Math.min(30000, Math.abs(Math.max(-30000, localmaxhp_)));
+        localmaxhp = Math.min(MAX_HP, Math.abs(Math.max(-MAX_HP, localmaxhp_)));
         localmaxmp = (short) Math.min(30000, Math.abs(Math.max(-30000, localmaxmp_)));
 
         calcPassive_SharpEye(chra, added_sharpeye_rate, added_sharpeye_dmg);
@@ -1261,8 +1269,8 @@ public class PlayerStats {
         mplew.writeShort(dex); // dex
         mplew.writeShort(int_); // int
         mplew.writeShort(luk); // luk
-        mplew.writeShort(hp); // hp
-        mplew.writeShort(maxhp); // maxhp
+        mplew.writeShort(HpTail.toShort(hp)); // hp
+        mplew.writeShort(HpTail.toShort(maxhp)); // maxhp
         mplew.writeShort(mp); // mp
         mplew.writeShort(maxmp); // maxmp
     }

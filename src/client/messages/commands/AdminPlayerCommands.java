@@ -7,6 +7,7 @@ import constants.ServerConstants.PlayerGMRank;
 import client.MapleClient;
 import client.MapleDisease;
 import client.MapleStat;
+import client.PlayerStats;
 import client.SkillFactory;
 import client.messages.CommandProcessorUtil;
 import constants.GameConstants;
@@ -37,8 +38,8 @@ public class AdminPlayerCommands {
 
     /** 新角色的四項能力值。 */
     private static final int MIN_STAT = 4;
-    /** 客戶端的 HP、MP 上限，PlayerStats 也夾在這個值。 */
-    private static final int MAX_HP_MP = 30000;
+    /** 客戶端的 MP 上限，PlayerStats 也夾在這個值。HP 的是 {@link PlayerStats#MAX_HP}。 */
+    private static final int MAX_MP = 30000;
 
     /**
      * The "banned until" stamp echoed back to the GM who ran {@code !tempban}.
@@ -541,7 +542,7 @@ public class AdminPlayerCommands {
             }
             CharacterLiveEdit.apply(c.getPlayer(), Map.of(column, value));
             if (column.startsWith("max")) { // 改上限時順便補滿，setHp / setMp 會夾在實際上限
-                CharacterLiveEdit.apply(c.getPlayer(), Map.of(column.substring(3), MAX_HP_MP));
+                CharacterLiveEdit.apply(c.getPlayer(), Map.of(column.substring(3), max));
             }
             c.getPlayer().dropMessage(6, label + "已設為 " + value + "。");
             return 1;
@@ -579,14 +580,14 @@ public class AdminPlayerCommands {
     public static class HP extends SetStat {
 
         public HP() {
-            super("maxhp", "最大 HP ", 1, MAX_HP_MP);
+            super("maxhp", "最大 HP ", 1, PlayerStats.MAX_HP);
         }
     }
 
     public static class MP extends SetStat {
 
         public MP() {
-            super("maxmp", "最大 MP ", 1, MAX_HP_MP);
+            super("maxmp", "最大 MP ", 1, MAX_MP);
         }
     }
 
@@ -595,7 +596,7 @@ public class AdminPlayerCommands {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            setAllStats(c, Short.MAX_VALUE, MAX_HP_MP);
+            setAllStats(c, Short.MAX_VALUE, PlayerStats.MAX_HP, MAX_MP);
             c.getPlayer().dropMessage(6, "能力值已全滿。");
             return 1;
         }
@@ -606,15 +607,15 @@ public class AdminPlayerCommands {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            setAllStats(c, MIN_STAT, 50);
+            setAllStats(c, MIN_STAT, 50, 50);
             c.getPlayer().dropMessage(6, "能力值已還原為最低值。");
             return 1;
         }
     }
 
-    private static void setAllStats(final MapleClient c, final int stat, final int hpMp) {
+    private static void setAllStats(final MapleClient c, final int stat, final int maxHp, final int maxMp) {
         CharacterLiveEdit.apply(c.getPlayer(), Map.of("str", stat, "dex", stat, "int", stat, "luk", stat,
-                "maxhp", hpMp, "maxmp", hpMp, "hp", MAX_HP_MP, "mp", MAX_HP_MP));
+                "maxhp", maxHp, "maxmp", maxMp, "hp", PlayerStats.MAX_HP, "mp", MAX_MP));
     }
 
     /** 對自己施放管理員技能：終極祈禱、終極祝福、hyper body、終極輕功。 */

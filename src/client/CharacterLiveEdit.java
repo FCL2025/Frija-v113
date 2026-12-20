@@ -84,7 +84,7 @@ public final class CharacterLiveEdit {
                         chr.updateSingleStat(MapleStat.INT, chr.getStat().getInt());
                     }
                     case "maxhp" -> {
-                        chr.getStat().setMaxHp(asShort(e.getValue()));
+                        chr.getStat().setMaxHp(asMaxHp(e.getValue()));
                         chr.updateSingleStat(MapleStat.MAXHP, chr.getStat().getMaxHp());
                     }
                     case "maxmp" -> {
@@ -225,6 +225,14 @@ public final class CharacterLiveEdit {
         if (values.containsKey("spawnpoint")) {
             failed.put("spawnpoint", why);
         }
+    }
+
+    private static int asMaxHp(final Object v) {
+        final int n = (Integer) v;
+        if (n < 1 || n > PlayerStats.MAX_HP) {
+            throw new IllegalArgumentException("超出範圍 1～" + PlayerStats.MAX_HP);
+        }
+        return n;
     }
 
     private static short asShort(final Object v) {

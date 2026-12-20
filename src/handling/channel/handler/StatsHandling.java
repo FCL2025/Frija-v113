@@ -78,8 +78,8 @@ public class StatsHandling {
                     statupdate.add(new Pair<>(MapleStat.LUK, (int) stat.getLuk()));
                     break;
                 case 2048: // HP
-                    int maxhp = stat.getMaxHp(); // 累加期間用 int，最後 clamp 到 30000 才轉回 short
-                    if (chr.getHpApUsed() >= 10000 || maxhp >= 30000) {
+                    int maxhp = stat.getMaxHp();
+                    if (chr.getHpApUsed() >= 10000 || maxhp >= PlayerStats.MAX_HP) {
                         return;
                     }
                     if (job == 0) { // Beginner
@@ -123,13 +123,13 @@ public class StatsHandling {
                     } else { // GameMaster
                         maxhp += Randomizer.rand(50, 100);
                     }
-                    maxhp = Math.min(30000, Math.abs(maxhp));
+                    maxhp = Math.min(PlayerStats.MAX_HP, Math.abs(maxhp));
                     chr.setHpApUsed((short) (chr.getHpApUsed() + 1));
-                    stat.setMaxHp((short) maxhp); // clamp 過，必定在 0..30000
+                    stat.setMaxHp(maxhp);
                     statupdate.add(new Pair<>(MapleStat.MAXHP, maxhp));
                     break;
                 case 8192: // MP
-                    int maxmp = stat.getMaxMp(); // 同上；這裡還多了 getTotalInt()/15 一項，是 short 餘裕最窄的地方
+                    int maxmp = stat.getMaxMp(); // 累加期間用 int，最後 clamp 到 30000 才轉回 short；這裡還多了 getTotalInt()/15 一項，是 short 餘裕最窄的地方
                     if (chr.getHpApUsed() >= 10000 || stat.getMaxMp() >= 30000) {
                         return;
                     }

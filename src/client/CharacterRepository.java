@@ -114,9 +114,9 @@ public class CharacterRepository {
             ret.stats.dex = rs.getShort("dex");
             ret.stats.int_ = rs.getShort("int");
             ret.stats.luk = rs.getShort("luk");
-            ret.stats.maxhp = rs.getShort("maxhp");
+            ret.stats.maxhp = rs.getInt("maxhp");
             ret.stats.maxmp = rs.getShort("maxmp");
-            ret.stats.hp = rs.getShort("hp");
+            ret.stats.hp = rs.getInt("hp");
             ret.stats.mp = rs.getShort("mp");
 
             // 離線時在面板改低等級會留下超過這一級的經驗值
@@ -518,9 +518,9 @@ public class CharacterRepository {
             ps.setShort(5, stat.getInt()); // Int
             ps.setShort(6, stat.getLuk()); // Luk
             ps.setInt(7, 0); // EXP
-            ps.setShort(8, stat.getHp()); // HP
+            ps.setInt(8, stat.getHp()); // HP
             ps.setShort(9, stat.getMp());
-            ps.setShort(10, stat.getMaxHp()); // MP
+            ps.setInt(10, stat.getMaxHp()); // MP
             ps.setShort(11, stat.getMaxMp());
             ps.setString(12, "0,0,0,0,0,0,0,0,0,0"); // Remaining SP
             ps.setShort(13, (short) 0); // Remaining AP
@@ -706,9 +706,9 @@ public class CharacterRepository {
             ps.setShort(5, chr.stats.getLuk());
             ps.setShort(6, chr.stats.getInt());
             ps.setInt(7, chr.exp);
-            ps.setShort(8, chr.stats.getHp() < 1 ? 50 : chr.stats.getHp());
+            ps.setInt(8, chr.stats.getHp() < 1 ? 50 : chr.stats.getHp());
             ps.setShort(9, chr.stats.getMp());
-            ps.setShort(10, chr.stats.getMaxHp());
+            ps.setInt(10, chr.stats.getMaxHp());
             ps.setShort(11, chr.stats.getMaxMp());
             final StringBuilder sps = new StringBuilder();
             for (int i = 0; i < chr.remainingSp.length; i++) {

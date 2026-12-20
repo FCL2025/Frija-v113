@@ -59,9 +59,10 @@ public class MapPacket {
 //        mplew.write(0);
         mplew.writeInt(to.getId());
         mplew.write(spawnPoint);
-        mplew.writeShort(chr.getStat().getHp());
+        mplew.writeShort(HpTail.toShort(chr.getStat().getHp()));
         mplew.write(0);
         mplew.writeLong(PacketHelper.getTime(System.currentTimeMillis()));
+        HpTail.write(mplew, chr.getStat().getHp(), chr.getStat().getMaxHp());
 
         return mplew.getPacket();
     }

@@ -1187,7 +1187,7 @@ public class InventoryHandler {
                 }
                 break;
             case 2048: // hp
-                if (playerst.getMaxHp() >= 30000) {
+                if (playerst.getMaxHp() >= PlayerStats.MAX_HP) {
                     used = false;
                 }
                 break;
@@ -1256,7 +1256,7 @@ public class InventoryHandler {
                     break;
                 }
                 case 2048: // hp
-                    int maxhp = playerst.getMaxHp(); // 累加期間用 int，最後 clamp 到 30000 才轉回 short
+                    int maxhp = playerst.getMaxHp();
 
                     if (job == 0) { // Beginner
                         maxhp += Randomizer.rand(8, 12);
@@ -1299,9 +1299,9 @@ public class InventoryHandler {
                     } else { // GameMaster
                         maxhp += Randomizer.rand(50, 100);
                     }
-                    maxhp = Math.min(30000, Math.abs(maxhp));
+                    maxhp = Math.min(PlayerStats.MAX_HP, Math.abs(maxhp));
                     c.getPlayer().setHpApUsed((short) (c.getPlayer().getHpApUsed() + 1));
-                    playerst.setMaxHp((short) maxhp); // clamp 過，必定在 0..30000
+                    playerst.setMaxHp(maxhp);
                     statupdate.add(new Pair<>(MapleStat.MAXHP, maxhp));
                     break;
 
@@ -1367,7 +1367,7 @@ public class InventoryHandler {
                     break;
                 }
                 case 2048: // HP
-                    int maxhp = playerst.getMaxHp(); // 扣回 AP：只會往下減，轉回 short 與原本逐步截斷等價
+                    int maxhp = playerst.getMaxHp(); // 扣回 AP：只會往下減
                     if (job == 0) { // Beginner
                         maxhp -= 12;
                     } else if (job >= 100 && job <= 132) { // Warrior
@@ -1411,7 +1411,7 @@ public class InventoryHandler {
                     }
                     c.getPlayer().setHpApUsed((short) (c.getPlayer().getHpApUsed() - 1));
                     playerst.setHp(maxhp);
-                    playerst.setMaxHp((short) maxhp);
+                    playerst.setMaxHp(maxhp);
                     statupdate.add(new Pair<>(MapleStat.MAXHP, maxhp));
                     break;
                 case 8192: // MP

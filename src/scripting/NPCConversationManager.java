@@ -40,6 +40,7 @@ import client.inventory.MapleInventory;
 import client.inventory.MapleInventoryType;
 import client.SkillFactory;
 import client.MapleStat;
+import client.PlayerStats;
 import server.MapleCarnivalParty;
 import server.Randomizer;
 import server.MapleInventoryManipulator;
@@ -1026,17 +1027,17 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
         c.getPlayer().getStat().setInt((short) 32767);
         c.getPlayer().getStat().setLuk((short) 32767);
 
-        c.getPlayer().getStat().setMaxHp((short) 30000);
+        c.getPlayer().getStat().setMaxHp(PlayerStats.MAX_HP);
         c.getPlayer().getStat().setMaxMp((short) 30000);
-        c.getPlayer().getStat().setHp((short) 30000);
+        c.getPlayer().getStat().setHp(PlayerStats.MAX_HP);
         c.getPlayer().getStat().setMp((short) 30000);
 
         statup.add(new Pair<>(MapleStat.STR, Integer.valueOf(32767)));
         statup.add(new Pair<>(MapleStat.DEX, Integer.valueOf(32767)));
         statup.add(new Pair<>(MapleStat.LUK, Integer.valueOf(32767)));
         statup.add(new Pair<>(MapleStat.INT, Integer.valueOf(32767)));
-        statup.add(new Pair<>(MapleStat.HP, Integer.valueOf(30000)));
-        statup.add(new Pair<>(MapleStat.MAXHP, Integer.valueOf(30000)));
+        statup.add(new Pair<>(MapleStat.HP, Integer.valueOf(PlayerStats.MAX_HP)));
+        statup.add(new Pair<>(MapleStat.MAXHP, Integer.valueOf(PlayerStats.MAX_HP)));
         statup.add(new Pair<>(MapleStat.MP, Integer.valueOf(30000)));
         statup.add(new Pair<>(MapleStat.MAXMP, Integer.valueOf(30000)));
 

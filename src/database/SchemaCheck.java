@@ -25,7 +25,8 @@ import java.util.regex.Pattern;
  *
  * <p>{@code sql/twmsv113.sql} is the one and only SQL file in the tree. There is
  * no migrations directory any more: a new table, view or column is added to
- * that file, and every server that starts afterwards picks it up here. In
+ * that file, and every server that starts afterwards picks it up here. Changes
+ * to what exists are steps of {@link DatabaseUpgrade}, which runs from here. In
  * order:
  *
  * <ol>
@@ -44,8 +45,7 @@ import java.util.regex.Pattern;
  *
  * <p>It never drops, renames, retypes or re-fills anything that exists, so a
  * table someone has filled with data of their own is safe whatever the file
- * says about it. That also means it cannot carry out a removal: dropping a
- * table that the file no longer declares is still a hand-run statement.
+ * says about it. Anything of that kind needs a step in {@link DatabaseUpgrade}.
  *
  * <p>Runs from {@code ServerProperties}' static initialiser, after
  * {@code Settings.ini} is read and before {@code auth_server_channel_ip} is
@@ -119,9 +119,12 @@ public final class SchemaCheck {
 
     /**
      * Compares the database with {@link #SCHEMA_FILE} and creates whatever is
-     * missing. Never throws and never stops startup: a failure is logged, and
-     * whatever really is missing then fails where it is used, exactly as it
-     * would have without this check.
+     * missing. A failure of that is logged and does not stop startup: whatever
+     * really is missing then fails where it is used, exactly as it would have
+     * without this check.
+     *
+     * @throws DatabaseUpgrade.UpgradeException if the database could not be
+     * upgraded or belongs to a newer server. The server must not run then.
      */
     public static void ensure() {
         final Path file = Path.of(SCHEMA_FILE);
@@ -137,7 +140,11 @@ public final class SchemaCheck {
             return;
         }
         try (Connection con = connect()) {
+            final int version = DatabaseUpgrade.prepare(con, schema.tables.get(DatabaseUpgrade.TABLE).create);
             apply(con, schema);
+            if (DatabaseUpgrade.run(con, version)) {
+                apply(con, schema);
+            }
         } catch (final SQLException e) {
             LOG.log(System.Logger.Level.ERROR, "[資料庫] 資料表檢查失敗", e);
         }
@@ -165,6 +172,15 @@ public final class SchemaCheck {
     }
 
     private static void apply(final Connection con, final Schema schema) throws SQLException {
+        try (Statement st = con.createStatement()) {
+            // The file's own SET SQL_MODE / time_zone, plus foreign key checks
+            // off so that tables can be created in file order whatever they
+            // reference. The steps of DatabaseUpgrade rely on them as well.
+            // This connection is not pooled, so none of it outlives the check.
+            st.execute("SET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO'");
+            st.execute("SET SESSION time_zone = '+00:00'");
+            st.execute("SET SESSION foreign_key_checks = 0");
+        }
         // What the database has. Lower-cased: with lower_case_table_names=1
         // (the Windows default) information_schema reports names lower-cased
         // whatever the CREATE said, and column names never were case-sensitive.
@@ -218,14 +234,6 @@ public final class SchemaCheck {
 
         final List<String> done = new ArrayList<>();
         try (Statement st = con.createStatement()) {
-            // The file's own SET SQL_MODE / time_zone, plus foreign key checks
-            // off so that tables can be created in file order whatever they
-            // reference. This connection is not pooled, so none of it outlives
-            // the check.
-            st.execute("SET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO'");
-            st.execute("SET SESSION time_zone = '+00:00'");
-            st.execute("SET SESSION foreign_key_checks = 0");
-
             for (final Table t : missingTables) {
                 long rows = 0;
                 boolean created = false;

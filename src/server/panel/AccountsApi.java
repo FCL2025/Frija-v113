@@ -52,7 +52,7 @@ import server.MapleCarnivalChallenge;
  * Connector/J refuses to convert, so they are read as strings.
  *
  * <p>I3：那兩個欄位有兩種可能的 schema，這個檔案兩種都要吃得下。用現在的
- * {@code sql/twmsv113.sql} 建立（或舊資料庫執行過該檔檔頭 I3 那段 SQL）的
+ * {@code sql/twmsv113.sql} 建立（或舊資料庫經過 {@code database.DatabaseUpgrade} 步驟 1）的
  * 是 {@code NULL DEFAULT NULL}；還沒改過的是 2016 年 dump 留下的
  * {@code NOT NULL DEFAULT '0000-00-00'}。讀取端（{@link #accountRow},
  * {@code zeroToNull}）對 {@code null} 與零日期字串一視同仁；寫入端刻意**不**寫

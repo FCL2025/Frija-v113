@@ -320,7 +320,8 @@ if errorlevel 1 (
 rem The working directory is the repo root (set at the top of this file), which
 rem RecvPacketOpcodeTest needs: it loads Libs\opcode\recv.ini by relative path.
 echo [4/4] Running the tests...
-"%JAVA_HOME%\bin\java.exe" -cp "!JUNIT!;build\classes;build\test-classes;JarLib\*" org.junit.platform.console.ConsoleLauncher execute --scan-classpath=build\test-classes --details=summary --disable-banner --fail-if-no-tests
+rem The tests must not touch the database that Settings.ini names.
+"%JAVA_HOME%\bin\java.exe" -Dtms.noDatabase=true -cp "!JUNIT!;build\classes;build\test-classes;JarLib\*" org.junit.platform.console.ConsoleLauncher execute --scan-classpath=build\test-classes --details=summary --disable-banner --fail-if-no-tests
 if errorlevel 1 goto testfail
 
 echo Tests OK

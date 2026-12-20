@@ -29,6 +29,13 @@ public class ServerProperties {
         "Settings.ini"
     };
 
+    /**
+     * System property that {@code Launcher.bat test} sets. Any test that uses a
+     * class which reads a setting gets here, and would otherwise create, upgrade
+     * or wait for the database of the server that {@code Settings.ini} names.
+     */
+    private static final String NO_DATABASE = "tms.noDatabase";
+
     private ServerProperties() {
     }
 
@@ -45,10 +52,24 @@ public class ServerProperties {
                 LOG.log(System.Logger.Level.ERROR, "Error reading " + s, ex);
             }
         }
+        if (!Boolean.getBoolean(NO_DATABASE)) {
+            readDatabase();
+        }
+    }
+
+    /** Creates or upgrades the database and reads the ports of the channels from it. Ends the server if it can't. */
+    private static void readDatabase() {
         // Before the query below, which exits when the table is missing - and
         // auth_server_channel_ip is one of the tables this can create. Needs
         // tms.Url / tms.User / tms.Pass, hence after the file is read.
-        SchemaCheck.ensure();
+        try {
+            SchemaCheck.ensure();
+        } catch (RuntimeException ex) {
+            // The database is too new or half upgraded. Running on it could
+            // damage what the players have.
+            LOG.log(System.Logger.Level.ERROR, "[資料庫] 伺服器無法啟動。" + ex.getMessage(), ex.getCause());
+            System.exit(1);
+        }
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("SELECT * FROM auth_server_channel_ip");
              ResultSet rs = ps.executeQuery()) {
@@ -61,7 +82,6 @@ public class ServerProperties {
             LOG.log(System.Logger.Level.ERROR, "Error reading auth_server_channel_ip", ex);
             System.exit(0); //Big ass error.
         }
-
     }
 
     public static String getProperty(String s) {

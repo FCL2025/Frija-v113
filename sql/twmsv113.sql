@@ -13,8 +13,12 @@
 --     AUTO_INCREMENT 欄位只提示、不補）
 --
 -- 它**只會新增，永遠不會刪除、改名、改型別或改資料**：資料庫裡已經有的東西一律不動，
--- 所以本檔對既有資料表的 INSERT 不會再跑一次。要移除資料表、修改欄位定義、或在既有
--- 資料表加資料，仍然要自己下 SQL。
+-- 所以本檔對既有資料表的 INSERT 不會再跑一次。
+--
+-- 要移除資料表、修改欄位定義、或在既有資料表加資料，除了改這個檔案，還要在
+-- database.DatabaseUpgrade 的 STEPS 最後加一個步驟，並把下面 schema_version 的版本改成
+-- 它的編號。既有的資料庫會在開機時先備份再依序升級；全新建立的資料庫已經是最新版，
+-- 不會執行任何步驟。
 --
 -- 新增資料表的寫法：在檔案任何位置寫一段完整的 CREATE TABLE（索引直接寫在裡面最省事），
 -- 需要預設資料就在後面接 INSERT INTO。檢查器認得的只有 CREATE TABLE、ALTER TABLE、
@@ -92,20 +96,8 @@
 -- 預設 sql_mode 下連 ALTER TABLE 都下不動（Invalid default value for 'birthday'，
 -- 連加一個無關的欄位都會被擋）。
 --
--- 這屬於「修改既有欄位定義」，開機檢查不會替 2026-09 以前建立的資料庫改它。
--- 那種資料庫照樣能用：程式碼側（MapleClient.getTempBanTime、server/panel/AccountsApi）
--- 刻意同時認得零日期與 NULL，而且寫入端仍然避開 SQL NULL，所以新舊兩種資料庫跑
--- 同一份 jar 的行為完全一致。真的要改，在舊資料庫上執行：
---
---     SET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO';
---     ALTER TABLE accounts MODIFY `birthday` date NULL DEFAULT NULL,
---                          MODIFY `tempban` timestamp NULL DEFAULT NULL;
---     UPDATE accounts SET birthday = NULL WHERE birthday = '0000-00-00';
---     UPDATE accounts SET tempban = NULL WHERE tempban = '0000-00-00 00:00:00';
---     UPDATE accounts SET tempban = NULL WHERE tempban < '1970-01-03 00:00:00';
---
--- 最後一行收掉管理面板寫進去的「沒有暫時封鎖」標記 1970-01-02（給還是 NOT NULL 的
--- 舊欄位用的替代值）。
+-- 2026-09 以前建立的資料庫由升級步驟 1（database.DatabaseUpgrade）改過來。程式碼側
+-- （MapleClient.getTempBanTime、server/panel/AccountsApi）仍然同時認得零日期與 NULL。
 --
 -- 下面那行 SET SQL_MODE 保留不動：它同時管 AUTO_INCREMENT 欄位寫 0 的行為，
 -- 也讓這份檔案在任何 sql_mode 設定下都匯得進去。
@@ -129,6 +121,24 @@ SET FOREIGN_KEY_CHECKS = 0;
 --
 CREATE DATABASE IF NOT EXISTS `twmsv113` DEFAULT CHARACTER SET big5 COLLATE big5_chinese_ci;
 USE `twmsv113`;
+
+-- --------------------------------------------------------
+
+--
+-- 資料表結構 `schema_version`
+--
+-- 資料庫的版本，見檔頭。必須是第一張表，而且 INSERT 的版本必須是 DatabaseUpgrade
+-- 最後一個步驟的編號（DatabaseUpgradeTest 會檢查）。
+--
+
+CREATE TABLE `schema_version` (
+  `version` int NOT NULL,
+  `description` varchar(100) NOT NULL DEFAULT '',
+  `applied` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`version`)
+) ENGINE=InnoDB DEFAULT CHARSET=big5;
+
+INSERT INTO `schema_version` (`version`, `description`) VALUES (4, '全新建立');
 
 -- --------------------------------------------------------
 
@@ -25139,7 +25149,7 @@ CREATE TABLE `pets` (
 -- 預設（restrict_fk_on_non_standard_key=ON）拒絕參照非唯一欄位的外鍵，
 -- 少了 UNIQUE 時全新安裝會建不出 playernpcs_equip。PlayerNPC.saveToDB 本來就
 -- 先刪同 scriptid 再插入，所以這個欄位實際上一直是唯一的。
--- 舊資料庫若要補上：ALTER TABLE playernpcs DROP INDEX scriptid, ADD UNIQUE KEY scriptid (scriptid);
+-- 舊資料庫由升級步驟 4（database.DatabaseUpgrade）補上。
 --
 
 CREATE TABLE `playernpcs` (

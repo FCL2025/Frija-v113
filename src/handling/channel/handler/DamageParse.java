@@ -570,10 +570,16 @@ public class DamageParse {
         } else if (JobConstants.isPyramidSkill(attack.skill)) {
             maxDamagePerHit = 1;
         } else {
-            final double v75 = (effect.getMatk() * 0.058);
+            // 與客戶端的 CalcDamage::MDamage 相同（0x793E33）：平方的是魔力，不是技能的攻擊力
+            final int magic = Math.min(stats.getTotalMagic(), 1999);
+            final double v75 = magic * 0.058;
 // D9：最小傷害公式（含精通項），下面那行是實際採用的最大傷害公式。
-//	    minDamagePerHit = stats.getTotalMagic() * (stats.getInt() * 0.5 + (v75 * v75) + (effect.getMastery() * 0.9 * effect.getMatk()) * 3.3) / 100;
-            maxDamagePerHit = stats.getTotalMagic() * (stats.getInt() * 0.5 + (v75 * v75) + effect.getMatk() * 3.3) / 100;
+//	    minDamagePerHit = effect.getMatk() * (stats.getTotalInt() * 0.5 + (v75 * v75) + (effect.getMastery() * 0.9 * magic) * 3.3) / 100;
+            maxDamagePerHit = effect.getMatk() * (stats.getTotalInt() * 0.5 + (v75 * v75) + magic * 3.3) / 100;
+            final MapleStatEffect amp = MapleStatEffect.getElementalAmp(player, attack.skill);
+            if (amp != null) {
+                maxDamagePerHit *= amp.getY() / 100.0;
+            }
         }
         maxDamagePerHit *= 1.04; // Avoid any errors for now
 
@@ -626,7 +632,8 @@ public class DamageParse {
                                     player.getCheatTracker().registerOffense(CheatingOffense.HIGH_DAMAGE_MAGIC);
                                 }
                             } else if (!monster.isBuffed(MonsterStatus.DAMAGE_IMMUNITY) && !monster.isBuffed(MonsterStatus.MAGIC_IMMUNITY) && !monster.isBuffed(MonsterStatus.MAGIC_DAMAGE_REFLECT)) {
-                                if (eachd > maxDamagePerHit * 2) {
+                                // MaxDamagePerHit 才有算進屬性弱點、屬性長杖與會心之眼；記滿 100 次會自動封號
+                                if (eachd > Math.max(maxDamagePerHit, MaxDamagePerHit) * 2) {
                                     player.getCheatTracker().registerOffense(CheatingOffense.HIGH_DAMAGE_MAGIC);
                                     if (eachd > MaxDamagePerHit * 3) {
                                         eachd = (long) (MaxDamagePerHit * 3); // Convert to server calculated damage
@@ -662,14 +669,6 @@ public class DamageParse {
                         player.addHP(-(7000 + Randomizer.nextInt(8000))); //this is what it seems to be?
                     }
                     // effects
-                    switch (attack.skill) {
-                        case 2221003:
-                            monster.setTempEffectiveness(Element.FIRE, theSkill.getEffect(player.getSkillLevel(theSkill)).getDuration() + d );
-                            break;
-                        case 2121003:
-                            monster.setTempEffectiveness(Element.ICE, theSkill.getEffect(player.getSkillLevel(theSkill)).getDuration() + d);
-                            break;
-                    }
                     if (effect != null && effect.getMonsterStati().size() > 0) {
                         if (effect.makeChanceResult()) {
                             for (Map.Entry<MonsterStatus, Integer> z : effect.getMonsterStati().entrySet()) {
@@ -707,23 +706,15 @@ public class DamageParse {
         if (MinAccuracy > Accuracy && skill.getId() != 1000 && skill.getId() != 10001000 && skill.getId() != 20001000 && skill.getId() != 20011000 && skill.getId() != 30001000 && !JobConstants.isPyramidSkill(skill.getId())) { // miss :P or HACK :O
             return 0;
         }
-        double elemMaxDamagePerMob;
-
-        switch (monster.getEffectiveness(elem)) {
-            case IMMUNE:
-                elemMaxDamagePerMob = 1;
-                break;
-            case NORMAL:
-                elemMaxDamagePerMob = elementalStaffAttackBonus(elem, maxDamagePerMonster, stats);
-                break;
-            case WEAK:
-                elemMaxDamagePerMob = elementalStaffAttackBonus(elem, maxDamagePerMonster * 1.5, stats);
-                break;
-            case STRONG:
-                elemMaxDamagePerMob = elementalStaffAttackBonus(elem, maxDamagePerMonster * 0.5, stats);
-                break;
-            default:
-                throw new RuntimeException("Unknown enum constant");
+        double elemMaxDamagePerMob = elementalMaxDamage(monster, elem, maxDamagePerMonster, stats);
+        // 合擊有兩種屬性，自然力重置沒滿級時仍保留一部分屬性，所以取可能的最大值
+        final Element[] others = switch (skill.getId()) {
+            case 2111006 -> new Element[]{Element.FIRE, Element.POISON};
+            case 2211006 -> new Element[]{Element.ICE, Element.LIGHTING};
+            default -> new Element[]{skill.getElement()};
+        };
+        for (final Element other : others) {
+            elemMaxDamagePerMob = Math.max(elemMaxDamagePerMob, elementalMaxDamage(monster, other, maxDamagePerMonster, stats));
         }
         // Calculate monster magic def
         // Min damage = (MIN before defense) - MDEF*.6
@@ -761,6 +752,15 @@ public class DamageParse {
             elemMaxDamagePerMob = 1;
         }
         return elemMaxDamagePerMob;
+    }
+
+    private static double elementalMaxDamage(final MapleMonster monster, final Element elem, final double maxDamage, final PlayerStats stats) {
+        return switch (monster.getEffectiveness(elem)) {
+            case IMMUNE -> 1;
+            case NORMAL -> elementalStaffAttackBonus(elem, maxDamage, stats);
+            case WEAK -> elementalStaffAttackBonus(elem, maxDamage * 1.5, stats);
+            case STRONG -> elementalStaffAttackBonus(elem, maxDamage * 0.5, stats);
+        };
     }
 
     private static final double elementalStaffAttackBonus(final Element elem, double elemMaxDamagePerMob, final PlayerStats stats) {

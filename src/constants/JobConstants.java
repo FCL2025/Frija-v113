@@ -85,6 +85,17 @@ public class JobConstants {
         };
     }
 
+    /** 魔力激發（2110001、2210001、12110001）會增加傷害與消耗 MP 的技能，與客戶端的清單相同（0x76F461）。 */
+    public static boolean isAmplifiedMagic(final int skillId) {
+        return switch (skillId) {
+            case 2001004, 2001005,
+                 2101004, 2101005, 2111002, 2111003, 2111006, 2121001, 2121003, 2121006, 2121007,
+                 2201004, 2201005, 2211002, 2211003, 2211006, 2221001, 2221003, 2221006, 2221007,
+                 12001003, 12101002, 12101006, 12111003, 12111005, 12111006 -> true;
+            default -> false;
+        };
+    }
+
     /** 究極神盾：擋下近身攻擊時讓怪物昏迷。沒有這個技能的職業回傳 0。 */
     public static int getShieldGuardSkill(final int job) {
         return switch (job) {

@@ -26,6 +26,7 @@ import java.util.List;
 import client.MapleClient;
 import client.MapleCharacter;
 import client.inventory.MapleInventoryType;
+import client.status.MonsterStatus;
 import server.MapleInventoryManipulator;
 import server.Randomizer;
 import server.maps.MapleMap;
@@ -65,7 +66,8 @@ public class MobHandler {
         int realskill = 0;
         int level = 0;
 
-        if (useSkill) {// && (skill == -1 || skill == 0)) {
+        // 被封印時客戶端不會選技能，但這個旗標照樣會送，所以要由伺服器擋
+        if (useSkill && !monster.isBuffed(MonsterStatus.SEAL)) {// && (skill == -1 || skill == 0)) {
             final byte size = monster.getNoSkills();
             boolean used = false;
 

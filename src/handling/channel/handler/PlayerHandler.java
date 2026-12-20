@@ -218,6 +218,7 @@ public class PlayerHandler {
         int pos_x = 0;
         int pos_y = 0;
         int fake = 0;
+        int clientReflect = 0;
         byte guard = 0; // 究極神盾：0 = 沒擋，1 = 擋下，2 = 擋下身體碰撞
         int mpattack = 0;
         boolean is_pg = false;
@@ -238,7 +239,7 @@ public class PlayerHandler {
             direction = slea.readByte();
 
             if (slea.available() >= 2) {
-                slea.skip(1); // 反射之盾的反射 %，伺服器自己算
+                clientReflect = slea.readByte() & 0xFF; // 反射 %。反射之盾由伺服器自己算，魔法反射的機率則是客戶端決定的
                 guard = slea.readByte();
             }
 
@@ -307,6 +308,16 @@ public class PlayerHandler {
                     is_pg = true;
                 }
             }
+            // 魔法反射：機率由客戶端判定，反射 % 用伺服器自己的。玩家受到的傷害不變。
+            // 上限與客戶端顯示的數字相同：怪物最大 HP 的 5%。
+            final MapleStatEffect manaReflection = chr.getStatForBuff(MapleBuffStat.MANA_REFLECTION);
+            if (type >= 0 && clientReflect > 0 && manaReflection != null && attacker != null) {
+                final long reflected = Math.min((long) damage * manaReflection.getX() / 100, attacker.getMobMaxHp() / 20);
+                if (reflected > 0) {
+                    attacker.damage(chr, reflected, true);
+                    chr.getMap().broadcastMessage(chr, MobPacket.damageMonster(oid, reflected, chr), chr.getPosition());
+                }
+            }
             // 客戶端送來的是減免前的傷害（身體碰撞也是），武神防禦與宙斯之盾都要由伺服器扣。
             if (type != -2 && type != -3 && type != -4) {
                 final int achilles = JobConstants.getAchillesSkill(chr.getJob());
@@ -354,14 +365,13 @@ public class PlayerHandler {
                     //} else if (mpattack > 0) {
                     //    chr.addMPHP(-damage, -mpattack);
                 } else {
-                    mploss = (int) (damage * (chr.getBuffedValue(MapleBuffStat.MAGIC_GUARD).doubleValue() / 100.0)) + mpattack;
-                    hploss = damage - mploss;
-                    if (chr.getBuffedValue(MapleBuffStat.INFINITY) != null) {
-                        mploss = 0;
-                    } else if (mploss > stats.getMp()) {
-                        mploss = stats.getMp();
-                        hploss = damage - mploss + mpattack;
+                    // 怪物攻擊附帶燒掉的 MP（mpattack）只扣 MP，不能拿來抵 HP 的傷害
+                    int guarded = (int) (damage * (chr.getBuffedValue(MapleBuffStat.MAGIC_GUARD).doubleValue() / 100.0));
+                    if (chr.getBuffedValue(MapleBuffStat.INFINITY) == null) {
+                        guarded = Math.min(guarded, stats.getMp());
+                        mploss = Math.min(guarded + mpattack, stats.getMp());
                     }
+                    hploss = damage - guarded;
                     chr.addMPHP(-hploss, -mploss);
                 }
 

@@ -573,15 +573,15 @@ public class MapleStatEffect {
             case 2201004: // cold beam
             case 2211002: // ice strike
             case 3211003: // blizzard
-            case 2211006: // il elemental compo
             case 2221007: // Blizzard
             case 5211005: // Ice Splitter
-            case 2121006: // Paralyze
             case 22121000:
                 monsterStatus.put(MonsterStatus.FREEZE, Integer.valueOf(1));
                 ret.duration *= 2; // freezing skills are a little strange
                 break;
-            case 21120006: // Tempest，時間照說明，不加倍
+            case 21120006: // Tempest，時間照說明，不加倍（以下兩個也是）
+            case 2211006: // il elemental compo
+            case 2121006: // Paralyze
                 monsterStatus.put(MonsterStatus.FREEZE, Integer.valueOf(1));
                 break;
             case 2101003: // fp slow
@@ -705,7 +705,7 @@ public class MapleStatEffect {
             case 2121002: // mana reflection
             case 2221002:
             case 2321002:
-                statups.add(new Pair<>(MapleBuffStat.MANA_REFLECTION, 1));
+                statups.add(new Pair<>(MapleBuffStat.MANA_REFLECTION, (int) ret.level)); // 客戶端把這個數值當成技能等級，用來查機率與反射 %
                 break;
             case 2321005: // holy shield
                 statups.add(new Pair<>(MapleBuffStat.HOLY_SHIELD, ret.x));
@@ -790,10 +790,10 @@ public class MapleStatEffect {
                     }
                     final MapleMonster mob = (MapleMonster) obj; // x is absorb percentage
                     if (!mob.getStats().isBoss()) {
-                        final int absorbMp = Math.min((int) (mob.getMobMaxMp() * (getX() / 70.0)), mob.getMp());
+                        final int absorbMp = Math.min((int) (mob.getMobMaxMp() * (getX() / 100.0)), mob.getMp());
                         if (absorbMp > 0) {
                             mob.setMp(mob.getMp() - absorbMp);
-                            applyto.getStat().setMp((short) (applyto.getStat().getMp() + absorbMp));
+                            applyto.getStat().setMp(applyto.getStat().getMp() + absorbMp);
                             applyto.getClient().send(CharacterPacket.showOwnBuffEffect(sourceid, 1));
                             applyto.getMap().broadcastMessage(applyto, CharacterPacket.showBuffeffect(applyto.getId(), sourceid, 1), false);
                         }
@@ -1072,6 +1072,12 @@ public class MapleStatEffect {
         List<MonsterStatus> cancel = new ArrayList<>();
         ;
         switch (sourceid) {
+            case 2311001: // 淨化：與下面三個解除技一樣不動免疫與反射
+                cancel.add(MonsterStatus.WEAPON_ATTACK_UP);
+                cancel.add(MonsterStatus.MAGIC_ATTACK_UP);
+                cancel.add(MonsterStatus.WEAPON_DEFENSE_UP);
+                cancel.add(MonsterStatus.MAGIC_DEFENSE_UP);
+                break;
             case 1111007:
                 cancel.add(MonsterStatus.WDEF);
                 cancel.add(MonsterStatus.WEAPON_DEFENSE_UP);
@@ -1457,6 +1463,19 @@ public class MapleStatEffect {
         return (int) ((Math.random() * ((int) (stat * upperfactor * rate) - (int) (stat * lowerfactor * rate) + 1)) + (int) (stat * lowerfactor * rate));
     }
 
+    /**
+     * 魔力激發對這個技能的效果（x = 消耗 MP %，y = 傷害 %），沒有學或不適用時回傳 null。
+     */
+    public static final MapleStatEffect getElementalAmp(final MapleCharacter chr, final int skillId) {
+        final int ampId = getElementalAmp(chr.getJob());
+        if (ampId == -1 || (ampId != 22150000 && !JobConstants.isAmplifiedMagic(skillId))) {
+            return null;
+        }
+        final ISkill amp = SkillFactory.getSkill(ampId);
+        final int level = chr.getSkillLevel(amp);
+        return level > 0 ? amp.getEffect(level) : null;
+    }
+
     private static final int getElementalAmp(final int job) {
         switch (job) {
             case 211:
@@ -1493,14 +1512,9 @@ public class MapleStatEffect {
             if (mpCon != 0) {
                 double mod = 1.0;
 
-                final int ElemSkillId = getElementalAmp(applyfrom.getJob());
-                if (ElemSkillId != -1) {
-                    final ISkill amp = SkillFactory.getSkill(ElemSkillId);
-                    final int ampLevel = applyfrom.getSkillLevel(amp);
-                    if (ampLevel > 0) {
-                        MapleStatEffect ampStat = amp.getEffect(ampLevel);
-                        mod = ampStat.getX() / 100.0;
-                    }
+                final MapleStatEffect ampStat = getElementalAmp(applyfrom, sourceid);
+                if (ampStat != null) {
+                    mod = ampStat.getX() / 100.0;
                 }
                 final Integer Concentrate = applyfrom.getBuffedSkill_X(MapleBuffStat.CONCENTRATE);
                 final int percent_off = applyfrom.getStat().mpconReduce + (Concentrate == null ? 0 : Concentrate);

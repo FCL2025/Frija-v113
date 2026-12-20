@@ -2379,7 +2379,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             final ISkill improvingMaxMP = SkillFactory.getSkill(2000001);
             final int slevel = getSkillLevel(improvingMaxMP);
             if (slevel > 0) {
-                maxmp += improvingMaxMP.getEffect(slevel).getX() * 2;
+                maxmp += improvingMaxMP.getEffect(slevel).getX();
             }
             maxhp += Randomizer.rand(10, 14);
             maxmp += Randomizer.rand(22, 24);
@@ -2409,7 +2409,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             final ISkill improvingMaxMP = SkillFactory.getSkill(12000000);
             final int slevel = getSkillLevel(improvingMaxMP);
             if (slevel > 0) {
-                maxmp += improvingMaxMP.getEffect(slevel).getX() * 2;
+                maxmp += improvingMaxMP.getEffect(slevel).getX();
             }
             maxhp += Randomizer.rand(10, 14);
             maxmp += Randomizer.rand(22, 24);
@@ -2790,6 +2790,9 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             }
             if (summons != null) {
                 for (final MapleSummon summon : summons.values()) {
+                    if (client.getPlayer() == this && isMapObjectVisible(summon)) {
+                        continue; // 進地圖時已經送過給自己
+                    }
                     client.send(MapPacket.spawnSummon(summon, false));
                 }
             }

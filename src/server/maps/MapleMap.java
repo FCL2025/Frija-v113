@@ -31,6 +31,8 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1487,6 +1489,8 @@ public final class MapleMap {
         }, null);
     }
 
+    private static final int FLAME_BARRIER = 12111005;
+
     public final void spawnMist(final MapleMist mist, final int duration, boolean fake) {
         spawnAndAddRangedMapObject(mist, new DelayedPacketCreation() {
 
@@ -1498,11 +1502,19 @@ public final class MapleMap {
 
         final Timer tMan = Timer.MAP;
         final ScheduledFuture<?> poisonSchedule;
+        final Set<MapleMonster> burning = ConcurrentHashMap.newKeySet(); // 火牢術屏障只燒屏障內的怪物
         switch (mist.isPoisonMist()) {
             case 1:
                 //poison: 0 = none, 1 = poisonous, 2 = recovery aura
                 final MapleCharacter owner = getCharacterById(mist.getOwnerId());
                 poisonSchedule = tMan.register(() -> {
+                    burning.removeIf(mob -> {
+                        if (mob.isAlive() && mist.getBox().contains(mob.getPosition())) {
+                            return false;
+                        }
+                        stopFlameBarrier(mob);
+                        return true;
+                    });
                     /*for (final MapleMapObject mo : getMapObjectsInRect(mist.getBox(), Collections.singletonList(MapleMapObjectType.MONSTER))) {
                      if (mist.makeChanceResult()) {
                      ((MapleMonster) mo).applyStatus(owner, new MonsterStatusEffect(MonsterStatus.POISON, 1, mist.getSourceSkill().getId(), null, false), true, duration, false);
@@ -1515,6 +1527,9 @@ public final class MapleMap {
                          } else */
                         if (mist.makeChanceResult() && !((MapleMonster) mo).isBuffed(MonsterStatus.POISON) && ((MapleMonster) mo).getHp() > 1 ) {
                             ((MapleMonster) mo).applyStatus(owner, new MonsterStatusEffect(MonsterStatus.POISON, 1, mist.getSourceSkill().getId(), null, false), true, duration, false  , d  );
+                            if (mist.getSourceSkill().getId() == FLAME_BARRIER) {
+                                burning.add((MapleMonster) mo);
+                            }
                             d += 137;
                         }
                     }
@@ -1540,7 +1555,14 @@ public final class MapleMap {
             if (poisonSchedule != null) {
                 poisonSchedule.cancel(false);
             }
+            burning.forEach(MapleMap::stopFlameBarrier);
         }, duration);
+    }
+
+    private static void stopFlameBarrier(final MapleMonster mob) {
+        if (mob.getStatusSourceID(MonsterStatus.POISON) == FLAME_BARRIER) {
+            mob.cancelStatus(MonsterStatus.POISON);
+        }
     }
 
     public final void disappearingItemDrop(final MapleMapObject dropper, final MapleCharacter owner, final IItem item, final Point pos) {
@@ -1850,17 +1872,18 @@ public final class MapleMap {
             chr.receivePartyMemberHP();
         }
         final MapleStatEffect stat = chr.getStatForBuff(MapleBuffStat.SUMMON);
-        if (stat != null && !chr.isClone()) {
-            final MapleSummon summon = chr.getSummons().get(stat.getSourceId());
+        final MapleSummon summon = stat == null || chr.isClone() ? null : chr.getSummons().get(stat.getSourceId());
+        if (summon != null) {
             summon.setPosition(chr.getPosition());
             try {
                 summon.setFh(getFootholds().findBelow(chr.getPosition()).getId());
             } catch (NullPointerException e) {
                 summon.setFh(0); //lol, it can be fixed by movement
             }
-            chr.addVisibleMapObject(summon);
-// D9：用途不明，保留待查。召喚獸只加進該玩家的可見物件，沒有再走一次 spawnSummon。
-//          this.spawnSummon(summon);
+            // 一定要真的放進這張地圖，否則 SummonHandler 找不到牠，攻擊都不算
+            summon.setChangedMap(false);
+            summon.updateMap(this);
+            spawnAndAddRangedMapObject(summon, summon::sendSpawnData, null);
         }
         if (mapEffect != null) {
             mapEffect.sendStartData(chr.getClient());

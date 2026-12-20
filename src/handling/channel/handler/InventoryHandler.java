@@ -1317,7 +1317,7 @@ public class InventoryHandler {
                         int improvingMaxMPLevel = c.getPlayer().getSkillLevel(improvingMaxMP);
                         maxmp += Randomizer.rand(18, 20);
                         if (improvingMaxMPLevel >= 1) {
-                            maxmp += improvingMaxMP.getEffect(improvingMaxMPLevel).getY() * 2;
+                            maxmp += improvingMaxMP.getEffect(improvingMaxMPLevel).getY();
                         }
                     } else if ((job >= 300 && job <= 322) || (job >= 400 && job <= 434) || (job >= 500 && job <= 522) || (job >= 3200 && job <= 3212) || (job >= 3500 && job <= 3512) || (job >= 1300 && job <= 1312) || (job >= 1400 && job <= 1412) || (job >= 1500 && job <= 1512)) { // Bowman
                         maxmp += Randomizer.rand(10, 12);
@@ -1328,7 +1328,7 @@ public class InventoryHandler {
                         int improvingMaxMPLevel = c.getPlayer().getSkillLevel(improvingMaxMP);
                         maxmp += Randomizer.rand(18, 20);
                         if (improvingMaxMPLevel >= 1) {
-                            maxmp += improvingMaxMP.getEffect(improvingMaxMPLevel).getY() * 2;
+                            maxmp += improvingMaxMP.getEffect(improvingMaxMPLevel).getY();
                         }
                     } else if (job >= 2000 && job <= 2112) { // Aran
                         maxmp += Randomizer.rand(6, 9);

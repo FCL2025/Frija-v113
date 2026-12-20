@@ -760,6 +760,13 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
         if (stati.size() > 0 && stati.get(MonsterStatus.DOOM) != null) {
             return ElementalEffectiveness.NORMAL; // like blue snails
         }
+        // 炎靈地獄與寒冰地獄燒著怪物時，怪物怕冰／怕火，其他屬性一律普通。客戶端也是看中毒狀態的技能
+        switch (getStatusSourceID(MonsterStatus.POISON)) {
+            case 2121003:
+                return e == Element.ICE ? ElementalEffectiveness.WEAK : ElementalEffectiveness.NORMAL;
+            case 2221003:
+                return e == Element.FIRE ? ElementalEffectiveness.WEAK : ElementalEffectiveness.NORMAL;
+        }
         return stats.getEffectiveness(e);
     }
     
@@ -835,14 +842,14 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
             }
         }
         final MonsterStatusEffect oldEffect = stati.get(stat);
+        long firstTick = 1000;
         if (oldEffect != null) {
             stati.remove(stat);
-            // 不停掉的話，新的狀態會在舊的到期時一起消失。
-            // 中毒刻意不動：停掉舊的計時會改變重複施毒時的傷害。
-            if (stat != MonsterStatus.POISON) {
-                oldEffect.cancelTask();
-                oldEffect.cancelPoisonSchedule();
-            }
+            // 不停掉的話，新的狀態會在舊的到期時一起消失，舊的毒則會一直扣血。
+            // 新的毒接著舊的節奏跳，否則一秒內不斷重新施毒時永遠不會扣血。
+            firstTick = oldEffect.getNextPoisonTick();
+            oldEffect.cancelTask();
+            oldEffect.cancelPoisonSchedule();
         }
         final Timer timerManager = Timer.MOB;
         final Runnable cancelTask = () -> {
@@ -851,7 +858,7 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
         if (poison && getHp() > 1) {
             final int poisonDamage = (int) Math.min(Short.MAX_VALUE, (long) (getMobMaxHp() / (70.0 - from.getSkillLevel(status.getSkill())) + 0.999));
             status.setValue(MonsterStatus.POISON, Integer.valueOf(poisonDamage));
-            status.setPoisonSchedule(timerManager.register(new PoisonTask(poisonDamage, from, status, cancelTask, false), 1000, 1000));
+            status.setPoisonSchedule(timerManager.register(new PoisonTask(poisonDamage, from, status, cancelTask, false), 1000, firstTick));
         } else if (venom) {
             int poisonLevel = 0;
             int matk = 0;
@@ -902,7 +909,7 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
             }
             poisonDamage = Math.min(Short.MAX_VALUE, poisonDamage);
             status.setValue(MonsterStatus.POISON, Integer.valueOf(poisonDamage));
-            status.setPoisonSchedule(timerManager.register(new PoisonTask(poisonDamage, from, status, cancelTask, false), 1000, 1000));
+            status.setPoisonSchedule(timerManager.register(new PoisonTask(poisonDamage, from, status, cancelTask, false), 1000, firstTick));
 
         } else if (statusSkill == 4111003 || statusSkill == 14111001) { // shadow web
             status.setPoisonSchedule(timerManager.schedule(new PoisonTask((int) (getMobMaxHp() / 50.0 + 0.999), from, status, cancelTask, true), 3500));
@@ -975,13 +982,6 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
             }
         }
         timerManager.schedule(cancelTask, duration);
-    }
-
-    public final void setTempEffectiveness(final Element e, final long milli) {
-        stats.setEffectiveness(e, ElementalEffectiveness.WEAK);
-        Timer.MOB.schedule(() -> {
-            stats.removeEffectiveness(e);
-        }, milli);
     }
 
     public final boolean isBuffed(final MonsterStatus status) {
@@ -1098,6 +1098,11 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
 
         @Override
         public void run() {
+            // 怪物死亡或狀態已被換掉時自己停下來，不然這個計時會留到伺服器關閉
+            if (!isAlive() || (!shadowWeb && stati.get(status.getStati()) != status)) {
+                status.cancelPoisonSchedule();
+                return;
+            }
             long damage = poisonDamage;
             if (damage >= hp) {
                 damage = hp - 1;

@@ -212,10 +212,6 @@ public class MapleMonsterStats {
         resistance.put(e, ee);
     }
 
-    public void removeEffectiveness(Element e) {
-        resistance.remove(e);
-    }
-
     public ElementalEffectiveness getEffectiveness(Element e) {
         ElementalEffectiveness elementalEffectiveness = resistance.get(e);
         if (elementalEffectiveness == null) {

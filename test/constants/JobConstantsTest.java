@@ -64,6 +64,18 @@ class JobConstantsTest {
     }
 
     @Test
+    @DisplayName("element amplification only covers attack magic")
+    void amplifiedMagic() {
+        assertTrue(JobConstants.isAmplifiedMagic(2001005), "magic claw");
+        assertTrue(JobConstants.isAmplifiedMagic(2121007), "meteor");
+        assertTrue(JobConstants.isAmplifiedMagic(12111005), "flame gear");
+        assertFalse(JobConstants.isAmplifiedMagic(2101002), "teleport");
+        assertFalse(JobConstants.isAmplifiedMagic(2121000), "maple warrior");
+        assertFalse(JobConstants.isAmplifiedMagic(2121005), "a summon");
+        assertFalse(JobConstants.isAmplifiedMagic(2321008), "bishops have no amplification");
+    }
+
+    @Test
     @DisplayName("isJobLineSkill follows one advancement branch")
     void jobLineSkill() {
         assertTrue(JobConstants.isJobLineSkill(322, 3000000));

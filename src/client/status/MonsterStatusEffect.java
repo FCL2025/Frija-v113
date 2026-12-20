@@ -21,6 +21,7 @@
 package client.status;
 
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 import server.life.MobSkill;
 
@@ -90,6 +91,15 @@ public class MonsterStatusEffect {
     
     public final void setPoisonStatusSchedule(final ScheduledFuture<?> poisonStatusSchedule) {
         this.poisonStatusSchedule = poisonStatusSchedule;
+    }
+
+    /**
+     * Milliseconds until the running damage over time hits again, 1000 if there is none.
+     * Never close to 0: the effect that takes over has to be registered before its first hit.
+     */
+    public final long getNextPoisonTick() {
+        final ScheduledFuture<?> running = this.poisonSchedule;
+        return running == null ? 1000 : Math.clamp(running.getDelay(TimeUnit.MILLISECONDS), 100, 1000);
     }
 
     public final void cancelTask() {

@@ -25,6 +25,12 @@ import tools.packet.MTSCSPacket;
 
 public class MapleInventoryManipulator {
 
+    /** 時空門借用 SOULARROW 當圖示，換武器不能把它取消，否則門到期時不會消失。 */
+    private static boolean isMagicDoorBuff(final MapleCharacter chr) {
+        final MapleStatEffect effect = chr.getStatForBuff(MapleBuffStat.SOULARROW);
+        return effect != null && effect.isMagicDoor();
+    }
+
     public static void addRing(MapleCharacter chr, int itemId, int ringId, int sn) {
         CashItemInfo csi = CashItemFactory.getInstance().getItem(sn);
         if (csi == null) {
@@ -682,7 +688,7 @@ public class MapleInventoryManipulator {
             if (chr.getBuffedValue(MapleBuffStat.SPIRIT_CLAW) != null) {
                 chr.cancelBuffStats(MapleBuffStat.SPIRIT_CLAW);
             }
-            if (chr.getBuffedValue(MapleBuffStat.SOULARROW) != null) {
+            if (chr.getBuffedValue(MapleBuffStat.SOULARROW) != null && !isMagicDoorBuff(chr)) {
                 chr.cancelBuffStats(MapleBuffStat.SOULARROW);
             }
             if (chr.getBuffedValue(MapleBuffStat.WK_CHARGE) != null) {
@@ -728,7 +734,7 @@ public class MapleInventoryManipulator {
             if (c.getPlayer().getBuffedValue(MapleBuffStat.SPIRIT_CLAW) != null) {
                 c.getPlayer().cancelBuffStats(MapleBuffStat.SPIRIT_CLAW);
             }
-            if (c.getPlayer().getBuffedValue(MapleBuffStat.SOULARROW) != null) {
+            if (c.getPlayer().getBuffedValue(MapleBuffStat.SOULARROW) != null && !isMagicDoorBuff(c.getPlayer())) {
                 c.getPlayer().cancelBuffStats(MapleBuffStat.SOULARROW);
             }
             if (c.getPlayer().getBuffedValue(MapleBuffStat.WK_CHARGE) != null) {

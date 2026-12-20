@@ -16,7 +16,8 @@ import tools.Pair;
 
 /**
  * Item, monster and NPC names for the data editors, and a substring search
- * over them; map names for the player list.
+ * over them; map names for the player list. The {@code !sea} GM command searches
+ * items and map names with their street.
  *
  * <p>Items come from {@code MapleItemInformationProvider.getAllItems()},
  * which the game already caches. Monsters and NPCs are read once from
@@ -25,17 +26,18 @@ import tools.Pair;
  * a time and through objects far heavier than a name. Everything here is a
  * few thousand strings, built lazily on the first request and kept.
  */
-final class Names {
+public final class Names {
 
     private static volatile Map<Integer, String> items;
     private static volatile Map<Integer, String> mobs;
     private static volatile Map<Integer, String> npcs;
     private static volatile Map<Integer, String> maps;
+    private static volatile Map<Integer, String> mapTitles;
 
     private Names() {
     }
 
-    static Map<Integer, String> items() {
+    public static Map<Integer, String> items() {
         Map<Integer, String> m = items;
         if (m == null) {
             synchronized (Names.class) {
@@ -84,7 +86,21 @@ final class Names {
             synchronized (Names.class) {
                 m = maps;
                 if (m == null) {
-                    maps = m = readMapNames();
+                    maps = m = readMapNames(false);
+                }
+            }
+        }
+        return m;
+    }
+
+    /** Map names with the street in front: "street - map". */
+    public static Map<Integer, String> mapTitles() {
+        Map<Integer, String> m = mapTitles;
+        if (m == null) {
+            synchronized (Names.class) {
+                m = mapTitles;
+                if (m == null) {
+                    mapTitles = m = readMapNames(true);
                 }
             }
         }
@@ -92,7 +108,7 @@ final class Names {
     }
 
     /** {@code Map.img} has one more level than the others: region, then id. */
-    private static Map<Integer, String> readMapNames() {
+    private static Map<Integer, String> readMapNames(final boolean withStreet) {
         final Map<Integer, String> out = new LinkedHashMap<>();
         final MapleData root = MapleDataProviderFactory.getDataProvider(
                 new File(System.getProperty("net.sf.odinms.wzpath") + "/String.wz")).getData("Map.img");
@@ -100,7 +116,9 @@ final class Names {
             for (final MapleData region : root.getChildren()) {
                 for (final MapleData child : region.getChildren()) {
                     try {
-                        out.put(Integer.parseInt(child.getName()), MapleDataTool.getString("mapName", child, ""));
+                        final String name = MapleDataTool.getString("mapName", child, "");
+                        final String street = withStreet ? MapleDataTool.getString("streetName", child, "") : "";
+                        out.put(Integer.parseInt(child.getName()), street.isEmpty() ? name : street + " - " + name);
                     } catch (final NumberFormatException e) {
                         // Not an id-keyed entry.
                     }
@@ -140,38 +158,45 @@ final class Names {
         return npcs().get(id);
     }
 
-    /** Case-insensitive substring match on the name, or an exact id. */
+    /** The first {@code limit} results of {@link #find}, as JSON rows. */
     static List<Object> search(final Map<Integer, String> names, final String q, final int limit) {
         final List<Object> out = new ArrayList<>();
-        final String needle = q.trim().toLowerCase(Locale.ROOT);
-        if (needle.isEmpty()) {
-            return out;
-        }
-        if (needle.matches("\\d+")) {
-            final int id = Integer.parseInt(needle);
-            final String n = names.get(id);
-            if (n != null) {
-                out.add(Json.obj("id", id, "name", n));
-            }
-            // Also prefix matches on the id, which is how people remember them.
-            for (final Map.Entry<Integer, String> e : names.entrySet()) {
-                if (out.size() >= limit) {
-                    break;
-                }
-                if (e.getKey() != id && String.valueOf(e.getKey()).startsWith(needle)) {
-                    out.add(Json.obj("id", e.getKey(), "name", e.getValue()));
-                }
-            }
-            return out;
-        }
-        for (final Map.Entry<Integer, String> e : names.entrySet()) {
+        for (final Map.Entry<Integer, String> e : find(names, q)) {
             if (out.size() >= limit) {
                 break;
             }
-            if (e.getValue() != null && e.getValue().toLowerCase(Locale.ROOT).contains(needle)) {
-                out.add(Json.obj("id", e.getKey(), "name", e.getValue()));
-            }
+            out.add(Json.obj("id", e.getKey(), "name", e.getValue()));
         }
         return out;
+    }
+
+    /**
+     * Case-insensitive substring match on the name, or on the start of the id
+     * when the query is a number, which is how people remember ids. Exact
+     * matches come first, then names that start with the query, then the rest.
+     */
+    public static List<Map.Entry<Integer, String>> find(final Map<Integer, String> names, final String q) {
+        final String needle = q.trim().toLowerCase(Locale.ROOT);
+        final List<Map.Entry<Integer, String>> exact = new ArrayList<>();
+        if (needle.isEmpty()) {
+            return exact;
+        }
+        final boolean byId = needle.matches("[0-9]+");
+        final List<Map.Entry<Integer, String>> prefix = new ArrayList<>();
+        final List<Map.Entry<Integer, String>> rest = new ArrayList<>();
+        for (final Map.Entry<Integer, String> e : names.entrySet()) {
+            final String text = byId ? String.valueOf(e.getKey())
+                    : e.getValue() == null ? "" : e.getValue().toLowerCase(Locale.ROOT);
+            if (text.equals(needle)) {
+                exact.add(e);
+            } else if (text.startsWith(needle)) {
+                prefix.add(e);
+            } else if (!byId && text.contains(needle)) {
+                rest.add(e);
+            }
+        }
+        exact.addAll(prefix);
+        exact.addAll(rest);
+        return exact;
     }
 }

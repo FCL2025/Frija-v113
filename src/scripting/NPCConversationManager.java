@@ -84,6 +84,7 @@ import server.maps.Event_PyramidSubway;
 import server.maps.MapleMapObject;
 import server.maps.MapleMapObjectType;
 import tools.StringUtil;
+import server.panel.Names;
 
 public class NPCConversationManager extends AbstractPlayerInteraction {
 
@@ -98,6 +99,7 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
     private int numberMin, numberMax, styleCount;
     public boolean pendingDisposal = false;
     private Invocable iv;
+    private String script; // npc/<script>.js, normally the NPC id
 
     public NPCConversationManager(MapleClient c, int npc, int questid, byte type, Invocable iv) {
         super(c);
@@ -114,6 +116,14 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
 
     public int getNpc() {
         return npc;
+    }
+
+    String getScript() {
+        return script;
+    }
+
+    void setScript(final String script) {
+        this.script = script;
     }
 
     public int getQuest() {
@@ -1358,5 +1368,45 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
     public void gainBeans(int s) {
         getPlayer().gainBeans(s);
         c.send(EventPacket.updateBeans(c.getPlayer().getId(), s));
+    }
+
+    // npc/AdvancedSearch.js（!sea）用的搜尋，type：1 = 道具，2 = 地圖
+
+    private static final int MAX_SEARCH_RESULTS = 100;
+
+    private static List<Map.Entry<Integer, String>> search(final int type, final String text) {
+        final List<Map.Entry<Integer, String>> found = Names.find(type == 1 ? Names.items() : Names.mapTitles(), text);
+        if (type == 1) {
+            found.removeIf(e -> e.getKey() < 1000000); // 髮型與臉型，不是道具
+        }
+        return found;
+    }
+
+    public int searchCount(final int type, final String text) {
+        return search(type, text).size();
+    }
+
+    /** 搜尋結果的選單，選項編號就是 ID；找不到時為空字串。 */
+    public String searchList(final int type, final String text) {
+        final List<Map.Entry<Integer, String>> found = search(type, text);
+        final StringBuilder sb = new StringBuilder();
+        for (final Map.Entry<Integer, String> e : found.subList(0, Math.min(MAX_SEARCH_RESULTS, found.size()))) {
+            // 名稱裡的 # 會被客戶端當成對話代碼
+            sb.append("\r\n#L").append(e.getKey()).append('#').append(e.getValue().replace("#", ""))
+                    .append(" (").append(e.getKey()).append(")#l");
+        }
+        if (found.size() > MAX_SEARCH_RESULTS) {
+            sb.append("\r\n\r\n只列出前 ").append(MAX_SEARCH_RESULTS).append(" 筆，請用更完整的名稱搜尋。");
+        }
+        return sb.toString();
+    }
+
+    /** 有名稱不代表有資料：名稱表裡有些 ID 沒有實作，拿去傳送或發放會出錯。 */
+    public boolean searchExists(final int type, final int id) {
+        try {
+            return type == 1 ? MapleItemInformationProvider.getInstance().itemExists(id) : getMap(id) != null;
+        } catch (final RuntimeException e) { // 找不到檔案時 XMLWZFile 丟例外
+            return false;
+        }
     }
 }

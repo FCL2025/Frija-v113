@@ -17,10 +17,12 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import provider.MapleData;
 import provider.MapleDataProvider;
 import provider.MapleDataProviderFactory;
 import provider.MapleDataTool;
+import scripting.NPCScriptManager;
 import server.MapleItemInformationProvider;
 import server.Timer;
 import tools.CPUSampler;
@@ -315,6 +317,31 @@ public class AdminDebugCommands {
     }
 
     public static class Search extends Find {
+    }
+
+    /**
+     * 開啟檢索工具（npc/AdvancedSearch.js）找道具或地圖：!sea [item|map] [名稱或 ID]。
+     */
+    public static class Sea extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            String search = StringUtil.joinStringFrom(splitted, 1).trim();
+            final String[] words = search.split("\\s+", 2);
+            final int type = switch (words[0].toLowerCase()) {
+                case "item", "道具" -> 1;
+                case "map", "地圖" -> 2;
+                default -> 0;
+            };
+            if (type != 0) {
+                search = words.length > 1 ? words[1] : "";
+            }
+            // 上一個對話沒有正常結束時，不必先打 @ea 也能開啟
+            NPCScriptManager.getInstance().dispose(c);
+            NPCScriptManager.getInstance().start(c, 9010000, "AdvancedSearch",
+                    Map.of("searchType", type, "searchText", search));
+            return 1;
+        }
     }
 
     public static class Test2 extends CommandExecute {

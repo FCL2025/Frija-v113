@@ -39,6 +39,16 @@ public class NPCScriptManager extends AbstractScriptManager {
     }
 
     public final void start(final MapleClient c, final int npc) {
+        start(c, npc, String.valueOf(npc), Map.of());
+    }
+
+    /**
+     * Opens a conversation with {@code npc} that runs {@code npc/<script>.js}
+     * instead of the NPC's own script.
+     *
+     * @param vars globals the script can read from {@code start()} on
+     */
+    public final void start(final MapleClient c, final int npc, final String script, final Map<String, ?> vars) {
         final Lock lock = c.getNPCLock();
         lock.lock();
         try {
@@ -46,7 +56,7 @@ public class NPCScriptManager extends AbstractScriptManager {
                 c.getPlayer().dropMessage("[系統提示]您已經建立與NPC:" + npc + "的對話(start)。");
             }
             if (!cms.containsKey(c)) {
-                ScriptScope iv = getInvocable("npc/" + npc + ".js", c, true);
+                ScriptScope iv = getInvocable("npc/" + script + ".js", c, true);
                 if (iv == null) {
 
                     iv = getInvocable("npc/notcoded.js", c, true); //safe disposal
@@ -57,10 +67,12 @@ public class NPCScriptManager extends AbstractScriptManager {
                     }
                 }
                 final NPCConversationManager cm = new NPCConversationManager(c, npc, -1, (byte) -1, iv);
+                cm.setScript(script);
                 cms.put(c, cm);
 
                 iv.put("cm", cm);
                 iv.put("npcid", npc);
+                vars.forEach(iv::put);
                 c.getPlayer().setConversation(1);
 
                 try {
@@ -242,7 +254,7 @@ public class NPCScriptManager extends AbstractScriptManager {
         if (npccm != null) {
             cms.remove(c);
             if (npccm.getType() == -1) {
-                c.removeScriptScope("Libs/scripts/npc/" + npccm.getNpc() + ".js");
+                c.removeScriptScope("Libs/scripts/npc/" + npccm.getScript() + ".js");
                 c.removeScriptScope("Libs/scripts/npc/notcoded.js");
             } else {
                 c.removeScriptScope("Libs/scripts/quest/" + npccm.getQuest() + ".js");

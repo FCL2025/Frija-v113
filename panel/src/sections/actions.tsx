@@ -1,8 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { LoaderCircle, Megaphone, Power, RefreshCw, Save, Send, TrendingUp } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { LoaderCircle, Megaphone, Power, RefreshCw, Send } from 'lucide-react'
 import { Outcome } from '@/components/outcome'
 import { PageHeader } from '@/components/page-header'
-import { QueryError } from '@/components/query-error'
 import { StatusBadge } from '@/components/status-badge'
 import {
   AlertDialog,
@@ -31,139 +30,19 @@ import {
   useChannels,
   useReload,
   useServerMessage,
-  useSetRates,
   useShutdown,
   useStatus,
 } from '@/lib/queries'
-import type { BroadcastType, RatesRequest, ReloadResponse, ReloadTarget } from '@/lib/types'
+import type { BroadcastType, ReloadResponse, ReloadTarget } from '@/lib/types'
 
 export function ActionsSection() {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-3xl flex-col gap-4">
       <PageHeader title="即時操作" description="按下去會馬上影響線上玩家的動作" />
-      <div className="grid gap-4 xl:grid-cols-2">
-        <RatesCard />
-        <NoticeCard />
-        <ReloadCard />
-        <ShutdownCard />
-      </div>
+      <NoticeCard />
+      <ReloadCard />
+      <ShutdownCard />
     </div>
-  )
-}
-
-/* ---------------------------------------------------------------------- */
-/* 倍率                                                                     */
-/* ---------------------------------------------------------------------- */
-
-const RATE_FIELDS: { key: keyof RatesRequest; label: string; channelKey: 'expRate' | 'mesoRate' | 'dropRate' | 'cashRate' }[] = [
-  { key: 'exp', label: '經驗', channelKey: 'expRate' },
-  { key: 'meso', label: '楓幣', channelKey: 'mesoRate' },
-  { key: 'drop', label: '掉寶', channelKey: 'dropRate' },
-  { key: 'cash', label: '點數', channelKey: 'cashRate' },
-]
-
-function RatesCard() {
-  const channels = useChannels()
-  const mutation = useSetRates()
-  const [draft, setDraft] = useState<Record<keyof RatesRequest, string>>({ exp: '', meso: '', drop: '', cash: '' })
-  const [touched, setTouched] = useState(false)
-
-  // 沒動過表單時跟著線上值走（頻道 1 代表全部）
-  const first = channels.data?.[0]
-  useEffect(() => {
-    if (!first || touched) return
-    setDraft({
-      exp: String(first.expRate),
-      meso: String(first.mesoRate),
-      drop: String(first.dropRate),
-      cash: String(first.cashRate),
-    })
-  }, [first, touched])
-
-  const inconsistent =
-    channels.data && channels.data.length > 1
-      ? RATE_FIELDS.some((f) => new Set(channels.data!.map((c) => c[f.channelKey])).size > 1)
-      : false
-
-  function submit(e: FormEvent) {
-    e.preventDefault()
-    const body: RatesRequest = {}
-    for (const f of RATE_FIELDS) {
-      const n = Number(draft[f.key])
-      if (!Number.isInteger(n) || n < 1) return
-      body[f.key] = n
-    }
-    mutation.mutate(body, { onSuccess: () => setTouched(false) })
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <TrendingUp className="size-4" aria-hidden />
-          倍率
-        </CardTitle>
-        <CardDescription>
-          套用到每個頻道的 setExpRate / setMesoRate / setDropRate / setCashRate，並同時寫回 Settings.ini。
-          線上玩家下一次獲得經驗就是新倍率，不用重登。
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <QueryError error={channels.error} />
-          {inconsistent && (
-            <Alert>
-              <AlertTitle>各頻道倍率不一致</AlertTitle>
-              <AlertDescription>表單顯示的是頻道 1 的值；套用後所有頻道會一致。</AlertDescription>
-            </Alert>
-          )}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {RATE_FIELDS.map((f) => (
-              <div key={f.key} className="flex flex-col gap-1.5">
-                <Label htmlFor={`rate-${f.key}`}>{f.label}</Label>
-                <Input
-                  id={`rate-${f.key}`}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={100000}
-                  required
-                  value={draft[f.key]}
-                  onChange={(e) => {
-                    setTouched(true)
-                    setDraft((d) => ({ ...d, [f.key]: e.target.value }))
-                  }}
-                  className="tabular-nums"
-                />
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={mutation.isPending || !channels.data}>
-              {mutation.isPending ? <LoaderCircle className="animate-spin" data-icon="inline-start" /> : <Save data-icon="inline-start" />}
-              套用並保存
-            </Button>
-            {touched && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => setTouched(false)}>
-                還原成線上值
-              </Button>
-            )}
-          </div>
-          {mutation.isError && (
-            <Alert variant="destructive">
-              <AlertTitle>套用失敗</AlertTitle>
-              <AlertDescription>{errorMessage(mutation.error)}</AlertDescription>
-            </Alert>
-          )}
-          {mutation.data && (
-            <Outcome
-              saved={mutation.data.saved}
-              applied={{ ok: mutation.data.applied.ok, mode: 'live' }}
-            />
-          )}
-        </form>
-      </CardContent>
-    </Card>
   )
 }
 

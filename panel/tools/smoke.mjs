@@ -145,14 +145,13 @@ try {
   check('日誌分頁', /日誌/.test(t))
   await shot('05-logs')
 
-  // --- 即時操作 -----------------------------------------------------------
-  t = await go('actions')
+  // --- 遊戲設置 -----------------------------------------------------------
+  t = await go('game')
   const exp0 = channels[0]?.expRate ?? 1
   const expVal = await ev(`document.getElementById('rate-exp')?.value`)
   check('倍率表單預填線上值', expVal === String(exp0), `value=${expVal}`)
-  check('七組 reload', (t.match(/重載/g) || []).length >= 7)
-  check('關機警語', /面板無法重新啟動伺服器/.test(t))
-  await shot('06-actions')
+  check('GM 自動隱身開關', await ev(`document.getElementById('gm-auto-hide')?.getAttribute('role') === 'switch'`))
+  await shot('06-game')
 
   await setInput(`document.getElementById('rate-exp')`, String(exp0 + 1)); await sleep(100)
   check('倍率：按下套用', await clickButton('套用並保存')); await sleep(1500)
@@ -162,6 +161,12 @@ try {
   await shot('07-rates-applied')
   await setInput(`document.getElementById('rate-exp')`, String(exp0)); await clickButton('套用並保存'); await sleep(1200)
   check('倍率：改回原值', (await api('/api/channels')).every((c) => c.expRate === exp0))
+
+  // --- 即時操作 -----------------------------------------------------------
+  t = await go('actions')
+  check('七組 reload', (t.match(/重載/g) || []).length >= 7)
+  check('關機警語', /面板無法重新啟動伺服器/.test(t))
+  await shot('06-actions')
 
   await setInput(`document.getElementById('broadcast-message')`, '面板煙霧測試廣播'); await sleep(100)
   check('廣播：送出', await clickButton('送出')); await sleep(1200)

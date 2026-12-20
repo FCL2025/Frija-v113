@@ -38,6 +38,7 @@ import handling.world.CharacterIdChannelPair;
 import handling.world.MaplePartyCharacter;
 import handling.world.PartyOperation;
 import handling.world.PlayerBuffStorage;
+import handling.world.PlayerBuffValueHolder;
 import handling.world.Alliance;
 import handling.world.Buddy;
 import handling.world.Family;
@@ -47,6 +48,7 @@ import handling.world.Messenger;
 import handling.world.Party;
 import handling.world.World;
 import handling.world.guild.MapleGuild;
+import server.ServerProperties;
 import server.maps.FieldLimitType;
 import tools.FileoutputUtil;
 import tools.packet.BuddyPacket;
@@ -122,14 +124,19 @@ public class InterServerHandler {
         channelServer.addPlayer(player);
 
         c.send(CharacterPacket.getCharInfo(player));
-        if (player.isGM()) {
+        final boolean gmAutoHide = Boolean.parseBoolean(ServerProperties.getProperty("tms.GmAutoHide", "false").trim());
+        if (gmAutoHide && player.isGM()) {
             SkillFactory.getSkill(9001004).getEffect(1).applyTo(player);
         }
         c.send(CharacterPacket.temporaryStats_Reset()); // .
         player.getMap().addPlayer(player);
 
         try {
-            player.silentGiveBuffs(PlayerBuffStorage.getBuffsFromStorage(player.getId()));
+            final List<PlayerBuffValueHolder> buffs = PlayerBuffStorage.getBuffsFromStorage(player.getId());
+            if (buffs != null && !gmAutoHide) {
+                buffs.removeIf(buff -> buff.effect.isHide()); // do not carry hide over from the previous channel
+            }
+            player.silentGiveBuffs(buffs);
             player.giveCoolDowns(PlayerBuffStorage.getCooldownsFromStorage(player.getId()));
             player.giveSilentDebuff(PlayerBuffStorage.getDiseaseFromStorage(player.getId()));
 

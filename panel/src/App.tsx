@@ -18,6 +18,7 @@ import type { PingResponse } from '@/lib/types'
 import { ActionsSection } from '@/sections/actions'
 import { ChannelsSection } from '@/sections/channels'
 import { DashboardSection } from '@/sections/dashboard'
+import { GameSection } from '@/sections/game'
 import { LogsSection } from '@/sections/logs'
 import { PlayersSection } from '@/sections/players'
 import { SettingsSection } from '@/sections/settings'
@@ -138,6 +139,7 @@ function Shell({ onLogout }: { onLogout?: () => void }) {
             {section === 'channels' && <ChannelsSection />}
             {section === 'players' && <PlayersSection />}
             {section === 'logs' && <LogsSection />}
+            {section === 'game' && <GameSection />}
             {section === 'actions' && <ActionsSection />}
             {section === 'settings' && <SettingsSection />}
             {section === 'accounts' && (

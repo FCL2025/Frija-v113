@@ -1,5 +1,6 @@
 package server;
 
+import client.MapleCharacter;
 import database.DatabaseConnection;
 import handling.MapleServerHandler;
 import handling.channel.ChannelServer;
@@ -162,6 +163,8 @@ public final class LiveSettings {
             }
             return null;
         });
+        live("tms.GmAutoHide", "GM 登入、換頻道、離開商城時自動隱身；關閉時隱身中的 GM 會立刻現身，之後只有輸入 !hide 才會隱身",
+                v -> bool("tms.GmAutoHide", v), v -> Boolean.parseBoolean(v.trim()) ? null : revealGms());
         live("tms.UserLimit", "同時上線人數上限", v -> intIn("tms.UserLimit", v, 0, Integer.MAX_VALUE, false), v -> {
             LoginServer.setUserLimit(Integer.parseInt(v.trim()));
             return null;
@@ -453,6 +456,19 @@ public final class LiveSettings {
     /* ------------------------------------------------------------------ */
     /* Appliers                                                             */
     /* ------------------------------------------------------------------ */
+
+    private static String revealGms() {
+        int revealed = 0;
+        for (final ChannelServer cs : ChannelServer.getAllInstances()) {
+            for (final MapleCharacter chr : cs.getPlayerStorage().getAllCharacters()) {
+                if (chr.isHidden()) {
+                    chr.unhide();
+                    revealed++;
+                }
+            }
+        }
+        return revealed == 0 ? null : "已讓 " + revealed + " 位隱身中的 GM 現身";
+    }
 
     private interface RateSetter {
 

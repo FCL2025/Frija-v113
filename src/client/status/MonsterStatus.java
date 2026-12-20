@@ -48,7 +48,8 @@ public enum MonsterStatus {
     NINJA_AMBUSH(0x40000000000000L),
     VENOMOUS_WEAPON(0x100000000000000L),
     DARKNESS(0x200000000000000L),
-    EMPTY(0x800000000000000L),
+    /** 燃燒。在封包裡是一份清單，格式與其他狀態不同，見 MobPacket。 */
+    BURN(0x800000000000000L),
     HYPNOTIZE(0x1000000000000000L),
     WEAPON_DAMAGE_REFLECT(0x2000000000000000L),
     MAGIC_DAMAGE_REFLECT(0x4000000000000000L),
@@ -72,7 +73,7 @@ public enum MonsterStatus {
     }
 
     public boolean isEmpty() {
-        return this == SUMMON || this == EMPTY;
+        return this == SUMMON;
     }
 
     public long getValue() {

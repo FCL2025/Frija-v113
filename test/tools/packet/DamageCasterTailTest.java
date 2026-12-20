@@ -52,7 +52,7 @@ class DamageCasterTailTest {
     void status() {
         DamageCasterTail.writeStatus(writer, Arrays.asList(
                 effect(MonsterStatus.POISON, 2101005, 7),
-                effect(MonsterStatus.EMPTY, 0, 0),
+                effect(MonsterStatus.BURN, 0, 0),
                 effect(MonsterStatus.WATK, 4121004, 0),
                 effect(MonsterStatus.NINJA_AMBUSH, 4121004, 8)));
         assertEquals("0D 0F 20 00 07 00 00 00 AC E1 3E 00 08 00 00 00 02 00 00 00 43 41 53 54", written());

@@ -104,6 +104,11 @@ public class DamageParse {
         MapleMonsterStats monsterstats;
         boolean Tempest;
         int d = 0;
+        final boolean homingSkill = attack.skill == 5211006 || attack.skill == 5220011 || attack.skill == 22151002;
+        final int oldLinkMid = player.getLinkMid();
+        if (homingSkill) { // 沒打中時不能再標記一次舊的怪物
+            player.setLinkMid(0);
+        }
         
         for (final AttackPair oned : attack.allDamage) {
             monster = map.getMonsterByOid(oned.objectid);
@@ -147,10 +152,11 @@ public class DamageParse {
                                     player.getCheatTracker().registerOffense(CheatingOffense.HIGH_DAMAGE);
                                 }
                             } else if (!monster.isBuffed(MonsterStatus.DAMAGE_IMMUNITY) && !monster.isBuffed(MonsterStatus.WEAPON_IMMUNITY) && !monster.isBuffed(MonsterStatus.WEAPON_DAMAGE_REFLECT)) {
-                                if (eachd > maxDamagePerHit * 3) {
+                                final double hitLimit = maxDamagePerHit * barrageMultiplier(attack.skill, overallAttackCount);
+                                if (eachd > hitLimit * 3) {
                                     player.getCheatTracker().registerOffense(CheatingOffense.HIGH_DAMAGE);
-                                    if (eachd > maxDamagePerHit * 5) {
-                                        eachd = (long) (maxDamagePerHit * 5); // Convert to server calculated damage
+                                    if (eachd > hitLimit * 5) {
+                                        eachd = (long) (hitLimit * 5); // Convert to server calculated damage
                                         player.getCheatTracker().registerOffense(CheatingOffense.HIGH_DAMAGE_2);
                                     }
                                 }
@@ -201,6 +207,7 @@ public class DamageParse {
                     switch (attack.skill) {
                         case 4101005: //drain
                         case 5111004:  // Energy Drain
+                        case 15111001: // 損人利己（閃雷悍將）
                         case 14101006:{ // Vampire
                             final int percent = attack.skill == 14101006 ? vampirePercent(player.getSkillLevel(theSkill)) : effect.getX();
                             absorbedHp += Math.min(monster.getMobMaxHp(), totDamageToOneMonster * (double) percent / 100.0);
@@ -209,7 +216,15 @@ public class DamageParse {
                         case 5211006:
                         case 22151002: //killer wing
                         case 5220011: {//homing
-                            player.setLinkMid(monster.getObjectId());
+                            if (monster.isAlive()) {
+                                player.setLinkMid(monster.getObjectId());
+                            }
+                            break;
+                        }
+                        case 5211004: { // 火焰噴射
+                            if (effect != null && totDamageToOneMonster > 0) {
+                                monster.applyStatus(player, new MonsterStatusEffect(MonsterStatus.BURN, DamageCap.encode(burnDamage(totDamageToOneMonster, getFlameMastery(player))), attack.skill, null, false), false, effect.getDuration() + d, false, d);
+                            }
                             break;
                         }
                         case 1311005: { // Sacrifice
@@ -251,8 +266,13 @@ public class DamageParse {
                     }
                     if (effect != null && effect.getMonsterStati().size() > 0) {
                         if (effect.makeChanceResult()) {
+                            int duration = effect.getDuration() + d;
+                            if (attack.skill == 5211005) { // 瞬‧冰火連擊延長寒霜噴射的結冰 y 秒
+                                final MapleStatEffect flameMastery = getFlameMastery(player);
+                                duration += flameMastery == null ? 0 : flameMastery.getY() * 1000;
+                            }
                             for (Map.Entry<MonsterStatus, Integer> z : effect.getMonsterStati().entrySet()) {
-                                monster.applyStatus(player, new MonsterStatusEffect(z.getKey(), z.getValue(), theSkill.getId(), null, false), effect.isPoison(), effect.getDuration() + d , false , d );
+                                monster.applyStatus(player, new MonsterStatusEffect(z.getKey(), z.getValue(), theSkill.getId(), null, false), effect.isPoison(), duration , false , d );
                             }
                         }
                     }
@@ -275,8 +295,11 @@ public class DamageParse {
         if (attack.skill == 4331003 && totDamageToOneMonster < hpMob) {
             return;
         }
-        if (attack.skill != 0 && (attack.targets > 0 || (attack.skill != 4331003 && attack.skill != 4341002)) && attack.skill != 21101003 && attack.skill != 5110001 && attack.skill != 15100004 && attack.skill != 11101002 && attack.skill != 13101002 && !isAssassinateFinalHit(attack)) {
+        if (attack.skill != 0 && (attack.targets > 0 || (attack.skill != 4331003 && attack.skill != 4341002)) && attack.skill != 21101003 && attack.skill != 5110001 && attack.skill != 15100004 && attack.skill != 11101002 && attack.skill != 13101002 && attack.skill != 15111006 && !isAssassinateFinalHit(attack)) { // 15111006：閃光擊的追加攻擊，MP 在施放時就扣了
             effect.applyTo(player, attack.position);
+        }
+        if (homingSkill && player.getLinkMid() == 0) { // 沒有新的目標，舊的標記還在
+            player.setLinkMid(oldLinkMid);
         }
         if (totDamage > 1) {
             final CheatTracker tracker = player.getCheatTracker();
@@ -990,7 +1013,7 @@ public class DamageParse {
         elementalMaxDamagePerMonster += (elementalMaxDamagePerMonster / 100.0) * CriticalDamagePercent;
 
         // 兩種算法取大的，正常的傷害才不會被當成外掛。會心之眼在客戶端加的是整個 y（140），不是超過 100 的部分
-        final double skillPercent = attackEffect == null ? 100 : (attack.skill == 3101005 ? attackEffect.getX() : attackEffect.getDamage());
+        final double skillPercent = attackEffect == null ? 100 : (attack.skill == 3101005 ? attackEffect.getX() : getDamagePercent(player, attack.skill, attackEffect));
         if (maximumDamageToMonster == skillMaxDamage && skillPercent > 0 && attack.skill != 1221011) {
             double critical = CriticalDamagePercent + (player.getBuffedValue(MapleBuffStat.SHARP_EYES) != null ? 100 : 0);
             if (attack.skill == 4221001) {
@@ -1015,7 +1038,7 @@ public class DamageParse {
         }
         final MapleStatEffect homing = player.getStatForBuff(MapleBuffStat.HOMING_BEACON);
         if (homing != null && player.getLinkMid() == monster.getObjectId() && homing.getSourceId() == 5220011) { //bullseye
-            elementalMaxDamagePerMonster += (elementalMaxDamagePerMonster * homing.getX());
+            elementalMaxDamagePerMonster += (elementalMaxDamagePerMonster * homing.getX() / 100.0);
         }
         final PlayerStats stat = player.getStat();
         elementalMaxDamagePerMonster += (elementalMaxDamagePerMonster * (monster.getStats().isBoss() ? stat.bossdam_r : stat.dam_r)) / 100.0;
@@ -1045,12 +1068,66 @@ public class DamageParse {
         return attack;
     }
 
+    /** 致命暗襲的機率只對暈眩的怪物有效，其他怪物要扣掉這個部分。 */
+    private static int stunCriticalRate(final MapleCharacter chr, final int objectId) {
+        if (chr.getJob() != 511 && chr.getJob() != 512) {
+            return 0;
+        }
+        final ISkill skill = SkillFactory.getSkill(5110000);
+        final int level = chr.getSkillLevel(skill);
+        if (level <= 0) {
+            return 0;
+        }
+        final MapleMonster monster = chr.getMap().getMonsterByOid(objectId);
+        return monster != null && monster.isBuffed(MonsterStatus.STUN) ? 0 : skill.getEffect(level).getProb();
+    }
+
+    /**
+     * 閃．連殺的第 5 下傷害是 2 倍，第 6 下是 4 倍（客戶端 0x79346B）。
+     *
+     * @param hit 第幾下，從 1 開始
+     */
+    static int barrageMultiplier(final int skill, final int hit) {
+        if (skill != 5121007 && skill != 15111004) {
+            return 1;
+        }
+        return hit == 5 ? 2 : hit == 6 ? 4 : 1;
+    }
+
+    /** 瞬‧冰火連擊的效果，沒有學時是 null。 */
+    private static MapleStatEffect getFlameMastery(final MapleCharacter player) {
+        final ISkill skill = SkillFactory.getSkill(5220001);
+        final int level = player.getSkillLevel(skill);
+        return level > 0 ? skill.getEffect(level) : null;
+    }
+
+    /** 技能的殺傷力 %。瞬‧冰火連擊的殺傷力直接加到兩個噴射技能（客戶端 0x792FDD）。 */
+    static int getDamagePercent(final MapleCharacter player, final int skill, final MapleStatEffect effect) {
+        if (skill == 5211004 || skill == 5211005) {
+            final MapleStatEffect flameMastery = getFlameMastery(player);
+            if (flameMastery != null) {
+                return effect.getDamage() + flameMastery.getDamage();
+            }
+        }
+        return effect.getDamage();
+    }
+
+    private static long burnDamage(final long damage, final MapleStatEffect flameMastery) {
+        return burnDamage(damage, flameMastery == null ? 0 : flameMastery.getX());
+    }
+
+    /** 火焰噴射每秒的燃燒傷害：這次傷害的 10%，加上瞬‧冰火連擊的 x%。 */
+    static long burnDamage(final long damage, final int masteryPercent) {
+        return Math.max(1, damage * (10 + masteryPercent) / 100);
+    }
+
     public static final AttackInfo modify_AttackCrit(final AttackInfo attack, final MapleCharacter chr, final int type) {
         final int CriticalRate = chr.getStat().passive_sharpeye_rate();
         final boolean shadow = (type == 2 && chr.getBuffedValue(MapleBuffStat.SHADOWPARTNER) != null) || (type == 1 && chr.getBuffedValue(MapleBuffStat.MIRROR_IMAGE) != null);
         if (attack.skill != 4211006 && attack.skill != 3211003 && attack.skill != 4111004 && (CriticalRate > 0 || attack.skill == 4221001 || attack.skill == 3221007)) { //blizz + shadow meso + m.e no crits
             for (AttackPair p : attack.allDamage) {
                 if (p.attack != null) {
+                    final int rate = CriticalRate - stunCriticalRate(chr, p.objectid);
                     int hit = 0;
                     final int mid_att = p.attack.size() / 2;
                     final List<Pair<Long, Boolean>> eachd_copy = new ArrayList<>(p.attack);
@@ -1067,7 +1144,7 @@ public class DamageParse {
                                 eachd.right = eachd_copy.get(hit - 1 - mid_att).right;
                             } else {
                                 //rough calculation
-                                eachd.right = (Randomizer.nextInt(100)/*chr.cRand().cRand32__Random_ForMonster() % 100*/) < CriticalRate;
+                                eachd.right = (Randomizer.nextInt(100)/*chr.cRand().cRand32__Random_ForMonster() % 100*/) < rate;
                             }
                             eachd_copy.get(hit - 1).right = eachd.right;
                         }

@@ -434,10 +434,12 @@ public class CharacterPacket {
         //0x80000, 0x100000, 0x200000, 0x400000, 0x800000, 0x1000000, 0x2000000
 
         mplew.writeShort(0); //start of energy charge
-        mplew.writeLong(0);
+        final int energySeconds = chr.getFullEnergySeconds();
+        mplew.writeInt(energySeconds > 0 ? 10000 : 0); // 別人只看得到集滿的效果
+        mplew.writeInt(0);
         mplew.write(1);
-        mplew.writeInt(CHAR_MAGIC_SPAWN);
-        mplew.writeShort(0); //start of dash_speed
+        mplew.writeInt(energySeconds > 0 ? 0 : CHAR_MAGIC_SPAWN);
+        mplew.writeShort(energySeconds); // 剩下的秒數，後面才是 dash_speed
         mplew.writeLong(0);
         mplew.write(1);
         mplew.writeInt(CHAR_MAGIC_SPAWN);

@@ -214,35 +214,62 @@ public class MobPacket {
         if (life.getStati().size() <= 0) {
             life.addEmpty(); //not done yet lulz ok so we add it now for the lulz
         }
-        mplew.writeLong(getSpecialLongMask(life.getStati().keySet()));
-        mplew.writeLong(getLongMask_NoRef(life.getStati().keySet()));
+        // 先複製一份：其他執行緒可能同時增減狀態，遮罩與內容必須一致
+        writeMonsterStatus(mplew, List.copyOf(life.getStati().values()));
+    }
+
+    static void writeMonsterStatus(final MaplePacketLittleEndianWriter mplew, final List<MonsterStatusEffect> effects) {
+        final List<MonsterStatus> stati = effects.stream().map(MonsterStatusEffect::getStati).toList();
+        mplew.writeLong(getSpecialLongMask(stati));
+        mplew.writeLong(getLongMask_NoRef(stati) | MonsterStatus.BURN.getValue());
         boolean ignore_imm = false;
-        for (MonsterStatusEffect buff : life.getStati().values()) {
+        MonsterStatusEffect burn = null;
+        MonsterStatusEffect summon = null;
+        for (MonsterStatusEffect buff : effects) {
             if (buff.getStati() == MonsterStatus.MAGIC_DAMAGE_REFLECT || buff.getStati() == MonsterStatus.WEAPON_DAMAGE_REFLECT) {
                 ignore_imm = true;
                 break;
             }
         }
-        for (MonsterStatusEffect buff : life.getStati().values()) {
-            if (buff.getStati() != MonsterStatus.MAGIC_DAMAGE_REFLECT && buff.getStati() != MonsterStatus.WEAPON_DAMAGE_REFLECT) {
+        for (MonsterStatusEffect buff : effects) {
+            if (buff.getStati() == MonsterStatus.BURN) {
+                burn = buff;
+            } else if (buff.getStati() == MonsterStatus.SUMMON) {
+                summon = buff;
+            } else if (buff.getStati() != MonsterStatus.MAGIC_DAMAGE_REFLECT && buff.getStati() != MonsterStatus.WEAPON_DAMAGE_REFLECT) {
                 if (ignore_imm) {
                     if (buff.getStati() == MonsterStatus.MAGIC_IMMUNITY || buff.getStati() == MonsterStatus.WEAPON_IMMUNITY) {
                         continue;
                     }
                 }
                 mplew.writeShort(buff.getX().shortValue());
-                if (buff.getStati() != MonsterStatus.SUMMON) {
-                    if (buff.getMobSkill() != null) {
-                        mplew.writeShort(buff.getMobSkill().getSkillId());
-                        mplew.writeShort(buff.getMobSkill().getSkillLevel());
-                    } else if (buff.getSkill() > 0) {
-                        mplew.writeInt(buff.getSkill());
-                    }
-                    mplew.writeShort(buff.getStati().isEmpty() ? 0 : 1);
+                if (buff.getMobSkill() != null) {
+                    mplew.writeShort(buff.getMobSkill().getSkillId());
+                    mplew.writeShort(buff.getMobSkill().getSkillLevel());
+                } else if (buff.getSkill() > 0) {
+                    mplew.writeInt(buff.getSkill());
                 }
+                mplew.writeShort(1);
             }
         }
+        // 客戶端最後才讀這兩個，其他狀態都在它們前面（0x78F6D3、0x78F7C3）
+        writeBurn(mplew, burn);
+        if (summon != null) {
+            mplew.writeShort(summon.getX().shortValue());
+        }
         //wh spawn - 15 zeroes instead of 16, then 98 F4 56 A6 C7 C9 01 28, then 7 zeroes
+    }
+
+    /** 燃燒的清單：筆數，每筆是角色編號、每秒的傷害與客戶端沒有用到的值（0x78F806）。客戶端先清空舊的清單。 */
+    private static void writeBurn(final MaplePacketLittleEndianWriter mplew, final MonsterStatusEffect burn) {
+        if (burn == null) {
+            mplew.writeInt(0);
+            return;
+        }
+        mplew.writeInt(1);
+        mplew.writeInt(burn.getCasterId());
+        mplew.writeInt(burn.getX());
+        mplew.writeInt(0);
     }
 
     public static MaplePacket controlMonster(MapleMonster life, boolean newSpawn, boolean aggro) {
@@ -394,14 +421,18 @@ public class MobPacket {
         mplew.writeLong(getSpecialLongMask(Collections.singletonList(mse.getStati())));
         mplew.writeLong(getLongMask(Collections.singletonList(mse.getStati())));
 
-        mplew.writeShort(mse.getX());
-        if (mse.isMonsterSkill()) {
-            mplew.writeShort(mse.getMobSkill().getSkillId());
-            mplew.writeShort(mse.getMobSkill().getSkillLevel());
-        } else if (mse.getSkill() > 0) {
-            mplew.writeInt(mse.getSkill());
+        if (mse.getStati() == MonsterStatus.BURN) {
+            writeBurn(mplew, mse);
+        } else {
+            mplew.writeShort(mse.getX());
+            if (mse.isMonsterSkill()) {
+                mplew.writeShort(mse.getMobSkill().getSkillId());
+                mplew.writeShort(mse.getMobSkill().getSkillLevel());
+            } else if (mse.getSkill() > 0) {
+                mplew.writeInt(mse.getSkill());
+            }
+            mplew.writeShort(mse.getStati().isEmpty() ? 1 : 0); // might actually be the buffTime but it's not displayed anywhere
         }
-        mplew.writeShort(mse.getStati().isEmpty() ? 1 : 0); // might actually be the buffTime but it's not displayed anywhere
         mplew.writeShort(0); // delay in ms
         mplew.write(1); // size
 //        mplew.write(1); // ? v97
@@ -440,13 +471,18 @@ public class MobPacket {
         return mplew.getPacket();
     }
 
-    public static MaplePacket cancelMonsterStatus(int oid, MonsterStatus stat) {
+    public static MaplePacket cancelMonsterStatus(final int oid, final MonsterStatusEffect effect) {
+        final MonsterStatus stat = effect.getStati();
         MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
 
         mplew.writeShort(SendPacketOpcode.CANCEL_MONSTER_STATUS.getValue());
         mplew.writeInt(oid);
         mplew.writeLong(getSpecialLongMask(Collections.singletonList(stat)));
         mplew.writeLong(getLongMask(Collections.singletonList(stat)));
+        if (stat == MonsterStatus.BURN) { // 要解除哪些角色的燃燒（0x790369）
+            mplew.writeInt(1);
+            mplew.writeInt(effect.getCasterId());
+        }
         mplew.write(1); // reflector is 3~!??
 //        mplew.write(2); // ? v97
 

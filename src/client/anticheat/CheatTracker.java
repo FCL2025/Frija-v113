@@ -57,8 +57,6 @@ public class CheatTracker {
     private int numSequentialDamage = 0;
     private long lastDamageTakenTime = 0;
     private byte numZeroDamageTaken = 0;
-    private int numSequentialSummonAttack = 0;
-    private long summonSummonTime = 0;
     private int numSameDamage = 0;
     private Point lastMonsterMove;
     private int monsterMoveCount;
@@ -165,21 +163,6 @@ public class CheatTracker {
             lastMonsterMove = pos;
             monsterMoveCount = 1;
         }
-    }
-
-    public final void resetSummonAttack() {
-        summonSummonTime = System.currentTimeMillis();
-        numSequentialSummonAttack = 0;
-    }
-
-    public final boolean checkSummonAttack() {
-        numSequentialSummonAttack++;
-        //estimated
-        if ((System.currentTimeMillis() - summonSummonTime) / (2000 + 1) < numSequentialSummonAttack) {
-            registerOffense(CheatingOffense.FAST_SUMMON_ATTACK);
-            return false;
-        }
-        return true;
     }
 
     public final void checkDrop() {

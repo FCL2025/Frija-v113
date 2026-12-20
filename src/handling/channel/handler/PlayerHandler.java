@@ -533,14 +533,17 @@ public class PlayerHandler {
         }
         final MapleStatEffect effect = skill.getEffect(chr.getSkillLevel(JobConstants.getLinkedAranSkill(skillid)));
 
+        if (effect.isMPRecovery() && chr.getStat().getHp() <= effect.getMPRecoveryCost(chr.getStat().getCurrentMaxHp())) {
+            c.send(CharacterPacket.enableActions()); // HP 不夠，要在開始冷卻之前擋下來
+            return;
+        }
         if (effect.getCooldown() > 0 && !chr.isGM()) {
             if (chr.skillisCooling(skillid)) {
                 c.send(CharacterPacket.enableActions());
                 return;
             }
             if (skillid != 5221006) { // Battleship
-                c.send(CharacterPacket.skillCooldown(skillid, effect.getCooldown()));
-                chr.addCooldown(skillid, System.currentTimeMillis(), effect.getCooldown() * 1000);
+                chr.startCooldown(skillid, effect.getCooldown());
             }
         }
         //chr.checkFollow(); //not msea-like but ALEX'S WISHES
@@ -637,8 +640,7 @@ public class PlayerHandler {
                     c.send(CharacterPacket.enableActions());
                     return;
                 }
-                c.send(CharacterPacket.skillCooldown(attack.skill, effect.getCooldown()));
-                chr.addCooldown(attack.skill, System.currentTimeMillis(), effect.getCooldown() * 1000);
+                chr.startCooldown(attack.skill, effect.getCooldown());
             }
         }
         if (attack.skill == 1311006 && !chr.isGM()) { // 龍咆哮：間隔 y 秒
@@ -785,12 +787,7 @@ public class PlayerHandler {
                     c.send(CharacterPacket.enableActions());
                     return;
                 }
-                if (attack.skill == 3221007) { // 必殺狙擊：冷卻只有幾秒，不能等每 3 秒一次的檢查
-                    chr.startShortCooldown(attack.skill, effect.getCooldown());
-                } else {
-                    c.send(CharacterPacket.skillCooldown(attack.skill, effect.getCooldown()));
-                    chr.addCooldown(attack.skill, System.currentTimeMillis(), effect.getCooldown() * 1000);
-                }
+                chr.startCooldown(attack.skill, effect.getCooldown());
             }
         }
         final Integer ShadowPartner = chr.getBuffedValue(MapleBuffStat.SHADOWPARTNER);
@@ -856,7 +853,7 @@ public class PlayerHandler {
                 break;
         }
         if (effect != null) {
-            basedamage *= effect.getDamage() / 100.0;
+            basedamage *= DamageParse.getDamagePercent(chr, attack.skill, effect) / 100.0;
 
             int money = attack.skill == 4111004 ? DamageParse.shadowMesoCost(skillLevel, Randomizer.nextDouble()) : effect.getMoneyCon();
             if (money != 0) {
@@ -865,6 +862,9 @@ public class PlayerHandler {
                 }
                 chr.gainMeso(-money, false);
             }
+        }
+        if (attack.skill == 15111007 && attack.targets > 0) { // 鯨噬也累積能量，閃光擊的追加攻擊則不累積
+            chr.handleEnergyCharge(15100004, attack.targets * attack.hits);
         }
         chr.checkFollow();
         chr.getMap().broadcastMessage(chr, CharacterPacket.rangedAttack(chr.getId(), attack.tbyte, attack.skill, skillLevel, attack.display, attack.animation, attack.speed, visProjectile, attack.allDamage, attack.position, chr.getLevel(), chr.getStat().passive_mastery(), attack.unk), chr.getPosition());
@@ -909,8 +909,7 @@ public class PlayerHandler {
                 c.send(CharacterPacket.enableActions());
                 return;
             }
-            c.send(CharacterPacket.skillCooldown(attack.skill, effect.getCooldown()));
-            chr.addCooldown(attack.skill, System.currentTimeMillis(), effect.getCooldown() * 1000);
+            chr.startCooldown(attack.skill, effect.getCooldown());
         }
         chr.checkFollow();
         chr.getMap().broadcastMessage(chr, CharacterPacket.magicAttack(chr.getId(), attack.tbyte, attack.skill, skillLevel, attack.display, attack.animation, attack.speed, attack.allDamage, attack.charge, chr.getLevel(), attack.unk), chr.getPosition());

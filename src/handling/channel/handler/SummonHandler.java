@@ -162,7 +162,7 @@ public class SummonHandler {
         }
         slea.skip(8); //some pos stuff
         final List<SummonAttackEntry> allDamage = new ArrayList<>();
-        chr.getCheatTracker().checkSummonAttack();
+        summon.checkSummonAttackCount(chr);
 
         for (int i = 0; i < numAttacked; i++) {
             final MapleMonster mob = map.getMonsterByOid(slea.readInt());

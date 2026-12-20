@@ -539,7 +539,6 @@ public class MapleStatEffect {
             case 5101003: // Double Uppercut
             case 5121004: // Demolition
             case 5121005: // Snatch
-            case 5121007: // Barrage
             case 5201004: // pirate blank shot
             case 4121008: // Ninja Storm
             case 22151001:
@@ -551,8 +550,6 @@ public class MapleStatEffect {
             case 33121002:
             case 35101003:
             case 35111015:
-            case 5111002: //energy blast
-            case 15101005:
             case 4331005:
                 monsterStatus.put(MonsterStatus.STUN, 1);
                 break;
@@ -575,12 +572,12 @@ public class MapleStatEffect {
             case 2201004: // cold beam
             case 2211002: // ice strike
             case 2221007: // Blizzard
-            case 5211005: // Ice Splitter
             case 22121000:
                 monsterStatus.put(MonsterStatus.FREEZE, Integer.valueOf(1));
                 ret.duration *= 2; // freezing skills are a little strange
                 break;
-            case 21120006: // Tempest，時間照說明，不加倍（以下三個也是）
+            case 21120006: // Tempest，時間照說明，不加倍（以下四個也是）
+            case 5211005: // 寒霜噴射
             case 3211003: // 寒冰箭
             case 2211006: // il elemental compo
             case 2121006: // Paralyze
@@ -851,13 +848,12 @@ public class MapleStatEffect {
                 applyfrom.dispelDebuff(debuff);
             }
         } else if (isMPRecovery()) {
-            final int toDecreaseHP = ((stat.getMaxHp() / 100) * 10);
-            if (stat.getHp() > toDecreaseHP) {
-                hpchange += -toDecreaseHP; // -10% of max HP
-                mpchange += ((toDecreaseHP / 100) * getY());
-            } else {
-                hpchange = stat.getHp() == 1 ? 0 : stat.getHp() - 1;
+            final int toDecreaseHP = getMPRecoveryCost(stat.getCurrentMaxHp());
+            if (stat.getHp() <= toDecreaseHP) {
+                return false;
             }
+            hpchange -= toDecreaseHP;
+            mpchange += (int) ((long) toDecreaseHP * getY() / 100);
         }
         final List<Pair<MapleStat, Integer>> hpmpupdate = new ArrayList<>(2);
         if (hpchange != 0) {
@@ -930,9 +926,6 @@ public class MapleStatEffect {
         final SummonMovementType summonMovementType = getSummonMovementType();
         if (summonMovementType != null) {
             final MapleSummon tosummon = new MapleSummon(applyfrom, this, new Point(pos == null ? applyfrom.getPosition() : pos), summonMovementType);
-            if (!tosummon.isPuppet()) {
-                applyfrom.getCheatTracker().resetSummonAttack();
-            }
             applyfrom.getMap().spawnSummon(tosummon);
             applyfrom.getSummons().put(sourceid, tosummon);
             tosummon.addHP((short) x);
@@ -1149,6 +1142,9 @@ public class MapleStatEffect {
     }
 
     public final void silentApplyBuff(final MapleCharacter chr, final long starttime) {
+        if (isEnergyCharge()) { // 換頻道後客戶端的能量從 0 開始
+            return;
+        }
         final int localDuration = alchemistModifyVal(chr, duration, false);
         chr.registerEffect(this, starttime, Timer.BUFF.schedule(new CancelEffectAction(chr, this, starttime),
                 ((starttime + localDuration) - System.currentTimeMillis())), getStatupsFor(chr));
@@ -1157,7 +1153,6 @@ public class MapleStatEffect {
         if (summonMovementType != null) {
             final MapleSummon tosummon = new MapleSummon(chr, this, chr.getPosition(), summonMovementType);
             if (!tosummon.isPuppet()) {
-                chr.getCheatTracker().resetSummonAttack();
                 chr.getMap().spawnSummon(tosummon);
                 chr.getSummons().put(sourceid, tosummon);
                 tosummon.addHP((short) x);
@@ -1177,20 +1172,19 @@ public class MapleStatEffect {
     }
 
     public final void applyEnergyBuff(final MapleCharacter applyto, final boolean infinity) {
-        final List<Pair<MapleBuffStat, Integer>> stat = this.statups;
+        // 只登記能量本身。WATK、ACC 等如果一起登記，會把藥水與其他技能的加成蓋掉
+        final List<Pair<MapleBuffStat, Integer>> stat = Collections.singletonList(new Pair<>(MapleBuffStat.ENERGY_CHARGE, infinity ? 0 : 10000));
 
         final long starttime = System.currentTimeMillis();
         if (infinity) {
-            applyto.getClient().send(BuffPacket.giveEnergyChargeTest(0, duration / 1000));
-            applyto.registerEffect(this, starttime, null);
+            applyto.registerEffect(this, starttime, null, stat);
         } else {
-            applyto.cancelEffect(this, true, -1);
+            applyto.cancelEffect(this, true, -1, stat);
+            applyto.getClient().send(BuffPacket.giveEnergyChargeTest(10000, duration / 1000));
             applyto.getMap().broadcastMessage(applyto, BuffPacket.giveEnergyChargeTest(applyto.getId(), 10000, duration / 1000), false);
             final CancelEffectAction cancelAction = new CancelEffectAction(applyto, this, starttime);
             final ScheduledFuture<?> schedule = Timer.BUFF.schedule(cancelAction, ((starttime + duration) - System.currentTimeMillis()));
-            this.statups = Collections.singletonList(new Pair<>(MapleBuffStat.ENERGY_CHARGE, 10000));
-            applyto.registerEffect(this, starttime, schedule);
-            this.statups = stat;
+            applyto.registerEffect(this, starttime, schedule, stat);
         }
     }
 
@@ -1345,6 +1339,10 @@ public class MapleStatEffect {
                         final List<Pair<MapleBuffStat, Integer>> stat = Collections.singletonList(new Pair<>(MapleBuffStat.MONSTER_RIDING, 0));
                         applyto.getClient().send(BuffPacket.cancelBuff(null));
                         applyto.getClient().send(BuffPacket.giveMount(mountid, sourceid, stat));
+                        if (sourceid == 5221006 && wdef != 0) { // 海盜船的防禦力，騎乘的封包裡沒有
+                            applyto.getClient().send(BuffPacket.giveBuff(sourceid, localDuration, Arrays.asList(
+                                    new Pair<>(MapleBuffStat.WDEF, (int) wdef), new Pair<>(MapleBuffStat.MDEF, (int) mdef)), this));
+                        }
                         applyto.getMap().broadcastMessage(applyto, BuffPacket.showMonsterRiding(applyto.getId(), stat, mountid, sourceid), false);
                     } else {
                         return;
@@ -1671,6 +1669,7 @@ public class MapleStatEffect {
             case 11111007:
             case 21111005:
             case 12101005:
+            case 15101006: // 雷鳴
             case 4311001:
                 return false;
         }
@@ -1820,6 +1819,11 @@ public class MapleStatEffect {
 
     public final boolean isBeholder() {
         return skill && sourceid == 1321007;
+    }
+
+    /** 魔力再生消耗的 HP，最大 HP 的 x%。 */
+    public final int getMPRecoveryCost(final int maxHp) {
+        return (int) ((long) maxHp * getX() / 100);
     }
 
     public final boolean isMPRecovery() {

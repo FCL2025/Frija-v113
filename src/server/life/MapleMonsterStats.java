@@ -31,7 +31,7 @@ public class MapleMonsterStats {
 
     private byte cp, selfDestruction_action, tagColor, tagBgColor, rareItemDropLevel, HPDisplayType;
     private short level, eva;
-    private int PhysicalDefense, MagicDefense;
+    private int PhysicalAttack, PhysicalDefense, MagicDefense;
     private long hp;
     private int exp, mp, removeAfter, buffToGive, fixedDamage, selfDestruction_hp, dropItemPeriod, point;
     private boolean boss, undead, ffaLoot, firstAttack, isExplosiveReward, mobile, fly, onlyNormalAttack, friendly, noDoom;
@@ -95,6 +95,14 @@ public class MapleMonsterStats {
 
     public int getFixedDamage() {
         return fixedDamage;
+    }
+
+    public void setPhysicalAttack(final int PhysicalAttack) {
+        this.PhysicalAttack = PhysicalAttack;
+    }
+
+    public int getPhysicalAttack() {
+        return PhysicalAttack;
     }
 
     public void setPhysicalDefense(final int PhysicalDefense) {

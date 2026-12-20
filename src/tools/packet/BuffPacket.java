@@ -128,7 +128,7 @@ public class BuffPacket {
         for (Pair<MapleBuffStat, Integer> stat : statups) {
             mplew.writeInt(stat.getRight().intValue());
             mplew.writeLong(skillid);
-            mplew.writeZeroBytes(infusion ? 7 : 1);
+            mplew.writeZeroBytes(infusion ? 6 : 1);
             mplew.writeShort(duration);//duration... seconds
         }
         mplew.writeShort(infusion ? 600 : 0);

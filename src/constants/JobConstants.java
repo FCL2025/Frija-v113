@@ -275,6 +275,11 @@ public class JobConstants {
         return false;
     }
 
+    /** 召喚獸兩次攻擊的平均間隔下限。客戶端是 3000 毫秒，砲台章魚王與海鷗突擊隊是 1500（0x76EC3C）。 */
+    public static int getSummonAttackInterval(final int id) {
+        return id == 5220002 || id == 5211002 ? 1400 : 2000;
+    }
+
     public static short getSummonAttackDelay(final int id) {
         switch (id) {
             case 15001004: // Lightning
@@ -294,7 +299,7 @@ public class JobConstants {
             case 5211001: // Octopus
             case 5211002: // Gaviota
             case 5220002: // Support Octopus
-                return 1530;
+                return 1400; // 客戶端最快 1500（0x76EC3C）
             case 3211002: // Puppet
             case 3111002: // Puppet
             case 1321007: // Beholder

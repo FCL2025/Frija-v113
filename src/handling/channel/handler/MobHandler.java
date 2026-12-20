@@ -242,7 +242,15 @@ public class MobHandler {
             // 客戶端的公式沒有上限（0x794CAC），所以這裡也不限制
             mob_to.damage(chr, damage, true);
             checkShammos(chr, mob_to, chr.getMap());
+        } else if (mob_from != null && mob_to != null && mob_from != mob_to && damage > 0 && mob_to.isAlive()
+                && mob_from.isBuffed(MonsterStatus.HYPNOTIZE) && !mob_to.getStats().isBoss()) { // 心靈控制
+            mob_to.damage(chr, Math.min(damage, maxMobDamage(mob_from.getStats().getPhysicalAttack())), true);
         }
+    }
+
+    /** 怪物攻擊怪物的最大傷害，與客戶端的公式相同（0x794CAC），沒有扣防禦力。攻擊力提升時最多 2 倍，所以放寬到 4 倍。 */
+    static long maxMobDamage(final long attack) {
+        return Math.max(1, (long) ((attack * 0.85 + 100) * attack * 0.01) * 4);
     }
 
     public static final void displayNode(final SeekableLittleEndianAccessor slea, final MapleCharacter chr) {

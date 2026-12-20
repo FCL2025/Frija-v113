@@ -812,6 +812,10 @@ public class PlayerStats {
         if (buff != null) {
             watk += buff.intValue();
         }
+        buff = chra.getBuffedValue(MapleBuffStat.ENERGY_CHARGE);
+        if (buff != null && buff.intValue() >= 10000) { // 蓄能激發集滿時
+            watk += chra.getStatForBuff(MapleBuffStat.ENERGY_CHARGE).getWatk();
+        }
         buff = chra.getBuffedValue(MapleBuffStat.ENHANCED_WATK);
         if (buff != null) {
             watk += buff.intValue();

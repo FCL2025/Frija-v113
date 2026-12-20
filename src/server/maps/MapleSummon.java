@@ -44,6 +44,8 @@ public final class MapleSummon extends AbstractAnimatedMapleMapObject {
     private int lastSummonTickCount;
     private byte Summon_tickResetCount;
     private long Server_ClientSummonTickDiff;
+    private final long summonedAt = System.currentTimeMillis();
+    private int attackCount;
 
     public MapleSummon(final MapleCharacter owner, final MapleStatEffect skill, final Point pos, final SummonMovementType movementType) {
         super();
@@ -220,6 +222,19 @@ public final class MapleSummon extends AbstractAnimatedMapleMapObject {
             Server_ClientSummonTickDiff = STime_TC;
         }
         lastSummonTickCount = tickcount;
+    }
+
+    /** 從召喚到現在平均太快。每隻各算各的，一個玩家可以同時有好幾隻。 */
+    public final void checkSummonAttackCount(final MapleCharacter chr) {
+        attackCount++;
+        if (isTooFast(attackCount, System.currentTimeMillis() - summonedAt, JobConstants.getSummonAttackInterval(skill))) {
+            chr.getCheatTracker().registerOffense(CheatingOffense.FAST_SUMMON_ATTACK);
+        }
+    }
+
+    /** 第一次攻擊不必等，所以多算一次。 */
+    static boolean isTooFast(final int attacks, final long elapsed, final int interval) {
+        return elapsed / interval + 1 < attacks;
     }
 
     public final boolean isChangedMap() {

@@ -52,6 +52,7 @@ import handling.world.MapleParty;
 import handling.world.MaplePartyCharacter;
 import java.awt.Point;
 import scripting.EventInstanceManager;
+import server.DamageCap;
 import server.MapleItemInformationProvider;
 import server.MapleStatEffect;
 import server.Randomizer;
@@ -855,6 +856,13 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
         if (oldEffect != null && (statusSkill == 4001002 || statusSkill == 14001002) && oldEffect.getSkill() == statusSkill) {
             return; // 詛咒術：對同一隻怪物不能重複使用
         }
+        if (stat == MonsterStatus.BURN && oldEffect != null && oldEffect.getCasterId() == from.getId()
+                && DamageCap.decode(oldEffect.getX()) >= DamageCap.decode(status.getX())) {
+            // 較弱的一擊只延長時間。重送狀態會讓客戶端重新計時，連續噴射時就永遠看不到燃燒的傷害
+            oldEffect.cancelTask();
+            oldEffect.setCancelTask(Timer.MOB.schedule(() -> cancelStatus(stat), duration + (skilz == null ? 0 : skilz.getAnimationTime())));
+            return;
+        }
         long firstTick = 1000;
         if (oldEffect != null) {
             stati.remove(stat);
@@ -932,6 +940,8 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
             final int damage = (int) Math.min(Short.MAX_VALUE, (from.getStat().getTotalStr() + from.getStat().getTotalLuk()) * 2L * status.getX() / 100);
             status.setValue(MonsterStatus.NINJA_AMBUSH, damage);
             status.setPoisonSchedule(timerManager.register(new PoisonTask(damage, from, status, cancelTask, false), 1000, 1000));
+        } else if (stat == MonsterStatus.BURN) {
+            status.setPoisonSchedule(timerManager.register(new PoisonTask(DamageCap.decode(status.getX()), from, status, cancelTask, false), 1000, firstTick));
         }
 
         status.setCasterId(from.getId()); // 封包要告訴客戶端持續傷害是誰造成的，必須在放進 stati 之前
@@ -1095,14 +1105,14 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
     
     private final class PoisonTask implements Runnable {
 
-        private final int poisonDamage;
+        private final long poisonDamage;
         private final MapleCharacter chr;
         private final MonsterStatusEffect status;
         private final Runnable cancelTask;
         private final boolean shadowWeb;
         private final MapleMap map;
 
-        private PoisonTask(final int poisonDamage, final MapleCharacter chr, final MonsterStatusEffect status, final Runnable cancelTask, final boolean shadowWeb) {
+        private PoisonTask(final long poisonDamage, final MapleCharacter chr, final MonsterStatusEffect status, final Runnable cancelTask, final boolean shadowWeb) {
             this.poisonDamage = poisonDamage;
             this.chr = chr;
             this.status = status;
@@ -1454,7 +1464,6 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
     }
 
     public void addEmpty() {
-        stati.put(MonsterStatus.EMPTY, new MonsterStatusEffect(MonsterStatus.EMPTY, 0, 0, null, false));
         stati.put(MonsterStatus.SUMMON, new MonsterStatusEffect(MonsterStatus.SUMMON, 0, 0, null, false));
     }
 
@@ -1540,9 +1549,9 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
             return;
         }
         mse.cancelPoisonSchedule();
-        map.broadcastMessage(MobPacket.cancelMonsterStatus(getObjectId(), stat), getPosition());
+        map.broadcastMessage(MobPacket.cancelMonsterStatus(getObjectId(), mse), getPosition());
         if (getController() != null && !getController().isMapObjectVisible(MapleMonster.this)) {
-            getController().getClient().send(MobPacket.cancelMonsterStatus(getObjectId(), stat));
+            getController().getClient().send(MobPacket.cancelMonsterStatus(getObjectId(), mse));
         }
         stati.remove(stat);
         if (stat == MonsterStatus.POISON) { // 其他狀態結束時，飛毒殺的層數要留著

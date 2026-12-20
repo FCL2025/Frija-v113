@@ -753,9 +753,10 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             }
             int value = statup.getRight().intValue();
             if (statup.getLeft() == MapleBuffStat.MONSTER_RIDING && effect.getSourceId() == 5221006) {
-                if (battleshipHP <= 0) {//quick hack
-                    battleshipHP = value; //copy this as well
+                if (battleshipHP <= 0) { // 新的船。下船再上船與換頻道時，耐久度不變
+                    battleshipHP = maxBattleshipHP(getSkillLevel(5221006), getLevel());
                 }
+                sendBattleshipHP();
             }
             playerBuffs.put(statup.getLeft(), new MapleBuffStatValueHolder(effect, starttime, schedule, value));
         }
@@ -848,6 +849,9 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         } else if (effect.isMonsterRiding_()) {
             getMount().cancelSchedule();
         } else if (effect.isMonsterRiding()) {
+            if (effect.getSourceId() == 5221006 && !overwrite) {
+                client.send(CharacterPacket.skillCooldown(5221999, 0)); // 耐久度的顯示
+            }
             cancelEffectFromBuffStat(MapleBuffStat.MECH_CHANGE);
         } else if (effect.isAranCombo()) {
             combo = 0;
@@ -977,35 +981,45 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         if (skilllevel > 0) {
             final MapleStatEffect echeff = echskill.getEffect(skilllevel);
             if (targets > 0) {
-                if (getBuffedValue(MapleBuffStat.ENERGY_CHARGE) == null) {
+                Integer energyLevel = getBuffedValue(MapleBuffStat.ENERGY_CHARGE);
+                if (energyLevel == null) {
                     echeff.applyEnergyBuff(this, true); // Infinity time
-                } else {
-                    Integer energyLevel = getBuffedValue(MapleBuffStat.ENERGY_CHARGE);
-                    //TODO: bar going down
-                    if (energyLevel < 10000) {
-                        energyLevel += (echeff.getX() * targets);
+                    energyLevel = 0;
+                }
+                if (energyLevel < 10000) {
+                    energyLevel = Math.min(10000, energyLevel + echeff.getX() * targets);
 
-                        client.send(CharacterPacket.showOwnBuffEffect(skillid, 2));
-                        map.broadcastMessage(this, CharacterPacket.showBuffeffect(id, skillid, 2), false);
+                    client.send(CharacterPacket.showOwnBuffEffect(skillid, 2));
+                    map.broadcastMessage(this, CharacterPacket.showBuffeffect(id, skillid, 2), false);
 
-                        if (energyLevel >= 10000) {
-                            energyLevel = 10000;
-                        }
-                        client.send(BuffPacket.giveEnergyChargeTest(energyLevel, echeff.getDuration() / 1000));
-                        setBuffedValue(MapleBuffStat.ENERGY_CHARGE, Integer.valueOf(energyLevel));
-                    } else if (energyLevel == 10000) {
+                    if (energyLevel == 10000) { // 客戶端從這時開始倒數
                         echeff.applyEnergyBuff(this, false); // One with time
-                        setBuffedValue(MapleBuffStat.ENERGY_CHARGE, Integer.valueOf(10001));
+                    } else {
+                        client.send(BuffPacket.giveEnergyChargeTest(energyLevel, echeff.getDuration() / 1000));
+                        setBuffedValue(MapleBuffStat.ENERGY_CHARGE, energyLevel);
                     }
                 }
             }
         }
     }
 
+    /** 集滿的能量還剩幾秒，沒有集滿時是 0。 */
+    public int getFullEnergySeconds() {
+        final Integer energy = getBuffedValue(MapleBuffStat.ENERGY_CHARGE);
+        final MapleStatEffect effect = getStatForBuff(MapleBuffStat.ENERGY_CHARGE);
+        final Long start = getBuffedStarttime(MapleBuffStat.ENERGY_CHARGE);
+        if (energy == null || energy < 10000 || effect == null || start == null) {
+            return 0;
+        }
+        return (int) Math.max(0, (start + effect.getDuration() - System.currentTimeMillis()) / 1000);
+    }
+
     public final void handleBattleshipHP(int damage) {
-        if (isActiveBuffedValue(5221006)) {
+        if (damage > 0 && isActiveBuffedValue(5221006)) {
             battleshipHP -= damage;
-            if (battleshipHP <= 0) {
+            if (battleshipHP > 0) {
+                sendBattleshipHP();
+            } else {
                 battleshipHP = 0;
                 final MapleStatEffect effect = getStatForBuff(MapleBuffStat.MONSTER_RIDING);
                 client.send(CharacterPacket.skillCooldown(5221006, effect.getCooldown()));
@@ -1013,6 +1027,11 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
                 dispelSkill(5221006);
             }
         }
+    }
+
+    /** 客戶端把船的耐久度當成技能 5221999 的冷卻時間，單位是 10（0x97A55C）。 */
+    private void sendBattleshipHP() {
+        client.send(CharacterPacket.skillCooldown(5221999, Math.clamp(battleshipHP / 10, 1, 0xFFFF)));
     }
 
     public final void handleOrbgain() {
@@ -1359,6 +1378,10 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             eventInstance.changedMap(this, to.getId());
         }
         final boolean pyramid = pyramidSubway != null;
+        if (linkMid != 0) { // 指定攻擊的怪物留在舊地圖
+            linkMid = 0;
+            cancelEffectFromBuffStat(MapleBuffStat.HOMING_BEACON);
+        }
         if (map.getId() == nowmapid) {
             client.send(warpPacket);
 
@@ -3306,16 +3329,26 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         coolDowns.put(Integer.valueOf(skillId), new MapleCoolDownValueHolder(skillId, startTime, length));
     }
 
+    /** 冷卻與它的封包。短的要準時結束，見 {@link #startShortCooldown}。 */
+    public void startCooldown(final int skillId, final int seconds) {
+        if (seconds <= 10) {
+            startShortCooldown(skillId, seconds);
+            return;
+        }
+        client.send(CharacterPacket.skillCooldown(skillId, seconds));
+        addCooldown(skillId, System.currentTimeMillis(), seconds * 1000L);
+    }
+
     /**
      * 幾秒的冷卻。World.handleCooldowns 每 3 秒才檢查一次到期，對這麼短的冷卻太粗，所以自己計時；
      * 換頻道後這個計時就找不到人，由 handleCooldowns 收尾。
      */
     public void startShortCooldown(final int skillId, final int seconds) {
         client.send(CharacterPacket.skillCooldown(skillId, seconds));
-        addCooldown(skillId, System.currentTimeMillis(), seconds * 1000L);
+        final MapleCoolDownValueHolder cooldown = new MapleCoolDownValueHolder(skillId, System.currentTimeMillis(), seconds * 1000L);
+        coolDowns.put(skillId, cooldown);
         server.Timer.BUFF.schedule(() -> {
-            if (skillisCooling(skillId)) {
-                removeCooldown(skillId);
+            if (coolDowns.remove(skillId, cooldown)) { // 時間置換之後重新開始的冷卻不是這一個
                 client.send(CharacterPacket.skillCooldown(skillId, 0));
             }
         }, seconds * 1000L);
@@ -4732,8 +4765,9 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         }
     }
 
-    public int maxBattleshipHP(int skillid) {
-        return (getSkillLevel(skillid) * 5000) + ((getLevel() - 120) * 3000);
+    /** 與客戶端 0x7700B0 相同，那裡的單位是 10。等級低於 120 的只有 GM。 */
+    static int maxBattleshipHP(final int skillLevel, final int characterLevel) {
+        return Math.max(1, skillLevel) * 4000 + Math.max(0, characterLevel - 120) * 2000;
     }
 
     public int currentBattleshipHP() {

@@ -15,7 +15,7 @@ Frija 是台服（TWMS）v113 私服的伺服器端，免費、開源。
 | MySQL | 8.0 以上 | [MySQL Community Server](https://dev.mysql.com/downloads/mysql/) | |
 | 遊戲客戶端 | v113 台服 | [v113.7z](https://archive.org/download/twms-maplestory/v113.7z) | 用 [7-Zip](https://www.7-zip.org/) 解壓縮。需能連到你的伺服器 IP，**不包含在專案裡** |
 | WZ 資料 | v113 台服 | 從上面的客戶端匯出 | 匯出成 XML 格式，**不包含在專案裡**，需自行準備，見[第 3 步](#3-放入-wz-資料) |
-| 登入器 | 最新版 | [TMSLauncher](https://github.com/zhyonc/TMSLauncher) | 讓客戶端連到你的伺服器，見[第 6 步](#6-連線進遊戲) |
+| 登入器 | 最新版 | [Frija-TMSLauncher](https://github.com/FCL2025/Frija-TMSLauncher/releases/latest) | 讓客戶端連到你的伺服器，見[第 6 步](#6-連線進遊戲) |
 | Node.js | 20 以上（選用） | [Node.js](https://nodejs.org/) | 只有網頁管理面板需要，不裝也能正常開服 |
 | Git | 最新版（選用） | [Git for Windows](https://git-scm.com/download/win) | 用來下載專案，之後一行指令就能更新，見[更新到最新版](#更新到最新版) |
 
@@ -98,7 +98,7 @@ tms.Pass          = 你的MySQL密碼
 | `tms.IP` | 客戶端要連線的 IP。只在本機玩填 `127.0.0.1`；要給其他電腦連線，填這台主機的區網 IP 或公網 IP |
 | `tms.Count` | 頻道數量，預設 3 |
 | `tms.Exp` / `tms.Meso` / `tms.Drop` | 經驗、楓幣、掉寶倍率 |
-| `tms.MaxDamage` | 每一擊的傷害上限，預設 199999，最高 999999999999999。超過 199999 需要使用支援的 Frija-TMSLauncher |
+| `tms.MaxDamage` | 每一擊的傷害上限，預設 199999，最高 999999999999999。超過 199999 需要使用 [Frija-TMSLauncher](https://github.com/FCL2025/Frija-TMSLauncher) |
 | `tms.ServerName` | 伺服器名稱 |
 
 存檔時請保持 UTF-8 編碼（Windows 記事本預設就是）。
@@ -121,26 +121,21 @@ Loaded Complete ::: 啟動完成於 ...
 ### 6. 連線進遊戲
 
 台服客戶端原本只會連官方伺服器，而且帶有 HackShield 和 CRC 檢查，直接開
-`MapleStory.exe` 連不進私服。請搭配 zhyonc 製作的登入器
-[**TMSLauncher**](https://github.com/zhyonc/TMSLauncher)（支援台服 v113–v194）。
-它會把客戶端的連線導向你的伺服器、拿掉 HackShield 和 CRC 檢查、跳過廣告視窗，
-也修正了舊客戶端在新螢幕上的視窗模式問題。
+`MapleStory.exe` 連不進私服。請搭配本專案的登入器
+[**Frija-TMSLauncher**](https://github.com/FCL2025/Frija-TMSLauncher)（基於 zhyonc 的
+[TMSLauncher](https://github.com/zhyonc/TMSLauncher)）。
+它會把客戶端的連線導向你的伺服器、拿掉 HackShield 和 CRC 檢查，
+傷害上限、傷害字型、HP 與 MP 上限等功能也需要它才會生效。
 
-1. 到 [Releases](https://github.com/zhyonc/TMSLauncher/releases) 下載 `Release.zip`，
-   把裡面的 `Launcher.exe` 和 `Hook.dll` 放進客戶端資料夾（和 `MapleStory.exe` 同一層）。
-2. 之後都從 `Launcher.exe` 進遊戲。
+1. 安裝 [Visual C++ Redistributable x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)。
+2. 到 [Releases](https://github.com/FCL2025/Frija-TMSLauncher/releases/latest) 下載 `Frija-TMSLauncher-v*.zip`，
+   把裡面的 `Launcher.exe`、`Hook.dll` 和 `Hook.ini` 放進客戶端資料夾（和 `MapleStory.exe` 同一層）。
+3. 用記事本開啟 `Hook.ini`，把 `ServerAddr` 改成伺服器的 IP 或網域。伺服器和客戶端在同一台電腦時，
+   維持預設的 `127.0.0.1` 就可以。改完存檔，不需要重新編譯。
+4. 之後都從 `Launcher.exe` 進遊戲，需要同意系統管理員權限。
 
-`Release.zip` 裡的版本固定連 `127.0.0.1:8484`，只適合伺服器和客戶端在同一台電腦。
-要連別台主機，就要修改原始碼 `Hook\Resources\Config.h` 的 `ServerAddr`（伺服器的 IP 或網域），
-再用 Visual Studio 以 `Release x86` 編譯，因為這個位址是編譯時寫死的，沒有設定檔可以改。
-`Config.h` 裡另外兩項請維持預設：Frija 不支援連線金鑰和封包 XOR，開了會在第一個封包就被伺服器斷線。
-
-| `Config.h` 設定 | 值 |
-|---|---|
-| `ServerAddr` | 伺服器的 IP 或網域 |
-| `LoginServerPort` | `8484`（維持預設） |
-| `IsSendConnectKey` | `false`（維持預設） |
-| `RecvXOR` / `SendXOR` | `0x00`（維持預設） |
+`Hook.ini` 的 `LoginServerPort` 請維持 `8484`。其他設定、功能和常見問題請看
+[登入器的說明](https://github.com/FCL2025/Frija-TMSLauncher#readme)。
 
 選頻道和進商城時，登入器會照伺服器回傳的 `tms.IP` 連線；只有 `tms.IP` 是 `127.0.0.1` 時，
 才改連 `ServerAddr`。所以 `tms.IP` 照第 4 步填就可以。

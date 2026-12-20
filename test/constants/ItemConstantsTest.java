@@ -33,6 +33,17 @@ class ItemConstantsTest {
     }
 
     @Test
+    @DisplayName("isFace tells the faces of every client version from hairs")
+    void faceRanges() {
+        for (int face : new int[] {20000, 28999, 50000, 58999, 80000, 81999}) {
+            assertTrue(ItemConstants.isFace(face), () -> "face " + face);
+        }
+        for (int other : new int[] {0, 13, 30000, 48999, 60000, 71999, 1302000}) {
+            assertFalse(ItemConstants.isFace(other), () -> "not a face " + other);
+        }
+    }
+
+    @Test
     @DisplayName("isEquip / isWeapon / isShield")
     void equipmentRanges() {
         assertTrue(ItemConstants.isEquip(1302000));

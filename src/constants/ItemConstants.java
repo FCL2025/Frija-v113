@@ -56,6 +56,15 @@ public class ItemConstants {
         return 60 + (level * 5);
     }
 
+    /**
+     * 是不是臉型：2xxxx，以及新版的 5xxxx 與 8xxxx。3、4、6、7 開頭是髮型。
+     * 登入器 Frija-TMSLauncher 的 {@code AvatarPath.cpp} 用同樣的分法。
+     */
+    public static boolean isFace(final int id) {
+        final int kind = id / 10000;
+        return kind == 2 || kind == 5 || kind == 8;
+    }
+
     public static boolean isThrowingStar(final int itemId) {
         return itemId / 10000 == 207;
     }

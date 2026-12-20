@@ -415,7 +415,7 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
         if (args < 100) {
             c.getPlayer().setSkinColor((byte) args);
             c.getPlayer().updateSingleStat(MapleStat.SKIN, args);
-        } else if (args < 30000) {
+        } else if (ItemConstants.isFace(args)) {
             c.getPlayer().setFace(args);
             c.getPlayer().updateSingleStat(MapleStat.FACE, args);
         } else {
@@ -436,7 +436,7 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
         if (args < 100) {
             c.getPlayer().setSkinColor((byte) args);
             c.getPlayer().updateSingleStat(MapleStat.SKIN, args);
-        } else if (args < 30000) {
+        } else if (ItemConstants.isFace(args)) {
             c.getPlayer().setFace(args);
             c.getPlayer().updateSingleStat(MapleStat.FACE, args);
         } else {

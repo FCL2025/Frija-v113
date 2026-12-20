@@ -42,6 +42,7 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Map;
 import tools.FileoutputUtil;
 
 public class CommandProcessor {
@@ -121,14 +122,45 @@ public class CommandProcessor {
 
     }
 
+    /**
+     * 找出輸入的指令。沒打完整或打錯字時由 {@link CommandMatcher} 判斷，並把
+     * {@code splitted[0]} 換成正確的名稱，因為有些指令會讀它。只在玩家有權限的
+     * 指令裡找，所以不會洩漏其他等級的指令名稱。
+     *
+     * @return 要執行的指令；找不到時為 null，訊息已經送出
+     */
+    private static CommandObject findCommand(MapleClient c, String[] splitted, CommandType type, String notFound) {
+        final CommandObject exact = commands.get(splitted[0]);
+        if (exact != null && exact.getType() == type) {
+            return exact;
+        }
+        final ArrayList<String> available = new ArrayList<>();
+        if (exact == null) {
+            for (Map.Entry<String, CommandObject> entry : commands.entrySet()) {
+                final CommandObject co = entry.getValue();
+                if (co.getType() == type && c.getPlayer().getGMLevel() >= co.getReqGMLevel()) {
+                    available.add(entry.getKey());
+                }
+            }
+        }
+        final CommandMatcher.Match match = CommandMatcher.find(splitted[0], available);
+        if (match.command() != null) {
+            sendDisplayMessage(c, "已自動辨識為 " + match.command(), type);
+            splitted[0] = match.command();
+            return commands.get(match.command());
+        }
+        sendDisplayMessage(c, match.suggestions().isEmpty() ? notFound
+                : "沒有這個指令，你是不是要輸入：" + String.join("、", match.suggestions()), type);
+        return null;
+    }
+
     public static boolean processCommand(MapleClient c, String line, CommandType type) {
         if (line.charAt(0) == PlayerGMRank.NORMAL.getCommandPrefix()) {
             String[] splitted = line.split(" ");
             splitted[0] = splitted[0].toLowerCase();
 
-            CommandObject co = commands.get(splitted[0]);
-            if (co == null || co.getType() != type) {
-                sendDisplayMessage(c, "沒有這個指令,可以使用 @幫助/@help 來查看指令.", type);
+            CommandObject co = findCommand(c, splitted, type, "沒有這個指令,可以使用 @幫助/@help 來查看指令.");
+            if (co == null) {
                 return true;
             }
             try {
@@ -148,16 +180,17 @@ public class CommandProcessor {
                 splitted[0] = splitted[0].toLowerCase();
 
                 if (line.charAt(0) == '!') { //GM Commands
-                    CommandObject co = commands.get(splitted[0]);
-                    if (co == null || co.getType() != type) {
-                        sendDisplayMessage(c, "沒有這個指令.", type);
+                    CommandObject co = findCommand(c, splitted, type, "沒有這個指令.");
+                    if (co == null) {
                         return true;
                     }
                     if (c.getPlayer().getGMLevel() >= co.getReqGMLevel()) {
                         int ret = co.execute(c, splitted);
                         if (ret > 0 && c.getPlayer() != null) { //incase d/c after command or something
-                            logGMCommandToDB(c.getPlayer(), line);
-                            LOG.log(System.Logger.Level.INFO, "[ " + c.getPlayer().getName() + " ] 使用了指令: " + line);
+                            // 記錄實際執行的指令，不是打錯的那個字
+                            final String executed = String.join(" ", splitted);
+                            logGMCommandToDB(c.getPlayer(), executed);
+                            LOG.log(System.Logger.Level.INFO, "[ " + c.getPlayer().getName() + " ] 使用了指令: " + executed);
                         }
                     } else {
                         sendDisplayMessage(c, "你沒有權限可以使用指令.", type);

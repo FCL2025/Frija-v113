@@ -314,7 +314,7 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
                         map.broadcastMessage(MobPacket.showBossHP(this), this.getPosition());
                         break;
                     case 1:
-                        map.broadcastMessage(from, MobPacket.damageFriendlyMob(this, damage, true), false);
+                        map.broadcastMessage(from, MobPacket.damageFriendlyMob(this, damage, true, from), false);
                         break;
                     case 2:
                         map.broadcastMessage(MobPacket.showMonsterHP(getObjectId(), (int) Math.ceil((hp * 100.0) / getMobMaxHp())));
@@ -910,6 +910,7 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
             status.setPoisonSchedule(timerManager.register(new PoisonTask(damage, from, status, cancelTask, false), 1000, 1000));
         }
 
+        status.setCasterId(from.getId()); // 封包要告訴客戶端持續傷害是誰造成的，必須在放進 stati 之前
         stati.put(stat, status);
         
         if(poison){
@@ -1106,7 +1107,7 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
             if (hp > 1 && damage > 0) {
                 damage(chr, damage, false);
                 if (shadowWeb) {
-                    map.broadcastMessage(MobPacket.damageMonster(getObjectId(), damage), getPosition());
+                    map.broadcastMessage(MobPacket.damageMonster(getObjectId(), damage, chr), getPosition());
                 }
             }
         }

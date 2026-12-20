@@ -20,6 +20,7 @@
  */
 package tools.packet;
 
+import client.MapleCharacter;
 import java.util.Map;
 import java.util.List;
 import java.awt.Point;
@@ -37,7 +38,7 @@ import tools.data.output.MaplePacketLittleEndianWriter;
 
 public class MobPacket {
 
-    public static MaplePacket damageMonster(final int oid, final long damage) {
+    public static MaplePacket damageMonster(final int oid, final long damage, final MapleCharacter from) {
         MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
 
         mplew.writeShort(SendPacketOpcode.DAMAGE_MONSTER.getValue());
@@ -48,11 +49,12 @@ public class MobPacket {
         } else {
             mplew.writeInt((int) damage);
         }
+        DamageCasterTail.writeDamage(mplew, from.getId());
 
         return mplew.getPacket();
     }
 
-    public static MaplePacket damageFriendlyMob(final MapleMonster mob, final long damage, final boolean display) {
+    public static MaplePacket damageFriendlyMob(final MapleMonster mob, final long damage, final boolean display, final MapleCharacter from) {
         MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
 
         mplew.writeShort(SendPacketOpcode.DAMAGE_MONSTER.getValue());
@@ -73,6 +75,7 @@ public class MobPacket {
         } else {
             mplew.writeInt((int) mob.getMobMaxHp());
         }
+        DamageCasterTail.writeDamage(mplew, from.getId());
 
         return mplew.getPacket();
     }
@@ -209,6 +212,7 @@ public class MobPacket {
         }
         mplew.write(life.getCarnivalTeam());
         mplew.writeInt(0); //v102 - another int here
+        DamageCasterTail.writeStatus(mplew, life.getStati().values());
 
         return mplew.getPacket();
     }
@@ -265,6 +269,7 @@ public class MobPacket {
         mplew.write(life.isFake() ? 0xfc : newSpawn ? -2 : -1);
         mplew.write(life.getCarnivalTeam());
         mplew.writeInt(0);
+        DamageCasterTail.writeStatus(mplew, life.getStati().values());
 
         return mplew.getPacket();
     }
@@ -304,6 +309,7 @@ public class MobPacket {
         mplew.writeShort(life.getFh()); // Origin FH
         mplew.writeShort(-1);
         mplew.writeInt(0);
+        DamageCasterTail.writeStatus(mplew, life.getStati().values());
 
         return mplew.getPacket();
     }
@@ -406,6 +412,7 @@ public class MobPacket {
         mplew.writeShort(0); // delay in ms
         mplew.write(1); // size
 //        mplew.write(1); // ? v97
+        DamageCasterTail.writeStatus(mplew, Collections.singletonList(mse));
 
         return mplew.getPacket();
     }

@@ -31,6 +31,7 @@ public class MonsterStatusEffect {
     private final MobSkill mobskill;
     private final boolean monsterSkill;
     private Integer x;
+    private int casterId; // 0 = not caused by a player
     private ScheduledFuture<?> cancelTask;
     private ScheduledFuture<?> poisonSchedule;
     private ScheduledFuture<?> poisonStatusSchedule;
@@ -58,6 +59,17 @@ public class MonsterStatusEffect {
 
     public final int getSkill() {
         return skill;
+    }
+
+    /**
+     * Character id of the player who caused this effect, 0 if there is none.
+     */
+    public final int getCasterId() {
+        return casterId;
+    }
+
+    public final void setCasterId(final int casterId) {
+        this.casterId = casterId;
     }
 
     public final MobSkill getMobSkill() {

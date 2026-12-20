@@ -378,7 +378,7 @@ public class AdminMapCommands {
             int damage = Integer.parseInt(splitted[2]);
             MapleMonster monster = map.getMonsterByOid(targetId);
             if (monster != null) {
-                map.broadcastMessage(MobPacket.damageMonster(targetId, damage));
+                map.broadcastMessage(MobPacket.damageMonster(targetId, damage, c.getPlayer()));
                 monster.damage(c.getPlayer(), damage, false);
             }
             return 1;
@@ -403,7 +403,7 @@ public class AdminMapCommands {
             MapleMonster mob;
             for (MapleMapObject monstermo : map.getMapObjectsInRange(c.getPlayer().getPosition(), range, Arrays.asList(MapleMapObjectType.MONSTER))) {
                 mob = (MapleMonster) monstermo;
-                map.broadcastMessage(MobPacket.damageMonster(mob.getObjectId(), damage));
+                map.broadcastMessage(MobPacket.damageMonster(mob.getObjectId(), damage, c.getPlayer()));
                 mob.damage(c.getPlayer(), damage, false);
             }
             return 1;
@@ -421,7 +421,7 @@ public class AdminMapCommands {
             for (MapleMapObject monstermo : map.getMapObjectsInRange(c.getPlayer().getPosition(), range, Arrays.asList(MapleMapObjectType.MONSTER))) {
                 mob = (MapleMonster) monstermo;
                 if (mob.getId() == Integer.parseInt(splitted[2])) {
-                    map.broadcastMessage(MobPacket.damageMonster(mob.getObjectId(), damage));
+                    map.broadcastMessage(MobPacket.damageMonster(mob.getObjectId(), damage, c.getPlayer()));
                     mob.damage(c.getPlayer(), damage, false);
                 }
             }

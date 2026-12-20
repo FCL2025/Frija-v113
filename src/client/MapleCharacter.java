@@ -1557,7 +1557,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         if (skill == null || (!JobConstants.isApplicableSkill(skill.getId()) && !JobConstants.isApplicableSkill_(skill.getId()))) {
             return;
         }
-        client.send(CharacterPacket.updateSkill(skill.getId(), newLevel, newMasterlevel, expiration));
+        client.send(CharacterPacket.updateSkill(skill.getId(), newLevel, newMasterlevel));
         if (newLevel == 0 && newMasterlevel == 0) {
             if (skills.containsKey(skill)) {
                 skills.remove(skill);
@@ -1661,7 +1661,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         if (skill == null) {
             return;
         }
-        client.send(CharacterPacket.updateSkill(skill.getId(), newLevel, newMasterlevel, -1L));
+        client.send(CharacterPacket.updateSkill(skill.getId(), newLevel, newMasterlevel));
         if (newLevel == 0 && newMasterlevel == 0) {
             if (skills.containsKey(skill)) {
                 skills.remove(skill);
@@ -2087,7 +2087,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             pendingExpiration = null;
             if (pendingSkills != null) {
                 for (Integer z : pendingSkills) {
-                    client.send(CharacterPacket.updateSkill(z, 0, 0, -1));
+                    client.send(CharacterPacket.updateSkill(z, 0, 0));
                     client.send(ChatPacket.serverNotice(5, "[" + SkillFactory.getSkillName(z) + "] skill has expired and will not be available for use."));
                 }
             } //not real msg

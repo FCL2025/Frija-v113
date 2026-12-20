@@ -49,6 +49,7 @@ import handling.world.guild.MapleGuildAlliance;
 import server.MapleItemInformationProvider;
 import server.Randomizer;
 import server.movement.LifeMovementFragment;
+import tools.data.output.GenericLittleEndianWriter;
 import tools.data.output.MaplePacketLittleEndianWriter;
 import tools.AttackPair;
 import tools.Pair;
@@ -887,16 +888,13 @@ public class CharacterPacket {
         return mplew.getPacket();
     }
 
-    public static MaplePacket updateSkill(int skillid, int level, int masterlevel, long expiration) {
+    public static MaplePacket updateSkill(int skillid, int level, int masterlevel) {
         MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
 
         mplew.writeShort(SendPacketOpcode.UPDATE_SKILLS.getValue());
         mplew.write(1);
         mplew.writeShort(1);
-        mplew.writeInt(skillid);
-        mplew.writeInt(level);
-        mplew.writeInt(masterlevel);
-        PacketHelper.addExpirationTime(mplew, expiration);
+        writeSkill(mplew, skillid, level, masterlevel);
         mplew.write(4);
 
         return mplew.getPacket();
@@ -910,16 +908,27 @@ public class CharacterPacket {
 
         mplew.writeShort(SendPacketOpcode.UPDATE_SKILLS.getValue());
         mplew.write(1);
-        mplew.writeShort(skills.size());
-        for (final Map.Entry<ISkill, SkillEntry> skill : skills.entrySet()) {
-            mplew.writeInt(skill.getKey().getId());
-            mplew.writeInt(skill.getValue().skillevel);
-            mplew.writeInt(skill.getValue().masterlevel);
-            PacketHelper.addExpirationTime(mplew, skill.getValue().expiration);
-        }
+        writeSkills(mplew, skills);
         mplew.write(4);
 
         return mplew.getPacket();
+    }
+
+    static void writeSkills(final GenericLittleEndianWriter out, final Map<ISkill, SkillEntry> skills) {
+        out.writeShort(skills.size());
+        for (final Map.Entry<ISkill, SkillEntry> skill : skills.entrySet()) {
+            writeSkill(out, skill.getKey().getId(), skill.getValue().skillevel, skill.getValue().masterlevel);
+        }
+    }
+
+    /**
+     * v113 的每筆技能只有 ID、等級與精通等級，沒有較新版本的到期時間；
+     * 多寫的位元組會讓客戶端把第二筆之後的技能全部讀錯。
+     */
+    private static void writeSkill(final GenericLittleEndianWriter out, final int id, final int level, final int masterlevel) {
+        out.writeInt(id);
+        out.writeInt(level);
+        out.writeInt(masterlevel);
     }
 
     public static MaplePacket getKeymap(MapleKeyLayout layout) {

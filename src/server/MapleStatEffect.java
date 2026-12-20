@@ -47,7 +47,7 @@ public class MapleStatEffect {
     private byte mastery, mhpR, mmpR, mobCount, attackCount, bulletCount;
     private short hp, mp, watk, matk, wdef, mdef, acc, avoid, hands, speed, jump, mpCon, hpCon, damage, prop, ehp, emp, ewatk, ewdef, emdef;
     private double hpR, mpR;
-    private int duration, sourceid, moveTo, x, y, z, itemCon, itemConNo, bulletConsume, moneyCon, cooldown, morphId = 0, expinc;
+    private int duration, sourceid, moveTo, x, y, z, itemCon, itemConNo, bulletConsume, moneyCon, criticalDamage, cooldown, morphId = 0, expinc;
     private boolean overTime, skill, partyBuff = true;
     private List<Pair<MapleBuffStat, Integer>> statups;
     private Map<MonsterStatus, Integer> monsterStatus;
@@ -225,6 +225,7 @@ public class MapleStatEffect {
         ret.bulletCount = (byte) MapleDataTool.getIntConvert("bulletCount", source, 1);
         ret.bulletConsume = MapleDataTool.getIntConvert("bulletConsume", source, 0);
         ret.moneyCon = MapleDataTool.getIntConvert("moneyCon", source, 0);
+        ret.criticalDamage = MapleDataTool.getIntConvert("criticalDamage", source, 0);
 
         ret.itemCon = MapleDataTool.getInt("itemCon", source, 0);
         ret.itemConNo = MapleDataTool.getInt("itemConNo", source, 0);
@@ -542,7 +543,6 @@ public class MapleStatEffect {
             case 5201004: // pirate blank shot
             case 4121008: // Ninja Storm
             case 22151001:
-            case 4201004: //steal, new
             case 33101001:
             case 33101002:
             case 32111010:
@@ -885,18 +885,6 @@ public class MapleStatEffect {
 //            applyto.getClient().send(CharacterPacket.showSpecialEffect(19));
         } else if (ItemConstants.isMonsterCard(sourceid)) {
             applyto.getMonsterBook().addCard(applyto.getClient(), sourceid);
-        } else if (isSpiritClaw() && !applyto.isClone()) {
-            MapleInventory use = applyto.getInventory(MapleInventoryType.USE);
-            IItem item;
-            for (int i = 0; i < use.getSlotLimit(); i++) { // impose order...
-                item = use.getItem((byte) i);
-                if (item != null) {
-                    if (ItemConstants.isThrowingStar(item.getItemId()) && item.getQuantity() >= 200) {
-                        MapleInventoryManipulator.removeById(applyto.getClient(), MapleInventoryType.USE, item.getItemId(), 200, false, true);
-                        break;
-                    }
-                }
-            }
         } else if (cp != 0 && applyto.getCarnivalParty() != null) {
             applyto.getCarnivalParty().addCP(applyto, cp);
             applyto.cpUpdate(false, applyto.getAvailableCP(), applyto.getTotalCP(), 0);
@@ -973,9 +961,11 @@ public class MapleStatEffect {
             }
 
         } else if (isMist()) {
-            final Rectangle bounds = calculateBoundingBox(pos != null ? pos : new Point(applyfrom.getPosition()), applyfrom.isFacingLeft());
-            final MapleMist mist = new MapleMist(bounds, applyfrom, this);
-            applyfrom.getMap().spawnMist(mist, getDuration(), false);
+            if (primary) { // 煙幕彈會對範圍內的每個隊友再呼叫一次，煙幕只能有一個
+                final Rectangle bounds = calculateBoundingBox(pos != null ? pos : new Point(applyfrom.getPosition()), applyfrom.isFacingLeft());
+                final MapleMist mist = new MapleMist(bounds, applyfrom, this);
+                applyfrom.getMap().spawnMist(mist, getDuration(), false);
+            }
         } else if (isTimeLeap()) { // Time Leap
             for (MapleCoolDownValueHolder i : applyto.getCooldowns()) {
                 if (i.skillId != 5121010) {
@@ -1747,6 +1737,11 @@ public class MapleStatEffect {
         return jump;
     }
 
+    /** 致命暗殺最後一擊的殺傷力 %，其他技能是 0。 */
+    public final int getCriticalDamage() {
+        return criticalDamage;
+    }
+
     public final int getDuration() {
         return duration;
     }
@@ -1879,10 +1874,6 @@ public class MapleStatEffect {
 
     private final boolean isMist() {
         return skill && (sourceid == 2111003 || sourceid == 4221006 || sourceid == 12111005 || sourceid == 14111006 || sourceid == 22161003); // poison mist, smokescreen and flame gear, recovery aura
-    }
-
-    private final boolean isSpiritClaw() {
-        return skill && sourceid == 4121006;
     }
 
     private final boolean isDispel() {

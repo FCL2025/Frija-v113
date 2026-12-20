@@ -263,7 +263,7 @@ public class PlayerHandler {
                         mpattack += attackInfo.getMpBurn();
                     }
                     final MobSkill skill = MobSkillFactory.getMobSkill(attackInfo.getDiseaseSkill(), attackInfo.getDiseaseLevel());
-                    if (skill != null && (damage == -1 || damage > 0)) {
+                    if (skill != null && (damage > 0 || (damage == -1 && JobConstants.getShieldGuardSkill(chr.getJob()) != 0))) { // 盜賊的 -1 是瞬身迴避，整個攻擊都避開了
                         skill.applyEffect(chr, attacker, false);
                     }
                     attacker.setMp(attacker.getMp() - attackInfo.getMpCon());
@@ -383,15 +383,15 @@ public class PlayerHandler {
                 }
 
             } else if (chr.getBuffedValue(MapleBuffStat.MESOGUARD) != null) {
-                damage = (damage % 2 == 0) ? damage / 2 : (damage / 2 + 1);
-
-                final int mesoloss = (int) (damage * (chr.getBuffedValue(MapleBuffStat.MESOGUARD).doubleValue() / 100.0));
-                if (chr.getMeso() < mesoloss) {
+                final int mesoPercent = chr.getBuffedValue(MapleBuffStat.MESOGUARD);
+                final int guarded = DamageParse.mesoGuarded(damage, mesoPercent, chr.getMeso());
+                if (guarded < damage / 2) { // 楓幣不夠
                     chr.gainMeso(-chr.getMeso(), false);
                     chr.cancelBuffStats(MapleBuffStat.MESOGUARD);
                 } else {
-                    chr.gainMeso(-mesoloss, false);
+                    chr.gainMeso(-(int) ((long) guarded * mesoPercent / 100), false);
                 }
+                damage -= guarded;
                 if (isDeadlyAttack && stats.getMp() > 1) {
                     mpattack = stats.getMp() - 1;
                 }
@@ -569,6 +569,19 @@ public class PlayerHandler {
                 c.send(CharacterPacket.enableActions());
                 break;
             default:
+                if (skillid == 4121006) { // 無形鏢：客戶端選的飛鏢，數量是所有格子的合計
+                    final int star = slea.available() >= 4 ? slea.readInt() : 0;
+                    if (!ItemConstants.isThrowingStar(star) || chr.getInventory(MapleInventoryType.USE).countById(star) < effect.getBulletConsume()) {
+                        c.send(CharacterPacket.enableActions());
+                        return;
+                    }
+                    if (effect.applyTo(chr, null)) {
+                        MapleInventoryManipulator.removeById(c, MapleInventoryType.USE, star, effect.getBulletConsume(), false, true);
+                    } else {
+                        c.send(CharacterPacket.enableActions());
+                    }
+                    return;
+                }
                 Point pos = null;
                 if (slea.available() == 7) {
                     pos = slea.readPos();
@@ -845,7 +858,7 @@ public class PlayerHandler {
         if (effect != null) {
             basedamage *= effect.getDamage() / 100.0;
 
-            int money = effect.getMoneyCon();
+            int money = attack.skill == 4111004 ? DamageParse.shadowMesoCost(skillLevel, Randomizer.nextDouble()) : effect.getMoneyCon();
             if (money != 0) {
                 if (money > chr.getMeso()) {
                     money = chr.getMeso();

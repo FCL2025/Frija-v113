@@ -53,6 +53,7 @@ import handling.world.MaplePartyCharacter;
 import java.awt.Point;
 import scripting.EventInstanceManager;
 import server.MapleItemInformationProvider;
+import server.MapleStatEffect;
 import server.Randomizer;
 import server.Timer;
 import server.maps.MapScriptMethods;
@@ -114,7 +115,9 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
     private MaplePacket reflectpack = null, nodepack = null;
     private final Map<MonsterStatus, MonsterStatusEffect> stati = new ConcurrentEnumMap<>(MonsterStatus.class);
     private Map<Integer, Long> usedSkills;
-    private int stolen = -1; //monster can only be stolen ONCE
+    private static final int NOT_STOLEN = -1;
+    private static final int STEAL_FAILED = -2; // 不能用 0，那是楓幣在掉落表的編號
+    private int stolen = NOT_STOLEN; //monster can only be stolen ONCE
     private ScheduledFuture<?> dropItemSchedule;
     private boolean shouldDropItem = false;
 
@@ -823,7 +826,8 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
             case 4220005:
             case 14110004: {
                 switch (stats.getEffectiveness(Element.POISON)) {
-                    case WEAK:
+                    case IMMUNE:
+                    case STRONG:
                         return;
                 }
                 break;
@@ -842,7 +846,15 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
                 return;
             }
         }
+        if ((statusSkill == 4121003 || statusSkill == 4221003) && (stat == MonsterStatus.WDEF || stat == MonsterStatus.MDEF)) {
+            // 挑釁：說明是 %，客戶端則把這個值直接加到防禦力
+            final long defense = stat == MonsterStatus.WDEF ? stats.getPhysicalDefense() : stats.getMagicDefense();
+            status.setValue(stat, (int) Math.min(Short.MAX_VALUE, defense * status.getX() / 100));
+        }
         final MonsterStatusEffect oldEffect = stati.get(stat);
+        if (oldEffect != null && (statusSkill == 4001002 || statusSkill == 14001002) && oldEffect.getSkill() == statusSkill) {
+            return; // 詛咒術：對同一隻怪物不能重複使用
+        }
         long firstTick = 1000;
         if (oldEffect != null) {
             stati.remove(stat);
@@ -916,7 +928,9 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
             status.setPoisonSchedule(timerManager.schedule(new PoisonTask((int) (getMobMaxHp() / 50.0 + 0.999), from, status, cancelTask, true), 3500));
 
         } else if (statusSkill == 4121004 || statusSkill == 4221004) {
-            final int damage = (from.getStat().getStr() + from.getStat().getLuk()) * 2 * (60 / 100);
+            // 狀態值原本是技能的殺傷力 %。客戶端每秒直接顯示狀態值，所以要換成實際的傷害
+            final int damage = (int) Math.min(Short.MAX_VALUE, (from.getStat().getTotalStr() + from.getStat().getTotalLuk()) * 2L * status.getX() / 100);
+            status.setValue(MonsterStatus.NINJA_AMBUSH, damage);
             status.setPoisonSchedule(timerManager.register(new PoisonTask(damage, from, status, cancelTask, false), 1000, 1000));
         }
 
@@ -1452,30 +1466,56 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
         this.stolen = s;
     }
 
-    public final void handleSteal(MapleCharacter chr) {
-        ISkill steal = SkillFactory.getSkill(4201004);
-        final int level = chr.getSkillLevel(steal);
-        if (level > 0 && !getStats().isBoss() && stolen == -1 && steal.getEffect(level).makeChanceResult()) {
-            final MapleMonsterInformationProvider mi = MapleMonsterInformationProvider.getInstance();
-            final List<MonsterDropEntry> dropEntry = new ArrayList<>(mi.retrieveDrop(getId()));
-            Collections.shuffle(dropEntry);
-            IItem idrop;
-            for (MonsterDropEntry d : dropEntry) {
-                if (d.itemId() > 0 && d.questid() == 0 && steal.getEffect(level).makeChanceResult()) { //kinda op
-                    if (ItemConstants.getInventoryType(d.itemId()) == MapleInventoryType.EQUIP) {
-                        Equip eq = (Equip) MapleItemInformationProvider.getInstance().getEquipById(d.itemId());
-                        idrop = MapleItemInformationProvider.getInstance().randomizeStats(eq);
-                    } else {
-                        idrop = new Item(d.itemId(), (byte) 0, (short) (d.Maximum() != 1 ? Randomizer.nextInt(d.Maximum() - d.Minimum()) + d.Minimum() : 1), (byte) 0);
-                    }
-                    stolen = d.itemId();
-                    map.spawnMobDrop(idrop, map.calcDropPos(new Point(getPosition()), getPosition()), this, chr, (byte) 0, (short) 0);
-                    break;
-                }
-            }
-        } else {
-            stolen = 0; //failed once, may not go again
+    /**
+     * 妙手術：每隻怪物只能試一次，魔王除外。偷到的道具按照掉落機率抽選，怪物死亡時不會再掉同一種。
+     */
+    public final void handleSteal(final MapleCharacter chr, final MapleStatEffect steal) {
+        if (getStats().isBoss() || stolen != NOT_STOLEN) {
+            return;
         }
+        stolen = STEAL_FAILED;
+        if (!steal.makeChanceResult()) {
+            return;
+        }
+        final List<MonsterDropEntry> candidates = new ArrayList<>();
+        for (final MonsterDropEntry d : MapleMonsterInformationProvider.getInstance().retrieveDrop(getId())) {
+            if (d.itemId() > 0 && d.questid() == 0 && d.chance() > 0) {
+                candidates.add(d);
+            }
+        }
+        final MonsterDropEntry d = pickByChance(candidates, Randomizer.nextDouble());
+        if (d == null) {
+            return;
+        }
+        final IItem idrop;
+        if (ItemConstants.getInventoryType(d.itemId()) == MapleInventoryType.EQUIP) {
+            final Equip eq = (Equip) MapleItemInformationProvider.getInstance().getEquipById(d.itemId());
+            idrop = MapleItemInformationProvider.getInstance().randomizeStats(eq);
+        } else {
+            final int range = Math.max(0, d.Maximum() - d.Minimum());
+            idrop = new Item(d.itemId(), (byte) 0, (short) Math.max(1, d.Minimum() + Randomizer.nextInt(range + 1)), (byte) 0);
+        }
+        stolen = d.itemId();
+        map.spawnMobDrop(idrop, map.calcDropPos(new Point(getPosition()), getPosition()), this, chr, (byte) 0, (short) 0);
+    }
+
+    /**
+     * @param roll 0（含）到 1（不含）
+     * @return 按照掉落機率的比重選出的一項，清單是空的時候是 null
+     */
+    static MonsterDropEntry pickByChance(final List<MonsterDropEntry> entries, final double roll) {
+        long total = 0;
+        for (final MonsterDropEntry d : entries) {
+            total += d.chance();
+        }
+        long rest = (long) (total * roll);
+        for (final MonsterDropEntry d : entries) {
+            rest -= d.chance();
+            if (rest < 0) {
+                return d;
+            }
+        }
+        return null;
     }
 
     public final void setLastNode(final int lastNode) {
@@ -1505,7 +1545,9 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
             getController().getClient().send(MobPacket.cancelMonsterStatus(getObjectId(), stat));
         }
         stati.remove(stat);
-        setVenomMulti((byte) 0);
+        if (stat == MonsterStatus.POISON) { // 其他狀態結束時，飛毒殺的層數要留著
+            setVenomMulti((byte) 0);
+        }
     }
 
     public final void cancelDropItem() {

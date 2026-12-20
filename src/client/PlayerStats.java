@@ -1224,28 +1224,28 @@ public class PlayerStats {
         if (JobConstants.isJobFamily(200, playerjob)) { // Improving MP recovery
             shouldHealMP += (((float) chra.getSkillLevel(SkillFactory.getSkill(2000000)) / 10) * chra.getLevel());
 
-        } else if (JobConstants.isJobFamily(111, playerjob)) {
+        } else if (playerjob / 10 == 11) {
             final ISkill effect = SkillFactory.getSkill(1110000); // Improving MP Recovery
             final int lvl = chra.getSkillLevel(effect);
             if (lvl > 0) {
                 shouldHealMP += effect.getEffect(lvl).getMp();
             }
 
-        } else if (JobConstants.isJobFamily(121, playerjob)) {
+        } else if (playerjob / 10 == 12) {
             final ISkill effect = SkillFactory.getSkill(1210000); // Improving MP Recovery
             final int lvl = chra.getSkillLevel(effect);
             if (lvl > 0) {
                 shouldHealMP += effect.getEffect(lvl).getMp();
             }
 
-        } else if (JobConstants.isJobFamily(1111, playerjob)) {
+        } else if (playerjob / 10 == 111) {
             final ISkill effect = SkillFactory.getSkill(11110000); // Improving MP Recovery
             final int lvl = chra.getSkillLevel(effect);
             if (lvl > 0) {
                 shouldHealMP += effect.getEffect(lvl).getMp();
             }
 
-        } else if (JobConstants.isJobFamily(410, playerjob)) {
+        } else if (playerjob / 10 == 41) {
             final ISkill effect = SkillFactory.getSkill(4100002); // Endure
             final int lvl = chra.getSkillLevel(effect);
             if (lvl > 0) {
@@ -1253,7 +1253,7 @@ public class PlayerStats {
                 shouldHealMP += effect.getEffect(lvl).getMp();
             }
 
-        } else if (JobConstants.isJobFamily(420, playerjob)) {
+        } else if (playerjob / 10 == 42) {
             final ISkill effect = SkillFactory.getSkill(4200001); // Endure
             final int lvl = chra.getSkillLevel(effect);
             if (lvl > 0) {

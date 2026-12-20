@@ -58,12 +58,14 @@ import tools.packet.MapPacket;
 public class DamageParse {
 
     private final static int[] charges = {1211005, 1211006};
+    private final static int[] VENOM_SKILLS = {4120005, 4220005, 4340001, 14110004};
 
     public static void applyAttack(final AttackInfo attack, final ISkill theSkill, final MapleCharacter player, int attackCount, final double maxDamagePerMonster, final MapleStatEffect effect, final AttackType attack_type) {
         if (!checkAttackPreconditions(attack, player, attackCount, effect)) {
             return;
         }
         long totDamage = 0;
+        double absorbedHp = 0; // 吸血類技能從所有怪物吸收的 HP
         final MapleMap map = player.getMap();
 
         if (attack.skill == 4211006) { // meso explosion
@@ -184,9 +186,11 @@ public class DamageParse {
                     player.getCheatTracker().registerOffense(CheatingOffense.ATTACK_FARAWAY_MONSTER); // , Double.toString(Math.sqrt(distance))
                 }
                 applyPickPocketIfBuffed(player, monster, oned, attack);
-                cancelDarksightAfterAttack(player);
 
                 if (totDamageToOneMonster > 0) {
+                    if (attack.skill == 4201004 && effect != null) { // 在扣血之前，這一擊打死的怪物也偷得到
+                        monster.handleSteal(player, effect);
+                    }
                     if (attack.skill != 1221011) {
                         monster.damage(player, totDamageToOneMonster, true, attack.skill);
                     } else {
@@ -198,7 +202,8 @@ public class DamageParse {
                         case 4101005: //drain
                         case 5111004:  // Energy Drain
                         case 14101006:{ // Vampire
-                            stats.setHp((stats.getHp() + ((int) Math.min(monster.getMobMaxHp(), Math.min(((int) ((double) totDamage * (double) theSkill.getEffect(player.getSkillLevel(theSkill)).getX() / 100.0)), stats.getMaxHp() / 2)))), true);
+                            final int percent = attack.skill == 14101006 ? vampirePercent(player.getSkillLevel(theSkill)) : effect.getX();
+                            absorbedHp += Math.min(monster.getMobMaxHp(), totDamageToOneMonster * (double) percent / 100.0);
                             break;
                         }
                         case 5211006:
@@ -227,11 +232,11 @@ public class DamageParse {
                         case 4001334: // Double Stab
                         case 4121007: // Triple Throw
                         case 4111005: // Avenger
-                        case 4001344: { // Lucky Seven
+                        case 4001344: // Lucky Seven
+                        case 14001004: // 雙飛斬（暗夜行者）
+                        case 14111002: // 風魔手裏劍（暗夜行者）
+                        case 14111005: { // 三飛閃（暗夜行者）
                             applyVenomStacks(player, monster, attackCount, d);
-                            break;
-                        }
-                        case 4201004: { //steal
                             break;
                         }
                         case 21101003: { // 強化連擊的身體攻擊
@@ -255,6 +260,10 @@ public class DamageParse {
             }
             d+=113;
         }
+        cancelDarksightAfterAttack(player); // 揮空也算攻擊
+        if (absorbedHp >= 1) { // 整次攻擊只算一次，最多恢復最大 HP 的一半
+            player.addHP((int) Math.min(absorbedHp, stats.getCurrentMaxHp() / 2));
+        }
         if (player.getBuffedValue(MapleBuffStat.WIND_WALK) != null) { // 客戶端不會自己解除，揮空也算攻擊
             player.cancelEffectFromBuffStat(MapleBuffStat.WIND_WALK);
         }
@@ -266,7 +275,7 @@ public class DamageParse {
         if (attack.skill == 4331003 && totDamageToOneMonster < hpMob) {
             return;
         }
-        if (attack.skill != 0 && (attack.targets > 0 || (attack.skill != 4331003 && attack.skill != 4341002)) && attack.skill != 21101003 && attack.skill != 5110001 && attack.skill != 15100004 && attack.skill != 11101002 && attack.skill != 13101002) {
+        if (attack.skill != 0 && (attack.targets > 0 || (attack.skill != 4331003 && attack.skill != 4341002)) && attack.skill != 21101003 && attack.skill != 5110001 && attack.skill != 15100004 && attack.skill != 11101002 && attack.skill != 13101002 && !isAssassinateFinalHit(attack)) {
             effect.applyTo(player, attack.position);
         }
         if (totDamage > 1) {
@@ -418,9 +427,11 @@ public class DamageParse {
             switch (attack.skill) {
                 case 0:
                 case 4001334:
+                case 4201004:
                 case 4201005:
                 case 4211002:
                 case 4211004:
+                case 4221001:
                 case 4221003:
                 case 4221007:
                     handlePickPocket(player, monster, oned);
@@ -455,50 +466,62 @@ public class DamageParse {
     }
 
     private static void applyVenomStacks(final MapleCharacter player, final MapleMonster monster, final int attackCount, final int d) {
-        // Venom
-        final ISkill skill = SkillFactory.getSkill(4120005);
-        final ISkill skill2 = SkillFactory.getSkill(4220005);
-        final ISkill skill3 = SkillFactory.getSkill(4340001);
-        if (player.getSkillLevel(skill) > 0) {
-            final MapleStatEffect venomEffect = skill.getEffect(player.getSkillLevel(skill));
-            MonsterStatusEffect monsterStatusEffect;
-
+        for (final int skillId : VENOM_SKILLS) {
+            final ISkill skill = SkillFactory.getSkill(skillId);
+            final int level = player.getSkillLevel(skill);
+            if (level <= 0) {
+                continue;
+            }
+            final MapleStatEffect venomEffect = skill.getEffect(level);
             for (int i = 0; i < attackCount; i++) {
-                if (venomEffect.makeChanceResult()) {
-                    if (monster.getVenomMulti() < 3) {
-                        monster.setVenomMulti((byte) (monster.getVenomMulti() + 1));
-                        monsterStatusEffect = new MonsterStatusEffect(MonsterStatus.POISON, 1, 4120005, null, false);
-                        monster.applyStatus(player, monsterStatusEffect, false, venomEffect.getDuration() + d, true);
-                    }
+                if (venomEffect.makeChanceResult() && monster.getVenomMulti() < 3) {
+                    monster.setVenomMulti((byte) (monster.getVenomMulti() + 1));
+                    monster.applyStatus(player, new MonsterStatusEffect(MonsterStatus.POISON, 1, skillId, null, false), false, venomEffect.getDuration() + d, true);
                 }
             }
-        } else if (player.getSkillLevel(skill2) > 0) {
-            final MapleStatEffect venomEffect = skill2.getEffect(player.getSkillLevel(skill2));
-            MonsterStatusEffect monsterStatusEffect;
-
-            for (int i = 0; i < attackCount; i++) {
-                if (venomEffect.makeChanceResult()) {
-                    if (monster.getVenomMulti() < 3) {
-                        monster.setVenomMulti((byte) (monster.getVenomMulti() + 1));
-                        monsterStatusEffect = new MonsterStatusEffect(MonsterStatus.POISON, 1, 4220005, null, false);
-                        monster.applyStatus(player, monsterStatusEffect, false, venomEffect.getDuration() + d, true);
-                    }
-                }
-            }
-        } else if (player.getSkillLevel(skill3) > 0) {
-            final MapleStatEffect venomEffect = skill3.getEffect(player.getSkillLevel(skill3));
-            MonsterStatusEffect monsterStatusEffect;
-
-            for (int i = 0; i < attackCount; i++) {
-                if (venomEffect.makeChanceResult()) {
-                    if (monster.getVenomMulti() < 3) {
-                        monster.setVenomMulti((byte) (monster.getVenomMulti() + 1));
-                        monsterStatusEffect = new MonsterStatusEffect(MonsterStatus.POISON, 1, 4340001, null, false);
-                        monster.applyStatus(player, monsterStatusEffect, false, venomEffect.getDuration() + d, true);
-                    }
-                }
-            }
+            return;
         }
+    }
+
+    /**
+     * 致命暗殺是兩個封包：先 3 擊，再單獨送最後 1 擊。
+     */
+    private static boolean isAssassinateFinalHit(final AttackInfo attack) {
+        return attack.skill == 4221001 && attack.hits == 1;
+    }
+
+    /**
+     * 致命暗殺依隱身的時間累積殺傷力，客戶端（0x793223）乘的是 min(隱身秒數, time) / 3 + 1，取整數。
+     * 伺服器不知道客戶端從何時起算，所以用最高的倍率當上限。
+     */
+    static int assassinateMultiplier(final int seconds) {
+        return seconds / 3 + 1;
+    }
+
+    /**
+     * 楓幣護盾擋下的傷害，和客戶端（0x795173）相同：傷害的一半，楓幣不夠時只擋付得起的部分。
+     */
+    static int mesoGuarded(final int damage, final int mesoPercent, final int meso) {
+        final int half = damage / 2;
+        return meso >= (long) half * mesoPercent / 100 ? half : (int) (meso * 100L / mesoPercent);
+    }
+
+    /**
+     * 楓幣攻擊（4111004）每次消耗的楓幣，說明是 40 + 10 * 等級到 200 + 20 * 等級，平均正好是 WZ 的 moneyCon。
+     *
+     * @param roll 0（含）到 1（不含）
+     */
+    static int shadowMesoCost(final int skillLevel, final double roll) {
+        final int min = 40 + 10 * skillLevel;
+        final int max = 200 + 20 * skillLevel;
+        return min + (int) (roll * (max - min + 1));
+    }
+
+    /**
+     * 吸血（14101006）恢復傷害的 %。說明是 1～4%，WZ 的 x 是 4～10%，照說明。
+     */
+    static int vampirePercent(final int skillLevel) {
+        return (skillLevel + 4) / 5;
     }
 
     private static void applyBodyPressureMonsterStatus(final MapleCharacter player, final MapleMonster monster, final int d) {
@@ -819,7 +842,7 @@ public class DamageParse {
 
         for (final Pair<Long, Boolean> eachde : oned.attack) {
             final long eachd = eachde.left;
-            if (s.makeChanceResult()) {
+            if (eachd > 0 && s.makeChanceResult()) {
 
                 Timer.MAP.schedule(() -> {
                     player.getMap().spawnMesoDrop(Math.min((int) Math.max(((double) eachd / (double) 20000) * (double) maxmeso, (double) 1), maxmeso), new Point((int) (mob.getPosition().getX() + Randomizer.nextInt(100) - 50), (int) (mob.getPosition().getY())), mob, player, true, (byte) 0);
@@ -969,8 +992,14 @@ public class DamageParse {
         // 兩種算法取大的，正常的傷害才不會被當成外掛。會心之眼在客戶端加的是整個 y（140），不是超過 100 的部分
         final double skillPercent = attackEffect == null ? 100 : (attack.skill == 3101005 ? attackEffect.getX() : attackEffect.getDamage());
         if (maximumDamageToMonster == skillMaxDamage && skillPercent > 0 && attack.skill != 1221011) {
-            final double critical = CriticalDamagePercent + (player.getBuffedValue(MapleBuffStat.SHARP_EYES) != null ? 100 : 0);
+            double critical = CriticalDamagePercent + (player.getBuffedValue(MapleBuffStat.SHARP_EYES) != null ? 100 : 0);
+            if (attack.skill == 4221001) {
+                critical += Math.max(0, attackEffect.getCriticalDamage() - 100);
+            }
             elementalMaxDamagePerMonster = Math.max(elementalMaxDamagePerMonster, clientMaxDamage(beforeDefense, skillPercent, monster.getStats().getPhysicalDefense(), critical));
+        }
+        if (attack.skill == 4221001 && attackEffect != null) {
+            elementalMaxDamagePerMonster *= assassinateMultiplier(attackEffect.getDuration() / 1000);
         }
         final MapleStatEffect windWalk = player.getStatForBuff(MapleBuffStat.WIND_WALK);
         if (windWalk != null) {
@@ -1028,8 +1057,10 @@ public class DamageParse {
                     for (Pair<Long, Boolean> eachd : p.attack) {
                         hit++;
                         if (!eachd.right) {
-                            if (attack.skill == 4221001) { //assassinate never crit first 3, always crit last
-                                eachd.right = (hit == 4 && Randomizer.nextInt(100) < 90);
+                            if (attack.skill == 4221001) { // 只有最後一擊會致命，機率是技能的 prop
+                                final ISkill assassinate = SkillFactory.getSkill(4221001);
+                                final int level = chr.getSkillLevel(assassinate);
+                                eachd.right = isAssassinateFinalHit(attack) && level > 0 && assassinate.getEffect(level).makeChanceResult();
                             } else if (attack.skill == 3221007 || eachd.left > DamageCap.get()) { //snipe always crit
                                 eachd.right = true;
                             } else if (shadow && hit > mid_att) { //shadowpartner copies second half to first half
@@ -1154,6 +1185,9 @@ public class DamageParse {
             ret.allDamage.add(new AttackPair(Integer.valueOf(oid), allDamageNumbers));
         }
         ret.position = lea.readPos();
+        if (ret.skill == 14111006 && lea.available() >= 4) { // 毒炸彈：玩家的位置後面還有炸彈的位置，毒霧要在那裡
+            ret.position = lea.readPos();
+        }
         return ret;
     }
 

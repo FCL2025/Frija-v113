@@ -1180,7 +1180,8 @@ public class CharacterPacket {
 
             if (value >= 1) {
                 if (value <= 0x200) { //level 0x10 - is this really short or some other? (FF 00)
-                    mplew.writeShort(statupdate.getRight().shortValue());
+                    // 總攻擊力沒有上限，超過 16 位元會變成負數
+                    mplew.writeShort(Math.min(statupdate.getRight(), Short.MAX_VALUE));
                 } else {
                     mplew.write(statupdate.getRight().byteValue());
                 }

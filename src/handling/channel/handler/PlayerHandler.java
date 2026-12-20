@@ -759,6 +759,7 @@ public class PlayerHandler {
             switch (attack.skill) {
                 case 21110004: // Ranged but uses attackcount instead
                 case 21120006: // 極冰暴風：同上，對每隻怪送 4 段
+                case 13111007: // 疾風掃射：同上，對每隻怪送 3 段
                 case 14101006: // Vampure
                     bulletCount = effect.getAttackCount();
                     break;
@@ -771,8 +772,12 @@ public class PlayerHandler {
                     c.send(CharacterPacket.enableActions());
                     return;
                 }
-                c.send(CharacterPacket.skillCooldown(attack.skill, effect.getCooldown()));
-                chr.addCooldown(attack.skill, System.currentTimeMillis(), effect.getCooldown() * 1000);
+                if (attack.skill == 3221007) { // 必殺狙擊：冷卻只有幾秒，不能等每 3 秒一次的檢查
+                    chr.startShortCooldown(attack.skill, effect.getCooldown());
+                } else {
+                    c.send(CharacterPacket.skillCooldown(attack.skill, effect.getCooldown()));
+                    chr.addCooldown(attack.skill, System.currentTimeMillis(), effect.getCooldown() * 1000);
+                }
             }
         }
         final Integer ShadowPartner = chr.getBuffedValue(MapleBuffStat.SHADOWPARTNER);

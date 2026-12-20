@@ -166,15 +166,15 @@ public class SummonHandler {
 
         for (int i = 0; i < numAttacked; i++) {
             final MapleMonster mob = map.getMonsterByOid(slea.readInt());
+            slea.skip(18); // who knows
+            final long damage = DamageCap.decode(slea.readInt());
 
-            if (mob == null) {
+            if (mob == null) { // 已經死了。這一筆要先讀完，否則後面的怪物全部讀錯位
                 continue;
             }
             if (chr.getPosition().distanceSq(mob.getPosition()) > 400000.0) {
                 chr.getCheatTracker().registerOffense(CheatingOffense.ATTACK_FARAWAY_MONSTER_SUMMON);
             }
-            slea.skip(18); // who knows
-            final long damage = DamageCap.decode(slea.readInt());
             allDamage.add(new SummonAttackEntry(mob, damage));
         }
         if (!summon.isChangedMap()) {

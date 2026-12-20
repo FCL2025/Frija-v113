@@ -703,6 +703,15 @@ public class PlayerStats {
                 }
                 break;
             }
+            case 1311:
+            case 1312: { // Wind Archer
+                final ISkill expert = SkillFactory.getSkill(13110003);
+                final int boostLevel = chra.getSkillLevel(expert);
+                if (boostLevel > 0) {
+                    watk += expert.getEffect(boostLevel).getX();
+                }
+                break;
+            }
             case 312: { // Bowmaster
                 final ISkill expert = SkillFactory.getSkill(3120005);
                 final int boostLevel = chra.getSkillLevel(expert);

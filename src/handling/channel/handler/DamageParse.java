@@ -174,6 +174,9 @@ public class DamageParse {
                         player.getPyramidSubway().onMiss(player);
                     }
                 }
+                if (totDamageToOneMonster > 0 && fixeddmg == -1 && !monsterstats.getOnlyNoramlAttack() && isMortalBlowKill(attack, monster, effect)) {
+                    totDamageToOneMonster = Math.max(totDamageToOneMonster, hpMob);
+                }
                 totDamage += totDamageToOneMonster;
                 player.checkMonsterAggro(monster);
 
@@ -252,6 +255,9 @@ public class DamageParse {
             }
             d+=113;
         }
+        if (player.getBuffedValue(MapleBuffStat.WIND_WALK) != null) { // 客戶端不會自己解除，揮空也算攻擊
+            player.cancelEffectFromBuffStat(MapleBuffStat.WIND_WALK);
+        }
         // 連環吸血：整次攻擊只算一次，最多恢復最大 HP 的 10%
         final MapleStatEffect comboDrain = player.getStatForBuff(MapleBuffStat.COMBO_DRAIN);
         if (comboDrain != null && totDamage > 0) {
@@ -271,6 +277,32 @@ public class DamageParse {
                 tracker.registerOffense(CheatingOffense.ATTACK_WITHOUT_GETTING_HIT, Integer.toString(tracker.getAttacksWithoutHit()));
             }
         }
+    }
+
+    /**
+     * 致命箭的必殺：怪物的 HP 在 x% 以下時有 y% 機率，魔王除外。客戶端沒有這個效果，只送一般傷害。
+     */
+    private static boolean isMortalBlowKill(final AttackInfo attack, final MapleMonster monster, final MapleStatEffect effect) {
+        if ((attack.skill != 3110001 && attack.skill != 3210001) || effect == null || monster.getStats().isBoss()) {
+            return false;
+        }
+        if (monster.isBuffed(MonsterStatus.DAMAGE_IMMUNITY) || monster.isBuffed(MonsterStatus.WEAPON_IMMUNITY)) {
+            return false;
+        }
+        return monster.getHp() * 100.0 <= (double) monster.getMobMaxHp() * effect.getX() && Randomizer.nextInt(100) < effect.getY();
+    }
+
+    /**
+     * 照客戶端 CalcDamage::PDamage（0x790F48）的順序算出的最大傷害：先扣防禦再乘殺傷力，
+     * 而且會心的 % 是加在殺傷力上。殺傷力低於 100% 時，會比先乘殺傷力的算法高出好幾倍。
+     *
+     * @param maxDamage 已經乘過殺傷力、還沒扣防禦的最大傷害
+     * @param skillPercent 技能的殺傷力 %
+     * @param defense 怪物的物理防禦力
+     * @param critical 會心一擊增加的 %
+     */
+    static double clientMaxDamage(final double maxDamage, final double skillPercent, final double defense, final double critical) {
+        return (maxDamage * 100.0 / skillPercent - defense * 0.5) * (skillPercent + critical) / 100.0;
     }
 
     /**
@@ -490,7 +522,7 @@ public class DamageParse {
             final MapleStatEffect eff = player.getStatForBuff(MapleBuffStat.BLIND);
 
             if (eff.makeChanceResult()) {
-                final MonsterStatusEffect monsterStatusEffect = new MonsterStatusEffect(MonsterStatus.ACC, eff.getX(), eff.getSourceId(), null, false);
+                final MonsterStatusEffect monsterStatusEffect = new MonsterStatusEffect(MonsterStatus.DARKNESS, eff.getX(), eff.getSourceId(), null, false);
                 monster.applyStatus(player, monsterStatusEffect, false, eff.getY() * 1000 + d , false);
             }
 
@@ -802,7 +834,7 @@ public class DamageParse {
      */
     private static boolean isCapped(final int skill) {
         return switch (skill) {
-            case 4211006, 3221007, 4331003, 3211006, 1009, 10001009, 20001009, 20011009, 30001009 -> false;
+            case 4211006, 3221007, 4331003, 1009, 10001009, 20001009, 20011009, 30001009 -> false;
             default -> true;
         };
     }
@@ -811,6 +843,10 @@ public class DamageParse {
         if (player.getMapId() / 1000000 == 914) { //aran
             return DamageCap.get();
         }
+        if (attack.skill == 3221007) { // 必殺狙擊：客戶端對任何怪物都送 199999 減亂數，不看防禦，也不隨傷害上限改變
+            return 199999;
+        }
+        final double skillMaxDamage = maximumDamageToMonster;
         List<Element> elements = new ArrayList<>();
         boolean defined = false;
         if (theSkill != null) {
@@ -841,10 +877,6 @@ public class DamageParse {
                     maximumDamageToMonster = (monster.getStats().isBoss() ? DamageCap.get() : monster.getHp());
                     defined = true;
                     break;
-                case 3221007: // Sniping，客戶端固定用 199999 減亂數，不隨傷害上限改變
-                    maximumDamageToMonster = (monster.getStats().isBoss() ? 199999 : monster.getMobMaxHp());
-                    defined = true;
-                    break;
                 case 1221011://Heavens Hammer
                     if (!monster.getStats().isBoss()) { // 對魔王照一般公式，見 rollHeavensHammerBossDamage
                         maximumDamageToMonster = monster.getHp() - 1;
@@ -862,12 +894,6 @@ public class DamageParse {
                 case 30001009:
                     defined = true;
                     maximumDamageToMonster = (monster.getStats().isBoss() ? monster.getMobMaxHp() / 30 * 100 : monster.getMobMaxHp());
-                    break;
-                case 3211006: //Sniper Strafe
-                    if (monster.getStatusSourceID(MonsterStatus.FREEZE) == 3211003) { //blizzard in effect
-                        defined = true;
-                        maximumDamageToMonster = monster.getHp();
-                    }
                     break;
             }
         }
@@ -934,10 +960,22 @@ public class DamageParse {
         // Calculate mob def
         final short moblevel = monster.getStats().getLevel();
         final short d = moblevel > player.getLevel() ? (short) (moblevel - player.getLevel()) : 0;
-        elementalMaxDamagePerMonster = elementalMaxDamagePerMonster * (1 - 0.01 * d) - monster.getStats().getPhysicalDefense() * 0.5;
+        final double beforeDefense = elementalMaxDamagePerMonster * (1 - 0.01 * d);
+        elementalMaxDamagePerMonster = beforeDefense - monster.getStats().getPhysicalDefense() * 0.5;
 
         // Calculate passive bonuses + Sharp Eye
         elementalMaxDamagePerMonster += (elementalMaxDamagePerMonster / 100.0) * CriticalDamagePercent;
+
+        // 兩種算法取大的，正常的傷害才不會被當成外掛。會心之眼在客戶端加的是整個 y（140），不是超過 100 的部分
+        final double skillPercent = attackEffect == null ? 100 : (attack.skill == 3101005 ? attackEffect.getX() : attackEffect.getDamage());
+        if (maximumDamageToMonster == skillMaxDamage && skillPercent > 0 && attack.skill != 1221011) {
+            final double critical = CriticalDamagePercent + (player.getBuffedValue(MapleBuffStat.SHARP_EYES) != null ? 100 : 0);
+            elementalMaxDamagePerMonster = Math.max(elementalMaxDamagePerMonster, clientMaxDamage(beforeDefense, skillPercent, monster.getStats().getPhysicalDefense(), critical));
+        }
+        final MapleStatEffect windWalk = player.getStatForBuff(MapleBuffStat.WIND_WALK);
+        if (windWalk != null) {
+            elementalMaxDamagePerMonster *= windWalk.getDamage() / 100.0;
+        }
 
 // D9：同上，魔法側的蓄力技加成公式。
 //	if (theSkill.isChargeSkill()) {

@@ -51,7 +51,7 @@ public enum MapleBuffStat {
     MONSTER_RIDING(0x400000000000L, true),
     SPEED_INFUSION(0x800000000000L, true),
     HOMING_BEACON(0x1000000000000L, true),
-    ELEMENT_RESET(0x100000000L),
+    WIND_WALK(0x100000000L, true), // 客戶端的 WindWalk（第 64 項）
     ARAN_COMBO(0x400000000L, true),
     COMBO_DRAIN(0x800000000L, true),
     COMBO_BARRIER(0x1000000000L, true),
@@ -112,6 +112,7 @@ public enum MapleBuffStat {
     FINAL_MEL_ATTACK(0x20000000),
     FINALATTACK(0x40000000),
     ARIANT_COSS_IMU2(0x40000000), // no idea, seems the same
+    ELEMENT_RESET(0x80000000L), // 客戶端的 ElementalReset（第 63 項）。0x100000000 是物理攻擊力
     WATK(0x100000000L),
     WDEF(0x200000000L),
     MATK(0x400000000L),

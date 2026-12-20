@@ -363,6 +363,9 @@ public class CharacterPacket {
         if (chr.getBuffedValue(MapleBuffStat.SOARING) != null) {
             fbuffmask |= MapleBuffStat.SOARING.getValue();
         }
+        if (chr.getBuffedValue(MapleBuffStat.WIND_WALK) != null) {
+            fbuffmask |= MapleBuffStat.WIND_WALK.getValue();
+        }
         if (chr.getBuffedValue(MapleBuffStat.MIRROR_IMAGE) != null) {
             fbuffmask |= MapleBuffStat.MIRROR_IMAGE.getValue();
         }

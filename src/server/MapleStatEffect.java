@@ -276,7 +276,9 @@ public class MapleStatEffect {
                 ret.duration = 60 * 120 * 1000;
                 statups.add(new Pair<>(MapleBuffStat.DARKSIGHT, ret.x));
                 break;
-            case 13101006: // Wind Walk
+            case 13101006: // Wind Walk，不能用 DARKSIGHT：那個狀態下客戶端不讓破風使者攻擊
+                statups.add(new Pair<>(MapleBuffStat.WIND_WALK, ret.x));
+                break;
             case 4001003: // darksight
             case 14001003: // cygnus ds
             case 4330001:
@@ -572,14 +574,14 @@ public class MapleStatEffect {
                 break;
             case 2201004: // cold beam
             case 2211002: // ice strike
-            case 3211003: // blizzard
             case 2221007: // Blizzard
             case 5211005: // Ice Splitter
             case 22121000:
                 monsterStatus.put(MonsterStatus.FREEZE, Integer.valueOf(1));
                 ret.duration *= 2; // freezing skills are a little strange
                 break;
-            case 21120006: // Tempest，時間照說明，不加倍（以下兩個也是）
+            case 21120006: // Tempest，時間照說明，不加倍（以下三個也是）
+            case 3211003: // 寒冰箭
             case 2211006: // il elemental compo
             case 2121006: // Paralyze
                 monsterStatus.put(MonsterStatus.FREEZE, Integer.valueOf(1));
@@ -594,7 +596,6 @@ public class MapleStatEffect {
             case 2111006: // fp elemental compo
             case 2121003: // ice demon
             case 2221003: // fire demon
-            case 3111003: //inferno, new
             case 22161002: //phantom imprint
                 monsterStatus.put(MonsterStatus.POISON, 1);
                 break;
@@ -717,7 +718,7 @@ public class MapleStatEffect {
             case 3221006: // Blind
             case 33111004:
                 statups.add(new Pair<>(MapleBuffStat.BLIND, ret.x));
-                monsterStatus.put(MonsterStatus.ACC, ret.x);
+                monsterStatus.put(MonsterStatus.DARKNESS, ret.x); // 怪物打不中的機率。ACC 是加在怪物的命中上
                 break;
             case 33121006: //feline berserk
                 statups.add(new Pair<>(MapleBuffStat.MAXHP, ret.x));
@@ -1160,7 +1161,7 @@ public class MapleStatEffect {
     public final void silentApplyBuff(final MapleCharacter chr, final long starttime) {
         final int localDuration = alchemistModifyVal(chr, duration, false);
         chr.registerEffect(this, starttime, Timer.BUFF.schedule(new CancelEffectAction(chr, this, starttime),
-                ((starttime + localDuration) - System.currentTimeMillis())));
+                ((starttime + localDuration) - System.currentTimeMillis())), getStatupsFor(chr));
 
         final SummonMovementType summonMovementType = getSummonMovementType();
         if (summonMovementType != null) {
@@ -1234,7 +1235,11 @@ public class MapleStatEffect {
                 normal = false;
                 break;
             }
-            case 13101006:
+            case 13101006: {
+                final List<Pair<MapleBuffStat, Integer>> stat = Collections.singletonList(new Pair<>(MapleBuffStat.WIND_WALK, 0));
+                applyto.getMap().broadcastMessage(applyto, BuffPacket.giveForeignBuff(applyto.getId(), stat, this), false);
+                break;
+            }
             case 4330001:
             case 4001003:
             case 14001003: { // Dark Sight
@@ -1340,6 +1345,7 @@ public class MapleStatEffect {
                 break;
             default:
                 if (isMorph() || isPirateMorph()) {
+                    localstatups = getStatupsFor(applyto);
                     final List<Pair<MapleBuffStat, Integer>> stat = Collections.singletonList(new Pair<>(MapleBuffStat.MORPH, Integer.valueOf(getMorph(applyto))));
                     applyto.getMap().broadcastMessage(applyto, BuffPacket.giveForeignBuff(applyto.getId(), stat, this), false);
                 } else if (isMonsterRiding()) {
@@ -1377,7 +1383,7 @@ public class MapleStatEffect {
         }
         // Broadcast effect to self
         if (normal && statups.size() > 0) {
-            applyto.getClient().send(BuffPacket.giveBuff((skill ? sourceid : -sourceid), localDuration, statups, this));
+            applyto.getClient().send(BuffPacket.giveBuff((skill ? sourceid : -sourceid), localDuration, localstatups, this));
         }
         final long starttime = System.currentTimeMillis();
         final CancelEffectAction cancelAction = new CancelEffectAction(applyto, this, starttime);
@@ -1862,7 +1868,6 @@ public class MapleStatEffect {
             case 2121003:
             case 2221003:
             case 12111005: // Flame gear
-            case 3111003: //inferno, new
             case 22161002: //phantom imprint
                 return skill;
         }
@@ -1973,6 +1978,18 @@ public class MapleStatEffect {
                 return skill;
         }
         return false;
+    }
+
+    /**
+     * 這個角色實際得到的加持。變身的造型依性別不同，客戶端不會自己轉換。
+     */
+    private List<Pair<MapleBuffStat, Integer>> getStatupsFor(final MapleCharacter chr) {
+        if (!isMorph() && !isPirateMorph()) {
+            return statups;
+        }
+        final List<Pair<MapleBuffStat, Integer>> ret = new ArrayList<>(statups);
+        ret.replaceAll(stat -> stat.getLeft() == MapleBuffStat.MORPH ? new Pair<>(MapleBuffStat.MORPH, getMorph(chr)) : stat);
+        return ret;
     }
 
     public final int getMorph(final MapleCharacter chr) {

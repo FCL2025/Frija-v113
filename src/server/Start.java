@@ -210,11 +210,16 @@ public class Start {
         BufferedReader br = new BufferedReader(new InputStreamReader(System.in, Encodings.NATIVE));
     }
 
+    /** The JVM shutdown hook, for Ctrl+C. The JVM only waits for the hook itself, not for a thread it starts. */
     public static class Shutdown implements Runnable {
 
         @Override
         public void run() {
-            new Thread(ShutdownServer.getInstance()).start();
+            if (!ShutdownServer.running) {
+                // Not LOG: java.util.logging removes its handlers in a hook of its own, at the same time as this one.
+                System.out.println("正在存檔並關閉伺服器，請不要關閉視窗...");
+            }
+            ShutdownServer.getInstance().shutdown();
         }
     }
 }

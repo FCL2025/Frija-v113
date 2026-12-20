@@ -13,8 +13,13 @@ import handling.world.World;
 import server.panel.PanelServer;
 
 /**
- * The body of the JVM shutdown hook: stop accepting, save the world, then let
- * go of the database.
+ * Stop accepting, save the world, then let go of the database.
+ *
+ * <p>{@code !shutdown} and the panel start this as a thread, and {@link #run}
+ * ends the JVM when everything is saved. Ctrl+C is the other way around: the
+ * JVM is ending already and waits for its hook, so {@link Start.Shutdown} calls
+ * {@link #shutdown} itself. The hook used to start a thread for it and return,
+ * and the JVM was gone long before that thread had saved anybody.
  *
  * <p>The order used to be wrong in a way that lost writes. {@code closeAll()}
  * ran while the channel shutdowns it had just kicked off were still saving
@@ -39,12 +44,20 @@ public class ShutdownServer implements Runnable {
 
     @Override
     public void run() {
-        synchronized (this) {
-            if (running) { //Run once!
-                return;
-            }
-            running = true;
+        shutdown();
+        // Never from the hook: System.exit blocks for good in there.
+        System.exit(0);
+    }
+
+    /**
+     * Saves everything and returns. Runs once; a second caller waits until the
+     * first one is done, so Ctrl+C during a {@code !shutdown} doesn't cut it off.
+     */
+    synchronized void shutdown() {
+        if (running) { //Run once!
+            return;
         }
+        running = true;
         World.isShutDown = true;
 
         // 0. The panel first, before anything below starts tearing down what
@@ -105,10 +118,8 @@ public class ShutdownServer implements Runnable {
             DatabaseConnection.closeAll();
         } catch (final SQLException e) {
             // ERROR, and terse on purpose: this one only ever concatenated the
-            // exception. The JVM exits on the next line regardless.
+            // exception. The JVM exits right after this regardless.
             LOG.log(System.Logger.Level.ERROR, "THROW" + e);
         }
-
-        System.exit(0); //not sure if this is really needed for ChannelServer
     }
 }

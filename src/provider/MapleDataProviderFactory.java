@@ -21,17 +21,31 @@
 package provider;
 
 import java.io.File;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import provider.WzXML.XMLWZFile;
 
 public class MapleDataProviderFactory {
 
     private final static String wzPath = System.getProperty("net.sf.odinms.wzpath");
 
+    /** One per directory, so that {@link #refresh} reaches everybody who keeps one. */
+    private static final Map<File, XMLWZFile> PROVIDERS = new ConcurrentHashMap<>();
+
+    /** Looks again which files {@code name} (such as "Character") and its numbered parts have. */
+    public static void refresh(final String name) {
+        for (final Map.Entry<File, XMLWZFile> e : PROVIDERS.entrySet()) {
+            if (name.equalsIgnoreCase(XMLWZFile.baseName(e.getKey().getName()))) {
+                e.getValue().refresh();
+            }
+        }
+    }
+
     private static MapleDataProvider getWZ(Object in, boolean provideImages) {
         if (in instanceof File) {
             File fileIn = (File) in;
 
-            return new XMLWZFile(fileIn);
+            return PROVIDERS.computeIfAbsent(fileIn.getAbsoluteFile(), XMLWZFile::new);
         }
         throw new IllegalArgumentException("Can't create data provider for input " + in);
     }

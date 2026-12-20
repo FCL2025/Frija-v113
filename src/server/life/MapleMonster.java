@@ -132,6 +132,16 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
         initWithStats(monster.stats);
     }
 
+    private MapleMonster(final MapleMonster monster, final MapleMonsterStats stats) {
+        super(monster);
+        initWithStats(stats);
+    }
+
+    /** The next monster of a spawn point, with the stats that are valid now. */
+    static MapleMonster respawn(final MapleMonster template) {
+        return new MapleMonster(template, MapleLifeFactory.currentStats(template.getId(), template.stats));
+    }
+
     private final void initWithStats(final MapleMonsterStats stats) {
         setStance(5);
         this.stats = stats;

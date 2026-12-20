@@ -89,7 +89,7 @@ public class SpawnPoint extends Spawns {
 
     @Override
     public final MapleMonster spawnMonster(final MapleMap map) {
-        final MapleMonster mob = new MapleMonster(monster);
+        final MapleMonster mob = MapleMonster.respawn(monster);
         mob.setPosition(pos);
         mob.setCarnivalTeam(carnivalTeam);
         spawnedMonsters.incrementAndGet();

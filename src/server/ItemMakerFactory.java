@@ -15,9 +15,14 @@ public class ItemMakerFactory {
 
     private static final System.Logger LOG = System.getLogger(ItemMakerFactory.class.getName());
 
-    private final static ItemMakerFactory instance = new ItemMakerFactory();
+    private static volatile ItemMakerFactory instance = new ItemMakerFactory();
     protected Map<Integer, ItemMakerCreateEntry> createCache = new HashMap<>();
     protected Map<Integer, GemCreateEntry> gemCache = new HashMap<>();
+
+    /** Reads everything again, for {@link server.WzReload}. An error leaves the old data in use. */
+    public static void reload() {
+        instance = new ItemMakerFactory();
+    }
 
     public static ItemMakerFactory getInstance() {
         // DO ItemMakerFactory.getInstance() on ChannelServer startup.

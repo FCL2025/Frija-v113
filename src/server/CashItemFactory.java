@@ -21,7 +21,7 @@ public class CashItemFactory {
 
     private static final System.Logger LOG = System.getLogger(CashItemFactory.class.getName());
 
-    private final static CashItemFactory instance = new CashItemFactory();
+    private static volatile CashItemFactory instance = new CashItemFactory();
     private final static int[] bestItems = new int[]{50400003, 50300092, 30200034, 50100010, 50300099};
     // volatile: read unsynchronized by getModInfo()/getAllModInfo() from any
     // handler thread, written under the initialize() lock below.
@@ -35,6 +35,13 @@ public class CashItemFactory {
     private final Map<Integer, List<CashItemInfo>> itemPackage = new ConcurrentHashMap<>();
     private final Map<Integer, CashModInfo> itemMods = new ConcurrentHashMap<>();
     private final MapleDataProvider data = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/Etc.wz"));
+
+    /** Reads everything again, for {@link WzReload}. An error leaves the old data in use. */
+    public static void reload() {
+        final CashItemFactory fresh = new CashItemFactory();
+        fresh.initialize();
+        instance = fresh;
+    }
 
     public static final CashItemFactory getInstance() {
         return instance;

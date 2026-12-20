@@ -53,7 +53,7 @@ import tools.StringUtil;
 public class MapleMapFactory {
 
     private static final MapleDataProvider source = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/Map.wz"));
-    private static final MapleData nameData = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/String.wz")).getData("Map.img");
+    private static volatile MapleData nameData = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/String.wz")).getData("Map.img");
     private final Map<Integer, MapleMap> maps = new ConcurrentHashMap<>();
     private final Map<Integer, MapleMap> instanceMap = new ConcurrentHashMap<>();
     // Shared across every channel's MapleMapFactory (each has its own `lock`),
@@ -61,6 +61,15 @@ public class MapleMapFactory {
     private static final Map<Integer, MapleNodes> mapInfos = new ConcurrentHashMap<>();
     private final ReentrantLock lock = new ReentrantLock(true);
     private int channel;
+
+    /**
+     * For {@link server.WzReload}. Maps that are already loaded stay as they
+     * are: event scripts, hired merchants and player NPCs hold on to them.
+     */
+    public static void reload() {
+        nameData = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/String.wz")).getData("Map.img");
+        mapInfos.clear();
+    }
 
     public final MapleMap getMap(final int mapid) {
         return getMap(mapid, true, true, true);

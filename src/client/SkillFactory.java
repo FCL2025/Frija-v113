@@ -39,12 +39,18 @@ public class SkillFactory {
 
     private static final System.Logger LOG = System.getLogger(SkillFactory.class.getName());
 
-    private static final Map<Integer, ISkill> skills = new ConcurrentHashMap<>();
-    private static final Map<Integer, List<Integer>> skillsByJob = new ConcurrentHashMap<>();
-    private static final Map<Integer, SummonSkillEntry> SummonSkillInformation = new ConcurrentHashMap<>();
-    private final static MapleData stringData = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/String.wz")).getData("Skill.img");
+    private record Skills(Map<Integer, ISkill> byId, Map<Integer, List<Integer>> byJob, Map<Integer, SummonSkillEntry> summons) {
+    }
+
+    /** Empty until the first {@link #getSkill}. Never changed, only replaced. */
+    private static volatile Skills loaded = new Skills(Map.of(), Map.of(), Map.of());
+
+    private static MapleData readNames() {
+        return MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/String.wz")).getData("Skill.img");
+    }
 
     public static final ISkill getSkill(final int id) {
+        final Map<Integer, ISkill> skills = loaded.byId();
         if (skills.size() != 0) {
             return skills.get(Integer.valueOf(id));
         }
@@ -58,10 +64,24 @@ public class SkillFactory {
     // any caller that arrives while loading is in progress waits for it to
     // finish and gets the real answer instead of triggering a second load.
     private static final synchronized ISkill loadSkills(final int id) {
-        if (skills.size() != 0) {
-            return skills.get(Integer.valueOf(id));
+        if (loaded.byId().size() != 0) {
+            return loaded.byId().get(Integer.valueOf(id));
         }
         LOG.log(System.Logger.Level.INFO, "Loading SkillFactory :::");
+        loaded = read();
+        return null;
+    }
+
+    /** Reads every skill again, for {@link server.WzReload}. An error leaves the old ones in use. */
+    public static synchronized void reload() {
+        loaded = read();
+    }
+
+    private static Skills read() {
+        final Map<Integer, ISkill> skills = new ConcurrentHashMap<>();
+        final Map<Integer, List<Integer>> skillsByJob = new ConcurrentHashMap<>();
+        final Map<Integer, SummonSkillEntry> summons = new ConcurrentHashMap<>();
+        final MapleData names = readNames();
         final MapleDataProvider datasource = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/Skill.wz"));
         final MapleDataDirectoryEntry root = datasource.getRoot();
 
@@ -84,7 +104,7 @@ public class SkillFactory {
                                     skillsByJob.put(skillid / 10000, job);
                                 }
                                 job.add(skillid);
-                                skil.setName(getName(skillid));
+                                skil.setName(getName(names, skillid));
 
                                 skills.put(skillid, skil);
 
@@ -94,7 +114,7 @@ public class SkillFactory {
                                     sse.attackAfter = (short) MapleDataTool.getInt("attackAfter", summon_data, 999999);
                                     sse.type = (byte) MapleDataTool.getInt("type", summon_data, 0);
                                     sse.mobCount = (byte) MapleDataTool.getInt("mobCount", summon_data, 1);
-                                    SummonSkillInformation.put(skillid, sse);
+                                    summons.put(skillid, sse);
                                 }
                             }
                         }
@@ -102,11 +122,11 @@ public class SkillFactory {
                 }
             }
         }
-        return null;
+        return new Skills(skills, skillsByJob, summons);
     }
 
     public static final List<Integer> getSkillsByJob(final int jobId) {
-        return skillsByJob.get(jobId);
+        return loaded.byJob().get(jobId);
     }
 
     public static final String getSkillName(final int id) {
@@ -117,10 +137,10 @@ public class SkillFactory {
         return null;
     }
 
-    public static final String getName(final int id) {
+    private static String getName(final MapleData names, final int id) {
         String strId = Integer.toString(id);
         strId = StringUtil.getLeftPaddedStr(strId, '0', 7);
-        MapleData skillroot = stringData.getChildByPath(strId);
+        MapleData skillroot = names.getChildByPath(strId);
         if (skillroot != null) {
             return MapleDataTool.getString(skillroot.getChildByPath("name"), "");
         }
@@ -128,10 +148,10 @@ public class SkillFactory {
     }
 
     public static final SummonSkillEntry getSummonData(final int skillid) {
-        return SummonSkillInformation.get(skillid);
+        return loaded.summons().get(skillid);
     }
 
     public static final Collection<ISkill> getAllSkills() {
-        return skills.values();
+        return loaded.byId().values();
     }
 }

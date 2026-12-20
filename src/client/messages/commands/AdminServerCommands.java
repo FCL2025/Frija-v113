@@ -27,6 +27,7 @@ import server.MapleSquad;
 import server.ShutdownServer;
 import server.TimedRate;
 import server.Timer;
+import server.WzReload;
 import server.events.MapleEvent;
 import server.events.MapleEventType;
 import server.life.MapleMonsterInformationProvider;
@@ -721,6 +722,18 @@ public class AdminServerCommands {
             for (final LiveSettings.Outcome o : outcomes) {
                 c.getPlayer().dropMessage(6, "[設定] " + o.key() + (o.ok() ? " 已套用" : " 未套用")
                         + (o.message() == null ? "" : "：" + o.message()));
+            }
+            return 1;
+        }
+    }
+
+    /** Reads all WZ data again. {@link server.WzWatcher} does it by itself for the files that change. */
+    public static class ReloadWz extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            for (final String message : WzReload.reload(WzReload.sources())) {
+                c.getPlayer().dropMessage(6, "[WZ] " + message);
             }
             return 1;
         }

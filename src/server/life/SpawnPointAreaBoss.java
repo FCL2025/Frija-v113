@@ -82,7 +82,7 @@ public class SpawnPointAreaBoss extends Spawns {
 
     @Override
     public final MapleMonster spawnMonster(final MapleMap map) {
-        final MapleMonster mob = new MapleMonster(monster);
+        final MapleMonster mob = MapleMonster.respawn(monster);
 
         mob.setPosition(getPosition());
         spawned.set(true);

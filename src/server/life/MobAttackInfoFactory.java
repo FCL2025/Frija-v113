@@ -40,6 +40,11 @@ public class MobAttackInfoFactory {
     // a sentinel instance instead of null for that case.
     private static final MobAttackInfo NOT_FOUND = new MobAttackInfo();
 
+    /** For {@link server.WzReload}. */
+    public static void clear() {
+        mobAttacks.clear();
+    }
+
     public static MobAttackInfoFactory getInstance() {
         return instance;
     }

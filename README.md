@@ -238,6 +238,10 @@ wz\TamingMob.wz\
 wz\UI.wz\
 ```
 
+客戶端如果有編號的 WZ 檔，例如放新版髮型與臉型的 `Character2.wz`，也要轉成 `wz\Character2.wz\`，伺服器會和 `Character.wz` 一起讀取。
+
+伺服器執行中更新 `wz` 裡的檔案，幾秒後會自動重新讀取，不用重新啟動；也可以用 `!reloadwz` 立刻全部重讀。只有已經載入的地圖例外，要用 `!reloadmap <地圖代碼>` 或重新啟動。
+
 ### 更新原始碼
 
 先關服，再於專案根目錄執行 `git pull`。下次啟動 `Launcher.bat` 時會自動重新編譯並升級資料庫。

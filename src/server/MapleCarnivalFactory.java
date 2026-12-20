@@ -13,7 +13,7 @@ import server.life.MobSkill;
 
 public class MapleCarnivalFactory {
 
-    private final static MapleCarnivalFactory instance = new MapleCarnivalFactory();
+    private static volatile MapleCarnivalFactory instance = new MapleCarnivalFactory();
     private final Map<Integer, MCSkill> skills = new HashMap<>();
     private final Map<Integer, MCSkill> guardians = new HashMap<>();
     private final MapleDataProvider dataRoot = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/Skill.wz"));
@@ -21,6 +21,11 @@ public class MapleCarnivalFactory {
     public MapleCarnivalFactory() {
         //whoosh
         initialize();
+    }
+
+    /** Reads everything again, for {@link server.WzReload}. An error leaves the old data in use. */
+    public static void reload() {
+        instance = new MapleCarnivalFactory();
     }
 
     public static final MapleCarnivalFactory getInstance() {

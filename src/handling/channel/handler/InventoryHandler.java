@@ -2261,7 +2261,7 @@ if ((c.getPlayer().getSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c
         int color_num = (itemId - 5152100);
         int current = (c.getPlayer().getFace()% 100) + ((c.getPlayer().getFace()/1000))*1000;
         int newface = current + (color_num * 100);
-        if (MapleItemInformationProvider.getInstance().faceExists(newface))
+        if (MapleItemInformationProvider.getInstance().styleExists("Face", newface))
         {
             c.getPlayer().setFace(newface);
             c.getPlayer().updateSingleStat(MapleStat.FACE, newface);

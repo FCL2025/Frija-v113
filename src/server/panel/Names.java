@@ -37,6 +37,15 @@ public final class Names {
     private Names() {
     }
 
+    /** For {@link server.WzReload}. */
+    public static synchronized void clear() {
+        items = null;
+        mobs = null;
+        npcs = null;
+        maps = null;
+        mapTitles = null;
+    }
+
     public static Map<Integer, String> items() {
         Map<Integer, String> m = items;
         if (m == null) {

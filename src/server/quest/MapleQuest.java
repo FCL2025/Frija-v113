@@ -175,15 +175,31 @@ public class MapleQuest {
 
     public static void initQuests() {
         questData = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/Quest.wz"));
-        actions = questData.getData("Act.img");
-        requirements = questData.getData("Check.img");
-        info = questData.getData("QuestInfo.img");
-        pinfo = questData.getData("PQuest.img");
+        // All four first, so that a damaged file leaves the old ones in use
+        final MapleData act = questData.getData("Act.img");
+        final MapleData check = questData.getData("Check.img");
+        final MapleData questInfo = questData.getData("QuestInfo.img");
+        final MapleData partyQuest = questData.getData("PQuest.img");
+        actions = act;
+        requirements = check;
+        info = questInfo;
+        pinfo = partyQuest;
     }
 
     public static void clearQuests() {
-        quests.clear();
-        initQuests(); //test
+        initQuests();
+        quests.clear(); // last, or a quest could be built from the old data in between
+    }
+
+    /** By id: players keep their quests in a map with the quest as its key, also after {@link #clearQuests()}. */
+    @Override
+    public final boolean equals(final Object other) {
+        return other instanceof MapleQuest quest && quest.id == id;
+    }
+
+    @Override
+    public final int hashCode() {
+        return id;
     }
 
     public static MapleQuest getInstance(int id) {

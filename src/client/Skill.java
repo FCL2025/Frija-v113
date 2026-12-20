@@ -330,4 +330,15 @@ public class Skill implements ISkill {
         int jobId = id / 10000;
         return jobId == 0 || jobId == 1000 || jobId == 2000 || jobId == 2001 || jobId == 3000;
     }
+
+    /** By id: players keep their skills in a map with the skill as its key, also after {@link SkillFactory#reload()}. */
+    @Override
+    public boolean equals(final Object other) {
+        return other instanceof Skill skill && skill.id == id;
+    }
+
+    @Override
+    public int hashCode() {
+        return id;
+    }
 }

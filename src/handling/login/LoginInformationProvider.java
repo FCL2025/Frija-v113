@@ -32,8 +32,13 @@ public class LoginInformationProvider {
 
     private static final System.Logger LOG = System.getLogger(LoginInformationProvider.class.getName());
 
-    private final static LoginInformationProvider instance = new LoginInformationProvider();
+    private static volatile LoginInformationProvider instance = new LoginInformationProvider();
     protected final List<String> ForbiddenName = new ArrayList<>();
+
+    /** Reads everything again, for {@link server.WzReload}. An error leaves the old data in use. */
+    public static void reload() {
+        instance = new LoginInformationProvider();
+    }
 
     public static LoginInformationProvider getInstance() {
         return instance;

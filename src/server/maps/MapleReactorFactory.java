@@ -35,6 +35,11 @@ public class MapleReactorFactory {
     private static final MapleDataProvider data = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/Reactor.wz"));
     private static final Map<Integer, MapleReactorStats> reactorStats = new ConcurrentHashMap<>();
 
+    /** For {@link server.WzReload}. */
+    public static void clear() {
+        reactorStats.clear();
+    }
+
     public static final MapleReactorStats getReactor(int rid) {
         MapleReactorStats stats = reactorStats.get(Integer.valueOf(rid));
         if (stats == null) {

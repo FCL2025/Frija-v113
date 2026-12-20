@@ -35,12 +35,12 @@ public class MapleItemInformationProvider {
     protected final MapleDataProvider itemData = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/Item.wz"));
     protected final MapleDataProvider equipData = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/Character.wz"));
     protected final MapleDataProvider stringData = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/String.wz"));
-    protected final MapleData cashStringData = stringData.getData("Cash.img");
-    protected final MapleData consumeStringData = stringData.getData("Consume.img");
-    protected final MapleData eqpStringData = stringData.getData("Eqp.img");
-    protected final MapleData etcStringData = stringData.getData("Etc.img");
-    protected final MapleData insStringData = stringData.getData("Ins.img");
-    protected final MapleData petStringData = stringData.getData("Pet.img");
+    protected volatile MapleData cashStringData = stringData.getData("Cash.img");
+    protected volatile MapleData consumeStringData = stringData.getData("Consume.img");
+    protected volatile MapleData eqpStringData = stringData.getData("Eqp.img");
+    protected volatile MapleData etcStringData = stringData.getData("Etc.img");
+    protected volatile MapleData insStringData = stringData.getData("Ins.img");
+    protected volatile MapleData petStringData = stringData.getData("Pet.img");
     // All caches below are read/populated from up to 16 concurrent packet-handler
     // threads (MINA's default ExecutorFilter pool), so every one of them is backed
     // by ConcurrentHashMap rather than plain HashMap/LinkedHashMap. A few
@@ -89,7 +89,6 @@ public class MapleItemInformationProvider {
     protected final Map<Integer, Pair<Integer, List<StructRewardItem>>> RewardItem = new ConcurrentHashMap<>();
     protected final Map<Byte, StructSetItem> setItems = new ConcurrentHashMap<>();
     protected final Map<Integer, Pair<Integer, List<Integer>>> questItems = new ConcurrentHashMap<>();
-    protected final Map<Integer, String> faceList = new ConcurrentHashMap<>();
 
     protected MapleItemInformationProvider() {
         LOG.log(System.Logger.Level.INFO, "Loading MapleItemInformationProvider :::");
@@ -100,34 +99,7 @@ public class MapleItemInformationProvider {
             return;
         }
         getAllItems();
-        final MapleData setsData = etcData.getData("SetItemInfo.img");
-        StructSetItem itemz;
-        SetItem itez;
-        for (MapleData dat : setsData) {
-            itemz = new StructSetItem();
-            itemz.setItemID = Byte.parseByte(dat.getName());
-            itemz.completeCount = (byte) MapleDataTool.getIntConvert("completeCount", dat, 0);
-            for (MapleData level : dat.getChildByPath("ItemID")) {
-                itemz.itemIDs.add(MapleDataTool.getIntConvert(level));
-            }
-            for (MapleData level : dat.getChildByPath("Effect")) {
-                itez = new SetItem();
-                itez.incPDD = MapleDataTool.getIntConvert("incPDD", level, 0);
-                itez.incMDD = MapleDataTool.getIntConvert("incMDD", level, 0);
-                itez.incSTR = MapleDataTool.getIntConvert("incSTR", level, 0);
-                itez.incDEX = MapleDataTool.getIntConvert("incDEX", level, 0);
-                itez.incINT = MapleDataTool.getIntConvert("incINT", level, 0);
-                itez.incLUK = MapleDataTool.getIntConvert("incLUK", level, 0);
-                itez.incACC = MapleDataTool.getIntConvert("incACC", level, 0);
-                itez.incPAD = MapleDataTool.getIntConvert("incPAD", level, 0);
-                itez.incMAD = MapleDataTool.getIntConvert("incMAD", level, 0);
-                itez.incSpeed = MapleDataTool.getIntConvert("incSpeed", level, 0);
-                itez.incMHP = MapleDataTool.getIntConvert("incMHP", level, 0);
-                itez.incMMP = MapleDataTool.getIntConvert("incMMP", level, 0);
-                itemz.items.put(Integer.parseInt(level.getName()), itez);
-            }
-            setItems.put(itemz.setItemID, itemz);
-        }
+        setItems.putAll(readSetItems());
         /*        final MapleData potsData = itemData.getData("ItemOption.img");
          StructPotentialItem item;
          List<StructPotentialItem> items;
@@ -202,6 +174,98 @@ public class MapleItemInformationProvider {
          }
          potentialCache.put(Integer.parseInt(dat.getName()), items);
          }*/
+    }
+
+    /**
+     * Reads the item data again, for {@link WzReload}. Everything that can be
+     * damaged is read first, so that an error leaves the old data in use.
+     */
+    public final void reload() {
+        final MapleData cash = stringData.getData("Cash.img");
+        final MapleData consume = stringData.getData("Consume.img");
+        final MapleData eqp = stringData.getData("Eqp.img");
+        final MapleData etc = stringData.getData("Etc.img");
+        final MapleData ins = stringData.getData("Ins.img");
+        final MapleData pet = stringData.getData("Pet.img");
+        final Map<Byte, StructSetItem> sets = readSetItems();
+
+        cashStringData = cash;
+        consumeStringData = consume;
+        eqpStringData = eqp;
+        etcStringData = etc;
+        insStringData = ins;
+        petStringData = pet;
+        setItems.putAll(sets);
+        setItems.keySet().retainAll(sets.keySet());
+        scrollReqCache.clear();
+        slotMaxCache.clear();
+        potentialCache.clear();
+        itemEffects.clear();
+        equipStatsCache.clear();
+        itemMakeStatsCache.clear();
+        itemMakeLevel.clear();
+        equipCache.clear();
+        priceCache.clear();
+        wholePriceCache.clear();
+        projectileWatkCache.clear();
+        monsterBookID.clear();
+        nameCache.clear();
+        descCache.clear();
+        msgCache.clear();
+        inventoryTypeCache.clear();
+        petFlagInfo.clear();
+        SkillStatsCache.clear();
+        consumeOnPickupCache.clear();
+        itemExistsCache.clear();
+        dropRestrictionCache.clear();
+        accCache.clear();
+        pickupRestrictionCache.clear();
+        stateChangeCache.clear();
+        mesoCache.clear();
+        notSaleCache.clear();
+        karmaEnabledCache.clear();
+        isQuestItemCache.clear();
+        blockPickupCache.clear();
+        petsCanConsumeCache.clear();
+        logoutExpireCache.clear();
+        summonMobCache.clear();
+        equipIncsCache.clear();
+        equipSkillsCache.clear();
+        RewardItem.clear();
+        questItems.clear();
+    }
+
+    private Map<Byte, StructSetItem> readSetItems() {
+        final Map<Byte, StructSetItem> sets = new HashMap<>();
+        final MapleData setsData = etcData.getData("SetItemInfo.img");
+        StructSetItem itemz;
+        SetItem itez;
+        for (MapleData dat : setsData) {
+            itemz = new StructSetItem();
+            itemz.setItemID = Byte.parseByte(dat.getName());
+            itemz.completeCount = (byte) MapleDataTool.getIntConvert("completeCount", dat, 0);
+            for (MapleData level : dat.getChildByPath("ItemID")) {
+                itemz.itemIDs.add(MapleDataTool.getIntConvert(level));
+            }
+            for (MapleData level : dat.getChildByPath("Effect")) {
+                itez = new SetItem();
+                itez.incPDD = MapleDataTool.getIntConvert("incPDD", level, 0);
+                itez.incMDD = MapleDataTool.getIntConvert("incMDD", level, 0);
+                itez.incSTR = MapleDataTool.getIntConvert("incSTR", level, 0);
+                itez.incDEX = MapleDataTool.getIntConvert("incDEX", level, 0);
+                itez.incINT = MapleDataTool.getIntConvert("incINT", level, 0);
+                itez.incLUK = MapleDataTool.getIntConvert("incLUK", level, 0);
+                itez.incACC = MapleDataTool.getIntConvert("incACC", level, 0);
+                itez.incPAD = MapleDataTool.getIntConvert("incPAD", level, 0);
+                itez.incMAD = MapleDataTool.getIntConvert("incMAD", level, 0);
+                itez.incSpeed = MapleDataTool.getIntConvert("incSpeed", level, 0);
+                itez.incMHP = MapleDataTool.getIntConvert("incMHP", level, 0);
+                itez.incMMP = MapleDataTool.getIntConvert("incMMP", level, 0);
+                itemz.items.put(Integer.parseInt(level.getName()), itez);
+            }
+            sets.put(itemz.setItemID, itemz);
+        }
+        return sets;
     }
 
     public final List<StructPotentialItem> getPotentialInfo(final int potId) {
@@ -353,10 +417,8 @@ public class MapleItemInformationProvider {
         }
         root = equipData.getRoot();
         for (final MapleDataDirectoryEntry topDir : root.getSubdirectories()) {
-            for (final MapleDataFileEntry iFile : topDir.getFiles()) {
-                if (iFile.getName().equals(idStr + ".img")) {
-                    return equipData.getData(topDir.getName() + "/" + iFile.getName());
-                }
+            if (topDir.getEntry(idStr + ".img") != null) {
+                return equipData.getData(topDir.getName() + "/" + idStr + ".img");
             }
         }
         return ret;
@@ -1384,30 +1446,7 @@ public class MapleItemInformationProvider {
         itemExistsCache.put(itemId, ret);
         return ret;
     }
-    public final void loadStyles(boolean reload)
-    {
-        if (reload) {
-            faceList.clear();
-        }
-        if (!faceList.isEmpty()) {
-            return;
-        }
-        final List<String> types = new ArrayList<>();
-        types.add("Face");
-        for (final String type : types) {
-            for (MapleData c : stringData.getData("Eqp.img").getChildByPath("Eqp/" + type)) {
-                if (this.equipData.getData(type + "/" + StringUtil.getLeftPaddedStr(new StringBuilder().append(c.getName()).append(".img").toString(), '0', 12)) != null)
-                {
-                    int dataid = Integer.parseInt(c.getName());
-                    String name = MapleDataTool.getString("name", c, "無名稱");
-                    if (type.equals("Face")) {
-                        faceList.put(Integer.valueOf(dataid), name);
-                    }
-                }
-            }
-        }
-    }
-  
+
     /**
      * 髮型或臉型的圖檔是否存在。客戶端載入不存在的外觀會當掉。
      *
@@ -1421,20 +1460,6 @@ public class MapleItemInformationProvider {
         }
     }
 
-    public boolean faceExists(int face)
-    {
-        if (faceList.isEmpty()) {
-            loadStyles(false);
-        }
-        return faceList.containsKey(Integer.valueOf(face));
-    }
-  
-    public final Map<Integer, String> getFaceList()
-    {
-        Map<Integer, String> list = new HashMap<>();
-        list.putAll(faceList);
-        return list;
-    }
     public final boolean isCash(final int itemId) {
         if (getEquipStats(itemId) == null) {
             return getInventoryType(itemId) == MapleInventoryType.CASH;
@@ -1464,12 +1489,10 @@ public class MapleItemInformationProvider {
         }
         root = equipData.getRoot();
         for (MapleDataDirectoryEntry topDir : root.getSubdirectories()) {
-            for (MapleDataFileEntry iFile : topDir.getFiles()) {
-                if (iFile.getName().equals(idStr + ".img")) {
-                    ret = MapleInventoryType.EQUIP;
-                    inventoryTypeCache.put(itemId, ret);
-                    return ret;
-                }
+            if (topDir.getEntry(idStr + ".img") != null) {
+                ret = MapleInventoryType.EQUIP;
+                inventoryTypeCache.put(itemId, ret);
+                return ret;
             }
         }
         ret = MapleInventoryType.UNDEFINED;

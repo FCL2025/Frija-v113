@@ -66,6 +66,7 @@ public class ShutdownServer implements Runnable {
         //    Settings.ini watcher too: a hand edit applied mid-shutdown could
         //    start a channel that is about to be torn down.
         SettingsWatcher.stop();
+        WzWatcher.stop();
         PanelServer.stop();
 
         // 1. Stop accepting anything new.

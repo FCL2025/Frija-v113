@@ -36,7 +36,13 @@ public class MobSkillFactory {
 
     private static final Map<Pair<Integer, Integer>, MobSkill> mobSkills = new ConcurrentHashMap<>();
     private static MapleDataProvider dataSource = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/Skill.wz"));
-    private static final MapleData skillRoot = dataSource.getData("MobSkill.img");
+    private static volatile MapleData skillRoot = dataSource.getData("MobSkill.img");
+
+    /** For {@link server.WzReload}. An error leaves the old data in use. */
+    public static void reload() {
+        skillRoot = dataSource.getData("MobSkill.img");
+        mobSkills.clear();
+    }
 
     public static MobSkill getMobSkill(int skillId, int level) {
         MobSkill ret = mobSkills.get(new Pair<>(Integer.valueOf(skillId), Integer.valueOf(level)));

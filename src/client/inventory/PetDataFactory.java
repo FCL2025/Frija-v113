@@ -35,6 +35,12 @@ public class PetDataFactory {
     private static final Map<Pair<Integer, Integer>, PetCommand> petCommands = new ConcurrentHashMap<>();
     private static final Map<Integer, Integer> petHunger = new ConcurrentHashMap<>();
 
+    /** For {@link server.WzReload}. */
+    public static void clear() {
+        petCommands.clear();
+        petHunger.clear();
+    }
+
     public static final PetCommand getPetCommand(final int petId, final int skillId) {
         // Neither loader re-enters petCommands/petHunger, so computeIfAbsent is safe here.
         return petCommands.computeIfAbsent(new Pair<>(Integer.valueOf(petId), Integer.valueOf(skillId)), key -> {

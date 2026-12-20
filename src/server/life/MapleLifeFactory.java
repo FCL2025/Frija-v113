@@ -22,6 +22,7 @@ package server.life;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -44,13 +45,47 @@ public class MapleLifeFactory {
     private static final MapleDataProvider data = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/Mob.wz"));
     private static final MapleDataProvider stringDataWZ = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/String.wz"));
     private static final MapleDataProvider etcDataWZ = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/Etc.wz"));
-    private static final MapleData mobStringData = stringDataWZ.getData("Mob.img");
-    private static final MapleData npcStringData = stringDataWZ.getData("Npc.img");
-    private static final MapleData npclocData = etcDataWZ.getData("NpcLocation.img");
+    private static volatile MapleData mobStringData = stringDataWZ.getData("Mob.img");
+    private static volatile MapleData npcStringData = stringDataWZ.getData("Npc.img");
+    private static volatile MapleData npclocData = etcDataWZ.getData("NpcLocation.img");
     private static final Map<Integer, String> npcNames = new ConcurrentHashMap<>();
     private static final Map<Integer, MapleMonsterStats> monsterStats = new ConcurrentHashMap<>();
     private static final Map<Integer, Integer> NPCLoc = new ConcurrentHashMap<>();
     private static final Map<Integer, List<Integer>> questCount = new ConcurrentHashMap<>();
+
+    /** Reads the monsters and NPCs again, for {@link server.WzReload}. An error leaves the old data in use. */
+    public static synchronized void reload() {
+        final MapleData mobNames = stringDataWZ.getData("Mob.img");
+        final MapleData names = stringDataWZ.getData("Npc.img");
+        final MapleData locations = etcDataWZ.getData("NpcLocation.img");
+        final Map<Integer, List<Integer>> counts = readQuestCounts();
+
+        mobStringData = mobNames;
+        npcStringData = names;
+        npclocData = locations;
+        questCount.putAll(counts);
+        questCount.keySet().retainAll(counts.keySet());
+        npcNames.clear();
+        NPCLoc.clear();
+        monsterStats.clear();
+    }
+
+    /**
+     * The stats for a monster that a spawn point is about to create. A map
+     * keeps its spawn points, and {@code held} is what they were made with,
+     * which is too old after {@link #reload()}. It stays in use if the file of
+     * the monster is gone or damaged.
+     */
+    static MapleMonsterStats currentStats(final int mid, final MapleMonsterStats held) {
+        return monsterStats.computeIfAbsent(mid, id -> {
+            try {
+                return loadMonsterStats(id);
+            } catch (final RuntimeException e) {
+                LOG.log(System.Logger.Level.WARNING, "[WZ] 怪物 " + id + " 讀取失敗，沿用原本的資料：" + e);
+                return held;
+            }
+        });
+    }
 
     public static AbstractLoadedMapleLife getLife(int id, String type) {
         if (type.equalsIgnoreCase("n")) {
@@ -83,6 +118,11 @@ public class MapleLifeFactory {
         if (questCount.size() > 0) {
             return;
         }
+        questCount.putAll(readQuestCounts());
+    }
+
+    private static Map<Integer, List<Integer>> readQuestCounts() {
+        final Map<Integer, List<Integer>> counts = new HashMap<>();
         for (MapleDataDirectoryEntry mapz : data.getRoot().getSubdirectories()) {
             if (mapz.getName().equals("QuestCountGroup")) {
                 for (MapleDataFileEntry entry : mapz.getFiles()) {
@@ -93,13 +133,14 @@ public class MapleLifeFactory {
                         for (MapleData da : dat.getChildByPath("info")) {
                             z.add(MapleDataTool.getInt(da, 0));
                         }
-                        questCount.put(id, z);
+                        counts.put(id, z);
                     } else {
                         LOG.log(System.Logger.Level.INFO, "null questcountgroup");
                     }
                 }
             }
         }
+        return counts;
     }
 
     public static final List<Integer> getQuestCount(final int id) {

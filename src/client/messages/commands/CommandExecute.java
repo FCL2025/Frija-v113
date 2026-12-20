@@ -17,7 +17,7 @@ public abstract class CommandExecute {
      * @param splitted the command and any arguments attached
      *
      * @return 1 if you want to log the command, 0 if not. TODO: USE
-     * {@link #ReturnValue}
+     * {@link ReturnValue}
      */
     public abstract int execute(MapleClient c, String[] splitted);
     //1 = Success

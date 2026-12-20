@@ -205,6 +205,13 @@ public class PlayerHandler {
         }
     }
 
+    /**
+     * 玩家一次最多受到的傷害，超過就當成外掛。客戶端把怪物的傷害限制在 199999（與
+     * tms.MaxDamage 無關），使用血魔轉換（4211001）時再乘上最高 300%（0x976F79）。
+     * Frija-TMSLauncher 解除了怪物攻擊力 1999 的限制，所以正常的傷害可以到這裡。
+     */
+    private static final int MAX_DAMAGE_TAKEN = 199999 * 3;
+
     public static final void takeDamage(final SeekableLittleEndianAccessor slea, final MapleClient c, final MapleCharacter chr) {
         chr.updateTick(slea.readInt());
         final byte type = slea.readByte(); //-4 is mist, -3 and -2 are map damage.
@@ -276,7 +283,7 @@ public class PlayerHandler {
             } else {
                 fake = 4020002 + ((chr.getJob() / 10 - 40) * 100000);
             }
-        } else if (damage < -1 || damage > 60000) {
+        } else if (damage < -1 || damage > MAX_DAMAGE_TAKEN) {
             AutobanManager.getInstance().addPoints(c, 1000, 60000, "Taking abnormal amounts of damge from " + monsteridfrom + ": " + damage);
             return;
         }
@@ -303,7 +310,7 @@ public class PlayerHandler {
                     long bouncedamage = (long) (damage * bouncedam_ / 100);
                     bouncedamage = Math.min(bouncedamage, attacker.getMobMaxHp() / 10);
                     attacker.damage(chr, bouncedamage, true);
-                    damage = (int) (damage - bouncedamage); // damage 已被前面的 60000 檢查夾住，bouncedamage <= damage*百分比，差值必在 int 內
+                    damage = (int) (damage - bouncedamage); // damage 已被前面的 MAX_DAMAGE_TAKEN 檢查夾住，bouncedamage <= damage*百分比，差值必在 int 內
                     chr.getMap().broadcastMessage(chr, MobPacket.damageMonster(oid, bouncedamage, chr), chr.getPosition());
                     is_pg = true;
                 }

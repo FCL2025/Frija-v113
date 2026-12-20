@@ -117,7 +117,8 @@ public class SummonHandler {
 
         for (MapleSummon summon : chr.getSummons().values()) {
             if (summon.isPuppet() && summon.getOwnerId() == chr.getId()) { //We can only have one puppet(AFAIK O.O) so this check is safe.
-                summon.addHP((short) -damage);
+                // 客戶端對替身的傷害沒有上限，直接轉成 short 會變號，反而替它補血
+                summon.addHP((short) -Math.min(damage, Short.MAX_VALUE));
                 if (summon.getHP() <= 0) {
                     chr.cancelEffectFromBuffStat(MapleBuffStat.PUPPET);
                 }

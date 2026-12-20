@@ -27,6 +27,7 @@ import client.MapleClient;
 import client.MapleCharacter;
 import client.inventory.MapleInventoryType;
 import client.status.MonsterStatus;
+import server.DamageCap;
 import server.MapleInventoryManipulator;
 import server.Randomizer;
 import server.maps.MapleMap;
@@ -239,10 +240,8 @@ public class MobHandler {
         final MapleMonster mob_to = chr.getMap().getMonsterByOid(to);
 
         if (mob_from != null && mob_to != null && mob_to.getStats().isFriendly()) { //temp for now
-            if (damage > 30000) {
-                return;
-            }
-            mob_to.damage(chr, damage, true);
+            // 客戶端的公式沒有上限（0x794CAC），攻擊力 1820 以上就會超過 30000，以前整筆忽略
+            mob_to.damage(chr, Math.min(damage, DamageCap.DEFAULT), true);
             checkShammos(chr, mob_to, chr.getMap());
         }
     }

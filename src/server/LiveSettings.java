@@ -123,6 +123,8 @@ public final class LiveSettings {
         live("tms.Meso", "楓幣倍率", LiveSettings::rate, v -> rates(v, (cs, n) -> cs.setMesoRate(n)));
         live("tms.Drop", "掉寶倍率", LiveSettings::rate, v -> rates(v, (cs, n) -> cs.setDropRate(n)));
         live("tms.Cash", "點數倍率", LiveSettings::rate, v -> rates(v, (cs, n) -> cs.setCashRate(n)));
+        live(DamageCap.KEY, "每一擊的傷害上限，1 到 " + DamageCap.MAX + "（留空 = " + DamageCap.DEFAULT
+                + "）；超過 199999 需要搭配 Frija-TMSLauncher 的客戶端", LiveSettings::damageCap, DamageCap::set);
         live("tms.ServerName", "伺服器名稱（登入畫面的伺服器清單）", LiveSettings::singleLine, v -> {
             LoginServer.setServerName(v);
             for (final ChannelServer cs : ChannelServer.getAllInstances()) {
@@ -583,6 +585,22 @@ public final class LiveSettings {
         }
         if (n < min || n > max) {
             throw new IllegalArgumentException(key + " 必須介於 " + min + " 到 " + max);
+        }
+    }
+
+    private static void damageCap(final String v) {
+        final String t = v.trim();
+        if (t.isEmpty()) {
+            return;
+        }
+        final long n;
+        try {
+            n = Long.parseLong(t);
+        } catch (final NumberFormatException e) {
+            throw new IllegalArgumentException(DamageCap.KEY + " 必須是整數，且介於 1 到 " + DamageCap.MAX);
+        }
+        if (n < 1 || n > DamageCap.MAX) {
+            throw new IllegalArgumentException(DamageCap.KEY + " 必須介於 1 到 " + DamageCap.MAX);
         }
     }
 

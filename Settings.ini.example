@@ -41,6 +41,9 @@ tms.Admin         = false
 #GM 自動隱身：true 時 GM 登入、換頻道、離開商城都會自動隱身；false 時只有輸入 !hide 才會隱身。
 #管理面板「遊戲設置」頁有開關。
 tms.GmAutoHide    = false
+#每一擊的傷害上限，1 到 999999999999999，留空 = 199999（客戶端原本的上限）。
+#超過 199999 需要使用支援的 Frija-TMSLauncher。管理面板「遊戲設置」頁可以修改。
+tms.MaxDamage     = 199999
 tms.UserLimit     = 600
 #（無作用）每個帳號的角色欄位數由資料表 character_slots 決定，沒有程式讀這一行。
 tms.MaxCharacters = 3

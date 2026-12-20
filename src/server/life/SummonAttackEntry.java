@@ -25,9 +25,9 @@ import java.lang.ref.WeakReference;
 public class SummonAttackEntry {
 
     private WeakReference<MapleMonster> mob;
-    private int damage;
+    private long damage;
 
-    public SummonAttackEntry(MapleMonster mob, int damage) {
+    public SummonAttackEntry(MapleMonster mob, long damage) {
         super();
         this.mob = new WeakReference<>(mob);
         this.damage = damage;
@@ -37,7 +37,7 @@ public class SummonAttackEntry {
         return mob.get();
     }
 
-    public int getDamage() {
+    public long getDamage() {
         return damage;
     }
 }

@@ -37,6 +37,7 @@ import java.lang.ref.WeakReference;
 import java.util.Map;
 import server.MapleStatEffect;
 import server.AutobanManager;
+import server.DamageCap;
 import server.Timer;
 import server.movement.LifeMovementFragment;
 import server.life.MapleMonster;
@@ -172,7 +173,7 @@ public class SummonHandler {
                 chr.getCheatTracker().registerOffense(CheatingOffense.ATTACK_FARAWAY_MONSTER_SUMMON);
             }
             slea.skip(18); // who knows
-            final int damage = slea.readInt();
+            final long damage = DamageCap.decode(slea.readInt());
             allDamage.add(new SummonAttackEntry(mob, damage));
         }
         if (!summon.isChangedMap()) {
@@ -185,7 +186,7 @@ public class SummonHandler {
             return;
         }
         for (SummonAttackEntry attackEntry : allDamage) {
-            final int toDamage = attackEntry.getDamage();
+            final long toDamage = attackEntry.getDamage();
             final MapleMonster mob = attackEntry.getMonster();
 
             if (toDamage > 0 && summonEffect.getMonsterStati().size() > 0) {
@@ -195,8 +196,8 @@ public class SummonHandler {
                     }
                 }
             }
-            if (chr.isGM() || toDamage < 120000) {
-                mob.damage(chr, toDamage, true);
+            if (chr.isGM() || toDamage <= DamageCap.getSummonLimit()) {
+                mob.damage(chr, Math.min(toDamage, DamageCap.get()), true);
                 chr.checkMonsterAggro(mob);
                 if (!mob.isAlive()) {
                     chr.getClient().send(MobPacket.killMonster(mob.getObjectId(), 1));

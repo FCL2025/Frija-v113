@@ -46,6 +46,7 @@ import handling.world.guild.MapleGuild;
 import handling.world.Alliance;
 import handling.world.Guild;
 import handling.world.guild.MapleGuildAlliance;
+import server.DamageCap;
 import server.MapleItemInformationProvider;
 import server.Randomizer;
 import server.movement.LifeMovementFragment;
@@ -75,6 +76,19 @@ public class CharacterPacket {
         PacketHelper.addCharacterInfo(mplew, chr);
 
         mplew.writeLong(PacketHelper.getTime(System.currentTimeMillis()));
+
+        return mplew.getPacket();
+    }
+
+    /**
+     * 傷害上限。v113 沒有這個封包，原本的客戶端會忽略它；Frija-TMSLauncher
+     * （Hook/DamageCap.cpp）收到後才會使用 {@link DamageCode} 的格式。
+     */
+    public static final MaplePacket damageCap(final long cap) {
+        final MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
+
+        mplew.writeShort(SendPacketOpcode.DAMAGE_CAP.getValue());
+        mplew.writeLong(cap);
 
         return mplew.getPacket();
     }
@@ -528,9 +542,9 @@ public class CharacterPacket {
                     mplew.writeInt(oned.objectid);
                     mplew.write(0x07);
                     mplew.write(oned.attack.size());
-                    for (Pair<Integer, Boolean> eachd : oned.attack) {
+                    for (Pair<Long, Boolean> eachd : oned.attack) {
                         // highest bit set = crit
-                        mplew.writeInt(eachd.left); //m.e. is never crit
+                        mplew.writeInt(DamageCap.encode(eachd.left)); //m.e. is never crit
                     }
                 }
             }
@@ -539,12 +553,12 @@ public class CharacterPacket {
                 if (oned.attack != null) {
                     mplew.writeInt(oned.objectid);
                     mplew.write(0x07);
-                    for (Pair<Integer, Boolean> eachd : oned.attack) {
+                    for (Pair<Long, Boolean> eachd : oned.attack) {
                         // highest bit set = crit
                         if (eachd.right) {
-                            mplew.writeInt(eachd.left.intValue() + 0x80000000);
+                            mplew.writeInt(DamageCap.encode(eachd.left) | 0x80000000);
                         } else {
-                            mplew.writeInt(eachd.left.intValue());
+                            mplew.writeInt(DamageCap.encode(eachd.left));
                         }
                     }
                 }
@@ -580,12 +594,12 @@ public class CharacterPacket {
             if (oned.attack != null) {
                 mplew.writeInt(oned.objectid);
                 mplew.write(0x07);
-                for (Pair<Integer, Boolean> eachd : oned.attack) {
+                for (Pair<Long, Boolean> eachd : oned.attack) {
                     // highest bit set = crit
                     if (eachd.right) {
-                        mplew.writeInt(eachd.left.intValue() + 0x80000000);
+                        mplew.writeInt(DamageCap.encode(eachd.left) | 0x80000000);
                     } else {
-                        mplew.writeInt(eachd.left.intValue());
+                        mplew.writeInt(DamageCap.encode(eachd.left));
                     }
                 }
             }
@@ -616,12 +630,12 @@ public class CharacterPacket {
             if (oned.attack != null) {
                 mplew.writeInt(oned.objectid);
                 mplew.write(-1/*0x07*/);
-                for (Pair<Integer, Boolean> eachd : oned.attack) {
+                for (Pair<Long, Boolean> eachd : oned.attack) {
                     // highest bit set = crit
                     if (eachd.right) {
-                        mplew.writeInt(eachd.left.intValue() + 0x80000000);
+                        mplew.writeInt(DamageCap.encode(eachd.left) | 0x80000000);
                     } else {
-                        mplew.writeInt(eachd.left.intValue());
+                        mplew.writeInt(DamageCap.encode(eachd.left));
                     }
                 }
             }

@@ -28,6 +28,7 @@ import java.util.Map.Entry;
 import client.MapleCharacter;
 import handling.MaplePacket;
 import handling.SendPacketOpcode;
+import server.DamageCap;
 import server.life.SummonAttackEntry;
 import server.maps.MapleSummon;
 import server.life.MapleNPC;
@@ -302,7 +303,7 @@ public class MapPacket {
         for (final SummonAttackEntry attackEntry : allDamage) {
             mplew.writeInt(attackEntry.getMonster().getObjectId()); // oid
             mplew.write(0x06); // who knows
-            mplew.writeInt(attackEntry.getDamage()); // damage
+            mplew.writeInt(DamageCap.encode(attackEntry.getDamage())); // damage
         }
         return mplew.getPacket();
     }

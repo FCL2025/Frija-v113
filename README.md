@@ -88,6 +88,7 @@ tms.Pass          = 你的MySQL密碼
 | `tms.IP` | 客戶端要連線的 IP。只在本機玩填 `127.0.0.1`；要給其他電腦連線，填這台主機的區網 IP 或公網 IP |
 | `tms.Count` | 頻道數量，預設 3 |
 | `tms.Exp` / `tms.Meso` / `tms.Drop` | 經驗、楓幣、掉寶倍率 |
+| `tms.MaxDamage` | 每一擊的傷害上限，預設 199999，最高 999999999999999。超過 199999 需要使用支援的 Frija-TMSLauncher |
 | `tms.ServerName` | 伺服器名稱 |
 
 存檔時請保持 UTF-8 編碼（Windows 記事本預設就是）。

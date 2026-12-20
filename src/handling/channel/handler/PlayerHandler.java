@@ -41,6 +41,7 @@ import client.status.MonsterStatusEffect;
 import handling.channel.ChannelServer;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import server.DamageCap;
 import server.AutobanManager;
 import server.MapleInventoryManipulator;
 import server.MapleItemInformationProvider;
@@ -692,7 +693,7 @@ public class PlayerHandler {
                 if (numFinisherOrbs == 0) {
                     return;
                 }
-                maxdamage = 199999; // FIXME reenable damage calculation for finishers
+                maxdamage = DamageCap.get(); // FIXME reenable damage calculation for finishers
             }
         }
         chr.checkFollow();

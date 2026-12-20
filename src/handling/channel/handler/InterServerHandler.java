@@ -48,6 +48,7 @@ import handling.world.Messenger;
 import handling.world.Party;
 import handling.world.World;
 import handling.world.guild.MapleGuild;
+import server.DamageCap;
 import server.ServerProperties;
 import server.maps.FieldLimitType;
 import tools.FileoutputUtil;
@@ -124,6 +125,7 @@ public class InterServerHandler {
         channelServer.addPlayer(player);
 
         c.send(CharacterPacket.getCharInfo(player));
+        DamageCap.sendTo(c);
         final boolean gmAutoHide = Boolean.parseBoolean(ServerProperties.getProperty("tms.GmAutoHide", "false").trim());
         if (gmAutoHide && player.isGM()) {
             SkillFactory.getSkill(9001004).getEffect(1).applyTo(player);

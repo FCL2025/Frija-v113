@@ -256,7 +256,9 @@ public enum SendPacketOpcode implements WritableIntValueHolder {
     UPDATE_BEANS,
     BEANS_TIPS,
     BEANS_GAME1,
-    BEANS_GAME2;
+    BEANS_GAME2,
+    // Not in v113, only Frija-TMSLauncher knows it
+    DAMAGE_CAP;
     /**
      * Volatile because {@code !reloadops} rewrites these from a command thread
      * while every handler thread is reading them to build outbound packets.

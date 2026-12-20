@@ -38,6 +38,7 @@ import client.anticheat.CheatingOffense;
 import client.status.MonsterStatus;
 import client.status.MonsterStatusEffect;
 import java.util.Map;
+import server.DamageCap;
 import server.MapleStatEffect;
 import server.Randomizer;
 import server.Timer;
@@ -62,7 +63,7 @@ public class DamageParse {
         if (!checkAttackPreconditions(attack, player, attackCount, effect)) {
             return;
         }
-        int totDamage = 0;
+        long totDamage = 0;
         final MapleMap map = player.getMap();
 
         if (attack.skill == 4211006) { // meso explosion
@@ -70,7 +71,8 @@ public class DamageParse {
                 return;
             }
         }
-        int fixeddmg, totDamageToOneMonster = 0;
+        int fixeddmg;
+        long totDamageToOneMonster = 0;
         long hpMob = 0;
         final PlayerStats stats = player.getStat();
 
@@ -119,8 +121,8 @@ public class DamageParse {
                     }
                 }
                 overallAttackCount = 0; // Tracking of Shadow Partner additional damage.
-                Integer eachd;
-                for (Pair<Integer, Boolean> eachde : oned.attack) {
+                long eachd;
+                for (Pair<Long, Boolean> eachde : oned.attack) {
                     eachd = eachde.left;
                     overallAttackCount++;
 
@@ -135,27 +137,30 @@ public class DamageParse {
                         }
                     } else {
                         if (monsterstats.getOnlyNoramlAttack()) {
-                            eachd = attack.skill != 0 ? 0 : Math.min(eachd, (int) maxDamagePerHit);  // Convert to server calculated damage
+                            eachd = attack.skill != 0 ? 0 : Math.min(eachd, (long) maxDamagePerHit);  // Convert to server calculated damage
                         } else if (!player.isGM()) {
                             if (Tempest) { // Monster buffed with Tempest
                                 if (eachd > monster.getMobMaxHp()) {
-                                    eachd = (int) Math.min(monster.getMobMaxHp(), Integer.MAX_VALUE);
+                                    eachd = monster.getMobMaxHp();
                                     player.getCheatTracker().registerOffense(CheatingOffense.HIGH_DAMAGE);
                                 }
                             } else if (!monster.isBuffed(MonsterStatus.DAMAGE_IMMUNITY) && !monster.isBuffed(MonsterStatus.WEAPON_IMMUNITY) && !monster.isBuffed(MonsterStatus.WEAPON_DAMAGE_REFLECT)) {
                                 if (eachd > maxDamagePerHit * 3) {
                                     player.getCheatTracker().registerOffense(CheatingOffense.HIGH_DAMAGE);
                                     if (eachd > maxDamagePerHit * 5) {
-                                        eachd = (int) (maxDamagePerHit * 5); // Convert to server calculated damage
+                                        eachd = (long) (maxDamagePerHit * 5); // Convert to server calculated damage
                                         player.getCheatTracker().registerOffense(CheatingOffense.HIGH_DAMAGE_2);
                                     }
                                 }
                             } else {
                                 if (eachd > maxDamagePerHit) {
-                                    eachd = (int) (maxDamagePerHit);
+                                    eachd = (long) (maxDamagePerHit);
                                 }
                             }
                         }
+                    }
+                    if (fixeddmg == -1 && !Tempest && isCapped(attack.skill)) {
+                        eachd = Math.min(eachd, DamageCap.get());
                     }
                     if (player == null) { // o_O
                         return;
@@ -200,8 +205,8 @@ public class DamageParse {
                             break;
                         }
                         case 1311005: { // Sacrifice
-                            final int remainingHP = stats.getHp() - totDamage * effect.getX() / 100;
-                            stats.setHp(remainingHP < 1 ? 1 : remainingHP);
+                            final long remainingHP = stats.getHp() - totDamage * effect.getX() / 100;
+                            stats.setHp((int) Math.max(1, remainingHP));
                             break;
                         }
                         case 4301001:
@@ -250,7 +255,7 @@ public class DamageParse {
         // 連環吸血：整次攻擊只算一次，最多恢復最大 HP 的 10%
         final MapleStatEffect comboDrain = player.getStatForBuff(MapleBuffStat.COMBO_DRAIN);
         if (comboDrain != null && totDamage > 0) {
-            player.addHP((int) Math.min((long) totDamage * comboDrain.getX() / 100, stats.getCurrentMaxHp() / 10));
+            player.addHP((int) Math.min((double) totDamage * comboDrain.getX() / 100, stats.getCurrentMaxHp() / 10));
         }
         if (attack.skill == 4331003 && totDamageToOneMonster < hpMob) {
             return;
@@ -401,7 +406,7 @@ public class DamageParse {
         }
     }
 
-    private static void applyPostDamageRecovery(final MapleCharacter player, final MapleMonster monster, final PlayerStats stats, final int totDamage) {
+    private static void applyPostDamageRecovery(final MapleCharacter player, final MapleMonster monster, final PlayerStats stats, final long totDamage) {
         if (monster.isBuffed(MonsterStatus.WEAPON_DAMAGE_REFLECT)) { //test
             player.addHP(-(7000 + Randomizer.nextInt(8000))); //this is what it seems to be?
         }
@@ -575,7 +580,8 @@ public class DamageParse {
         final Element element = player.getBuffedValue(MapleBuffStat.ELEMENT_RESET) != null ? Element.NEUTRAL : theSkill.getElement();
 
         double MaxDamagePerHit = 0;
-        int totDamageToOneMonster, totDamage = 0, fixeddmg;
+        int fixeddmg;
+        long totDamageToOneMonster, totDamage = 0;
         byte overallAttackCount;
         boolean Tempest;
         MapleMonsterStats monsterstats;
@@ -602,8 +608,8 @@ public class DamageParse {
                     }
                 }
                 overallAttackCount = 0;
-                Integer eachd;
-                for (Pair<Integer, Boolean> eachde : oned.attack) {
+                long eachd;
+                for (Pair<Long, Boolean> eachde : oned.attack) {
                     eachd = eachde.left;
                     overallAttackCount++;
                     if (fixeddmg != -1) {
@@ -616,22 +622,25 @@ public class DamageParse {
                             if (Tempest) { // Buffed with Tempest
                                 // In special case such as Chain lightning, the damage will be reduced from the maxMP.
                                 if (eachd > monster.getMobMaxHp()) {
-                                    eachd = (int) Math.min(monster.getMobMaxHp(), Integer.MAX_VALUE);
+                                    eachd = monster.getMobMaxHp();
                                     player.getCheatTracker().registerOffense(CheatingOffense.HIGH_DAMAGE_MAGIC);
                                 }
                             } else if (!monster.isBuffed(MonsterStatus.DAMAGE_IMMUNITY) && !monster.isBuffed(MonsterStatus.MAGIC_IMMUNITY) && !monster.isBuffed(MonsterStatus.MAGIC_DAMAGE_REFLECT)) {
                                 if (eachd > maxDamagePerHit * 2) {
                                     player.getCheatTracker().registerOffense(CheatingOffense.HIGH_DAMAGE_MAGIC);
                                     if (eachd > MaxDamagePerHit * 3) {
-                                        eachd = (int) (MaxDamagePerHit * 3); // Convert to server calculated damage
+                                        eachd = (long) (MaxDamagePerHit * 3); // Convert to server calculated damage
                                         player.getCheatTracker().registerOffense(CheatingOffense.HIGH_DAMAGE_MAGIC_2);
                                     }
                                 }
                             } else {
                                 if (eachd > maxDamagePerHit) {
-                                    eachd = (int) (maxDamagePerHit);
+                                    eachd = (long) (maxDamagePerHit);
                                 }
                             }
+                        }
+                        if (!Tempest) {
+                            eachd = Math.min(eachd, DamageCap.get());
                         }
                     }
                     totDamageToOneMonster += eachd;
@@ -746,8 +755,8 @@ public class DamageParse {
                 elemMaxDamagePerMob = 1;
                 break;
         }
-        if (elemMaxDamagePerMob > 199999) {
-            elemMaxDamagePerMob = 199999;
+        if (elemMaxDamagePerMob > DamageCap.get()) {
+            elemMaxDamagePerMob = DamageCap.get();
         } else if (elemMaxDamagePerMob < 0) {
             elemMaxDamagePerMob = 1;
         }
@@ -774,8 +783,8 @@ public class DamageParse {
         final ISkill skill = SkillFactory.getSkill(4211003);
         final MapleStatEffect s = skill.getEffect(player.getSkillLevel(skill));
 
-        for (final Pair<Integer, Boolean> eachde : oned.attack) {
-            final Integer eachd = eachde.left;
+        for (final Pair<Long, Boolean> eachde : oned.attack) {
+            final long eachd = eachde.left;
             if (s.makeChanceResult()) {
 
                 Timer.MAP.schedule(() -> {
@@ -785,9 +794,20 @@ public class DamageParse {
         }
     }
 
+    /**
+     * 楓幣炸彈與一擊必殺類的技能不受傷害上限限制，它們的最大值在
+     * {@link #calculateMaxWeaponDamagePerHit} 另外決定。
+     */
+    private static boolean isCapped(final int skill) {
+        return switch (skill) {
+            case 4211006, 3221007, 4331003, 3211006, 1009, 10001009, 20001009, 20011009, 30001009 -> false;
+            default -> true;
+        };
+    }
+
     private static double calculateMaxWeaponDamagePerHit(final MapleCharacter player, final MapleMonster monster, final AttackInfo attack, final ISkill theSkill, final MapleStatEffect attackEffect, double maximumDamageToMonster, final Integer CriticalDamagePercent) {
         if (player.getMapId() / 1000000 == 914) { //aran
-            return 199999;
+            return DamageCap.get();
         }
         List<Element> elements = new ArrayList<>();
         boolean defined = false;
@@ -797,7 +817,7 @@ public class DamageParse {
             switch (theSkill.getId()) {
                 case 3001004:
                 case 33101001:
-                    defined = true; //can go past 199999
+                    defined = true; //can go past the cap of the formula, see isCapped
                     break;
                 case 1000:
                 case 10001000:
@@ -816,10 +836,10 @@ public class DamageParse {
                     defined = true;
                     break;
                 case 4331003: //Owl Spirit
-                    maximumDamageToMonster = (monster.getStats().isBoss() ? 199999 : monster.getHp());
+                    maximumDamageToMonster = (monster.getStats().isBoss() ? DamageCap.get() : monster.getHp());
                     defined = true;
                     break;
-                case 3221007: // Sniping
+                case 3221007: // Sniping，客戶端固定用 199999 減亂數，不隨傷害上限改變
                     maximumDamageToMonster = (monster.getStats().isBoss() ? 199999 : monster.getMobMaxHp());
                     defined = true;
                     break;
@@ -931,9 +951,9 @@ public class DamageParse {
         final PlayerStats stat = player.getStat();
         elementalMaxDamagePerMonster += (elementalMaxDamagePerMonster * (monster.getStats().isBoss() ? stat.bossdam_r : stat.dam_r)) / 100.0;
 
-        if (elementalMaxDamagePerMonster > 199999) {
+        if (elementalMaxDamagePerMonster > DamageCap.get()) {
             if (!defined) {
-                elementalMaxDamagePerMonster = 199999;
+                elementalMaxDamagePerMonster = DamageCap.get();
             }
         } else if (elementalMaxDamagePerMonster < 0) {
             elementalMaxDamagePerMonster = 1;
@@ -948,7 +968,7 @@ public class DamageParse {
         }
         for (AttackPair p : attack.allDamage) {
             if (p.attack != null) {
-                for (Pair<Integer, Boolean> eachd : p.attack) {
+                for (Pair<Long, Boolean> eachd : p.attack) {
                     eachd.left /= rate; //too ex.
                 }
             }
@@ -964,13 +984,13 @@ public class DamageParse {
                 if (p.attack != null) {
                     int hit = 0;
                     final int mid_att = p.attack.size() / 2;
-                    final List<Pair<Integer, Boolean>> eachd_copy = new ArrayList<>(p.attack);
-                    for (Pair<Integer, Boolean> eachd : p.attack) {
+                    final List<Pair<Long, Boolean>> eachd_copy = new ArrayList<>(p.attack);
+                    for (Pair<Long, Boolean> eachd : p.attack) {
                         hit++;
                         if (!eachd.right) {
                             if (attack.skill == 4221001) { //assassinate never crit first 3, always crit last
                                 eachd.right = (hit == 4 && Randomizer.nextInt(100) < 90);
-                            } else if (attack.skill == 3221007 || eachd.left > 199999) { //snipe always crit
+                            } else if (attack.skill == 3221007 || eachd.left > DamageCap.get()) { //snipe always crit
                                 eachd.right = true;
                             } else if (shadow && hit > mid_att) { //shadowpartner copies second half to first half
                                 eachd.right = eachd_copy.get(hit - 1 - mid_att).right;
@@ -1019,8 +1039,8 @@ public class DamageParse {
         ret.lastAttackTickCount = lea.readInt(); // Ticks
 //        lea.skip(4); //0
 
-        int oid, damage;
-        List<Pair<Integer, Boolean>> allDamageNumbers;
+        int oid;
+        List<Pair<Long, Boolean>> allDamageNumbers;
         ret.allDamage = new ArrayList<>();
 
         for (int i = 0; i < ret.targets; i++) {
@@ -1030,8 +1050,7 @@ public class DamageParse {
             allDamageNumbers = new ArrayList<>();
 
             for (int j = 0; j < ret.hits; j++) {
-                damage = lea.readInt();
-                allDamageNumbers.add(new Pair<>(Integer.valueOf(damage), false));
+                allDamageNumbers.add(new Pair<>(DamageCap.decode(lea.readInt()), false));
             }
             lea.skip(4); // CRC of monster [Wz Editing]
             ret.allDamage.add(new AttackPair(Integer.valueOf(oid), allDamageNumbers));
@@ -1079,8 +1098,8 @@ public class DamageParse {
         if (ret.skill == 4211006) { // Meso Explosion
             return parseMesoExplosion(lea, ret);
         }
-        int oid, damage;
-        List<Pair<Integer, Boolean>> allDamageNumbers;
+        int oid;
+        List<Pair<Long, Boolean>> allDamageNumbers;
 
         for (int i = 0; i < ret.targets; i++) {
             oid = lea.readInt();
@@ -1089,8 +1108,7 @@ public class DamageParse {
             allDamageNumbers = new ArrayList<>();
 
             for (int j = 0; j < ret.hits; j++) {
-                damage = lea.readInt();
-                allDamageNumbers.add(new Pair<>(Integer.valueOf(damage), false));
+                allDamageNumbers.add(new Pair<>(DamageCap.decode(lea.readInt()), false));
             }
             lea.skip(4); // CRC of monster [Wz Editing]
             ret.allDamage.add(new AttackPair(Integer.valueOf(oid), allDamageNumbers));
@@ -1135,8 +1153,8 @@ public class DamageParse {
         ret.csstar = (byte) lea.readShort();
         ret.AOE = lea.readByte(); // is AOE or not, TT/ Avenger = 41, Showdown = 0
 
-        int damage, oid;
-        List<Pair<Integer, Boolean>> allDamageNumbers;
+        int oid;
+        List<Pair<Long, Boolean>> allDamageNumbers;
         ret.allDamage = new ArrayList<>();
 
         for (int i = 0; i < ret.targets; i++) {
@@ -1145,8 +1163,7 @@ public class DamageParse {
 
             allDamageNumbers = new ArrayList<>();
             for (int j = 0; j < ret.hits; j++) {
-                damage = lea.readInt();
-                allDamageNumbers.add(new Pair<>(Integer.valueOf(damage), false));
+                allDamageNumbers.add(new Pair<>(DamageCap.decode(lea.readInt()), false));
             }
             lea.skip(4); // CRC of monster [Wz Editing]
 
@@ -1172,7 +1189,7 @@ public class DamageParse {
         }
 
         int oid;
-        List<Pair<Integer, Boolean>> allDamageNumbers;
+        List<Pair<Long, Boolean>> allDamageNumbers;
 
         for (int i = 0; i < ret.targets; i++) {
             oid = lea.readInt();
@@ -1180,7 +1197,7 @@ public class DamageParse {
             bullets = lea.readByte();
             allDamageNumbers = new ArrayList<>();
             for (int j = 0; j < bullets; j++) {
-                allDamageNumbers.add(new Pair<>(Integer.valueOf(lea.readInt()), false)); //m.e. never crits
+                allDamageNumbers.add(new Pair<>(DamageCap.decode(lea.readInt()), false)); //m.e. never crits
             }
             ret.allDamage.add(new AttackPair(Integer.valueOf(oid), allDamageNumbers));
             lea.skip(4); // C3 8F 41 94, 51 04 5B 01

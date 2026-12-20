@@ -31,6 +31,7 @@ import handling.MaplePacket;
 import handling.SendPacketOpcode;
 import java.util.Collection;
 import java.util.Collections;
+import server.DamageCap;
 import server.life.MapleMonster;
 import server.life.MobSkill;
 import server.movement.LifeMovementFragment;
@@ -44,11 +45,7 @@ public class MobPacket {
         mplew.writeShort(SendPacketOpcode.DAMAGE_MONSTER.getValue());
         mplew.writeInt(oid);
         mplew.write(0);
-        if (damage > Integer.MAX_VALUE) {
-            mplew.writeInt(Integer.MAX_VALUE);
-        } else {
-            mplew.writeInt((int) damage);
-        }
+        mplew.writeInt(DamageCap.encode(damage));
         DamageCasterTail.writeDamage(mplew, from.getId());
 
         return mplew.getPacket();
@@ -60,11 +57,7 @@ public class MobPacket {
         mplew.writeShort(SendPacketOpcode.DAMAGE_MONSTER.getValue());
         mplew.writeInt(mob.getObjectId());
         mplew.write(display ? 1 : 2); //false for when shammos changes map!
-        if (damage > Integer.MAX_VALUE) {
-            mplew.writeInt(Integer.MAX_VALUE);
-        } else {
-            mplew.writeInt((int) damage);
-        }
+        mplew.writeInt(DamageCap.encode(damage));
         if (mob.getHp() > Integer.MAX_VALUE) {
             mplew.writeInt((int) (((double) mob.getHp() / mob.getMobMaxHp()) * Integer.MAX_VALUE));
         } else {
@@ -96,7 +89,7 @@ public class MobPacket {
         mplew.writeShort(SendPacketOpcode.DAMAGE_MONSTER.getValue());
         mplew.writeInt(oid);
         mplew.write(0);
-        mplew.writeInt(-heal);
+        mplew.writeInt(-DamageCap.encode(heal));
 
         return mplew.getPacket();
     }

@@ -206,11 +206,11 @@ public class PlayerHandler {
     }
 
     /**
-     * 玩家一次最多受到的傷害，超過就當成外掛。客戶端把怪物的傷害限制在 199999（與
-     * tms.MaxDamage 無關），使用血魔轉換（4211001）時再乘上最高 300%（0x976F79）。
-     * Frija-TMSLauncher 解除了怪物攻擊力 1999 的限制，所以正常的傷害可以到這裡。
+     * 玩家一次最多受到的傷害，超過就當成外掛。Frija-TMSLauncher 把怪物的傷害限制在
+     * 357913941（AttackLimit.cpp 的 dMonsterCap，與 tms.MaxDamage 無關），使用血魔轉換
+     * （4211001）時再乘上最高 300%。正好小於 2^30，從那裡開始是 DamageCode 的代碼。
      */
-    private static final int MAX_DAMAGE_TAKEN = 199999 * 3;
+    private static final int MAX_DAMAGE_TAKEN = 357913941 * 3;
 
     public static final void takeDamage(final SeekableLittleEndianAccessor slea, final MapleClient c, final MapleCharacter chr) {
         chr.updateTick(slea.readInt());
@@ -307,7 +307,7 @@ public class PlayerHandler {
             if (type != -2 && type != -3 && type != -4) {
                 final int bouncedam_ = (Randomizer.nextInt(100) < chr.getStat().DAMreflect_rate ? chr.getStat().DAMreflect : 0) + (type == -1 && chr.getBuffedValue(MapleBuffStat.POWERGUARD) != null ? chr.getBuffedValue(MapleBuffStat.POWERGUARD) : 0) + (type == -1 && chr.getBuffedValue(MapleBuffStat.PERFECT_ARMOR) != null ? chr.getBuffedValue(MapleBuffStat.PERFECT_ARMOR) : 0);
                 if (bouncedam_ > 0 && attacker != null) {
-                    long bouncedamage = (long) (damage * bouncedam_ / 100);
+                    long bouncedamage = (long) damage * bouncedam_ / 100;
                     bouncedamage = Math.min(bouncedamage, attacker.getMobMaxHp() / 10);
                     attacker.damage(chr, bouncedamage, true);
                     damage = (int) (damage - bouncedamage); // damage 已被前面的 MAX_DAMAGE_TAKEN 檢查夾住，bouncedamage <= damage*百分比，差值必在 int 內

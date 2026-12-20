@@ -414,8 +414,9 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
             if (attacker.hasDisease(MapleDisease.CURSE)) {
                 exp /= 2;
             }
-            exp *= attacker.getEXPMod() * (int) (attacker.getStat().expBuff / 100.0);
-            exp = Math.min(Integer.MAX_VALUE, exp * (attacker.getLevel() < 10 ? JobConstants.getExpRate_Below10(attacker.getJob()) : ChannelServer.getInstance(map.getChannel()).getExpRate()));
+            // 乘法要用 long，否則倍率高時會溢位成負數，經驗值就不見了
+            exp = Math.clamp((long) exp * attacker.getEXPMod() * (int) (attacker.getStat().expBuff / 100.0), 0, Integer.MAX_VALUE);
+            exp = Math.clamp((long) exp * (attacker.getLevel() < 10 ? JobConstants.getExpRate_Below10(attacker.getJob()) : ChannelServer.getInstance(map.getChannel()).getExpRate()), 0, Integer.MAX_VALUE);
             //do this last just incase someone has a 2x exp card and its set to max value
             int Class_Bonus_EXP = 0;
             if (Class_Bonus_EXP_PERCENT > 0) {

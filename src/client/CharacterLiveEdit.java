@@ -158,6 +158,9 @@ public final class CharacterLiveEdit {
             }
         }
 
+        if (values.containsKey("level") || values.containsKey("exp")) {
+            chr.clampExp();
+        }
         if (recalc) {
             chr.getStat().recalcLocalStats();
         }

@@ -8,6 +8,7 @@ import client.inventory.IItem;
 import client.inventory.ItemFlag;
 import client.inventory.MapleInventoryType;
 import client.messages.CommandProcessorUtil;
+import constants.GameConstants;
 import constants.ItemConstants;
 import handling.channel.ChannelServer;
 import handling.world.Broadcast;
@@ -215,7 +216,8 @@ public class GMCommand {
         public int execute(MapleClient c, String[] splitted) {
             c.getPlayer().setLevel(Short.parseShort(splitted[1]));
             c.getPlayer().levelUp();
-            if (c.getPlayer().getExp() < 0) {
+            // 原本等級的經驗值可能比新等級所需的還多，留著會在下一次獲得經驗時連升好幾級
+            if (c.getPlayer().getExp() < 0 || c.getPlayer().getExp() >= GameConstants.getExpNeededForLevel(c.getPlayer().getLevel())) {
                 c.getPlayer().gainExp(-c.getPlayer().getExp(), false, false, true);
             }
             return 1;

@@ -26,6 +26,7 @@ import client.inventory.MapleInventory;
 import client.inventory.MapleInventoryType;
 import client.inventory.MapleMount;
 import client.inventory.MaplePet;
+import constants.GameConstants;
 import constants.JobConstants;
 import database.DatabaseConnection;
 import database.DatabaseException;
@@ -118,7 +119,8 @@ public class CharacterRepository {
             ret.stats.hp = rs.getShort("hp");
             ret.stats.mp = rs.getShort("mp");
 
-            ret.exp = rs.getInt("exp");
+            // 離線時在面板改低等級會留下超過這一級的經驗值
+            ret.exp = Math.clamp(rs.getInt("exp"), 0, GameConstants.getExpNeededForLevel(ret.level));
             ret.hpApUsed = rs.getShort("hpApUsed");
             final String[] sp = rs.getString("sp").split(",");
             for (int i = 0; i < ret.remainingSp.length; i++) {

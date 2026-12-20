@@ -623,8 +623,13 @@ public abstract class AbstractPlayerInteraction {
         c.getPlayer().gainExp(gain, true, true, true);
     }
 
+    /** 乘上頻道的經驗倍率，超過 int 時取最大值而不是溢位成負數。 */
+    private int withExpRate(final int exp) {
+        return Math.clamp((long) exp * c.getChannelServer().getExpRate(), Integer.MIN_VALUE, Integer.MAX_VALUE);
+    }
+
     public void gainExpR(int gain) {
-        c.getPlayer().gainExp(gain * c.getChannelServer().getExpRate(), true, true, true);
+        c.getPlayer().gainExp(withExpRate(gain), true, true, true);
     }
 
     public final void givePartyItems(final int id, final short quantity, final List<MapleCharacter> party) {
@@ -658,19 +663,19 @@ public abstract class AbstractPlayerInteraction {
 
     public final void givePartyExp(final int amount, final List<MapleCharacter> party) {
         for (final MapleCharacter chr : party) {
-            chr.gainExp(amount * c.getChannelServer().getExpRate(), true, true, true);
+            chr.gainExp(withExpRate(amount), true, true, true);
         }
     }
 
     public final void givePartyExp(final int amount) {
         if (getPlayer().getParty() == null || getPlayer().getParty().getMembers().size() == 1) {
-            gainExp(amount * c.getChannelServer().getExpRate());
+            gainExp(withExpRate(amount));
             return;
         }
         for (final MaplePartyCharacter chr : getPlayer().getParty().getMembers()) {
             final MapleCharacter curChar = getMap().getCharacterById(chr.getId());
             if (curChar != null) {
-                curChar.gainExp(amount * c.getChannelServer().getExpRate(), true, true, true);
+                curChar.gainExp(withExpRate(amount), true, true, true);
             }
         }
     }

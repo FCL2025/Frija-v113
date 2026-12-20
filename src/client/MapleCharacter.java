@@ -168,13 +168,14 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
     // 鎖底下只有純算術：levelUp() 會 broadcast、familyRep() 會借資料庫連線，兩者都在鎖外，
     // 這是 CLAUDE.md「鎖不可握過 broadcast 或資料庫借用」要求的。
     private final Object expLock = new Object();
-    // C10：由 expLock 保護。levelUp() 不能在鎖底下跑（它 broadcast、更新隊伍公會家族），
-    // 所以改用「這一刻已經有人在升級了」的旗標：第二條執行緒只把經驗值疊上去，由正在升級的
-    // 那一條在 levelUp() 回來之後重新讀 exp、一併結算後面的級數（原本就有的 gainExp(0,…)
-    // 遞迴就是在做這件事）。沒有這個旗標時兩條執行緒會各自 levelUp 一次，玩家憑同一份經驗
-    // 白跳一級，而且第二次的 exp -= needed 會把經驗值扣成負的、再被尾端的 exp < 0 夾成滿格。
-    // 單執行緒時這個旗標永遠是 false，行為和改之前逐字相同。
+    // C10：由 expLock 保護。升級不能在鎖底下跑（它 broadcast、更新隊伍公會家族），
+    // 所以改用「這一刻已經有人在升級了」的旗標：第二條執行緒只把經驗值放進 pendingExp，
+    // 由正在升級的那一條一併結算（見 addExp）。沒有這個旗標時兩條執行緒會各自升級一次，
+    // 玩家憑同一份經驗白跳一級。
     private boolean levellingUp;
+    // 由 expLock 保護：已經獲得、還沒算進 exp 的經驗值。用 long 是因為高等級一級就要二十億，
+    // 加上一次獲得的量會超過 int；exp 本身（存檔、封包）永遠不超過這一級所需的量。
+    private long pendingExp;
     // C10：meso / acash / maplepoints 同理，而且它們的「讀 → 檢查 → 寫」本來就是複合操作
     // （meso + gain < 0 的溢位守門、acash + quantity < 0 的上限守門）。
     // 跨執行緒的呼叫端：gainMeso 由交易確認方的執行緒同時改買賣雙方（MapleTrade.completeTrade）、
@@ -1239,6 +1240,19 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         }
     }
 
+    /**
+     * 把經驗值限制在這一級的範圍內。等級或經驗值被直接改掉（管理面板）之後要呼叫，
+     * 否則留下來的經驗值會在下一次獲得經驗時換成好幾級。
+     */
+    void clampExp() {
+        final int cur;
+        synchronized (expLock) {
+            exp = Math.clamp(exp, 0, GameConstants.getExpNeededForLevel(level));
+            cur = exp;
+        }
+        updateSingleStat(MapleStat.EXP, cur);
+    }
+
     public void setHair(int hair) {
         this.hair = hair;
     }
@@ -1854,76 +1868,84 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         Pair<MapleStat, Integer> statpair = new Pair<>(stat, Integer.valueOf(newval));
         client.send(CharacterPacket.updatePlayerStats(Collections.singletonList(statpair), itemReaction, getJob()));
     }
-    public void gainExp(final int total, final boolean show, final boolean inChat, final boolean white ) {
-        gainExp(total,show,inChat,white,true);
+
+    private boolean isMaxLevel() {
+        return level >= 200 || (JobConstants.isKOC(job) && level >= 120);
     }
-    
-    public void gainExp(final int total, final boolean show, final boolean inChat, final boolean white , final boolean OneLevel) {
+
+    /**
+     * 加上經驗值，並且一路升到這些經驗值對應的等級，剩下的留在最後那一級。
+     *
+     * <p>C10：MapleMonster.killBy 在「擊殺者」的執行緒上對每一個攻擊者、每一個隊員呼叫
+     * gainExpMonster，所以同一隻角色會同時被好幾條執行緒加經驗。算術在 expLock 底下做，
+     * 升級在鎖外；已經有人在升級時只把經驗值留給那一條執行緒結算。
+     *
+     * @return 這次呼叫有沒有升級
+     */
+    private boolean addExp(final long gain) {
+        synchronized (expLock) {
+            pendingExp += gain;
+            if (levellingUp) {
+                return false;
+            }
+            levellingUp = true;
+        }
+        boolean leveled = false;
+        boolean settled = false;
         try {
-            // C10：經驗值的加總與「這一次是不是該升級」在 expLock 底下一次算完。
-            // leveled 的條件和改之前逐字等價（原本是加之前判斷 exp + total >= needed，
-            // 這裡是加之後判斷 exp >= needed），只多了 !levellingUp 這一個並行守門。
-            // levelUp()（會 broadcast、更新隊伍公會家族）與 familyRep()（會借資料庫連線）
-            // 一律在鎖外做。
-            final int prevexp;
-            int needed;
-            final boolean maxLevel;
-            final boolean leveled;
-            synchronized (expLock) {
-                prevexp = exp;
-                needed = GameConstants.getExpNeededForLevel(level);
-                maxLevel = level >= 200 || (JobConstants.isKOC(job) && level >= 120);
-                if (maxLevel) {
-                    if (exp + total > needed) {
-                        exp = needed;
-                    } else {
-                        exp += total;
-                    }
-                    leveled = false;
-                } else {
-                    exp += total;
-                    leveled = exp >= needed && !levellingUp;
-                    if (leveled) {
-                        levellingUp = true;
-                    }
-                }
+            while (settleExp()) {
+                raiseLevel();
+                leveled = true;
             }
-            if (leveled) {
-                final boolean overflow;
-                try {
-                    levelUp();
-                } finally {
-                    synchronized (expLock) {
-                        levellingUp = false;
-                    }
-                }
+            settled = true;
+        } finally {
+            if (!settled) { // 正常結束時 settleExp 已經在同一次上鎖裡清掉了
                 synchronized (expLock) {
-                    needed = GameConstants.getExpNeededForLevel(level);
-                    overflow = exp > needed;
-                    if (overflow && OneLevel) {
-                        exp = needed;
-                    }
-                }
-                if (overflow && !OneLevel) {
-                    gainExp(0, false, false, false , false);
+                    levellingUp = false;
                 }
             }
+        }
+        if (leveled) {
+            announceLevelUp();
+        }
+        return leveled;
+    }
+
+    /**
+     * 把 pendingExp 算進 exp。夠升級時 exp 剛好是這一級所需的量（raiseLevel 會扣掉），
+     * 其餘留在 pendingExp。不夠時在同一次上鎖裡清掉 levellingUp，
+     * 其他執行緒才不會剛好把經驗值留給一個已經結束的迴圈。
+     *
+     * @return 是不是要再升一級
+     */
+    private boolean settleExp() {
+        synchronized (expLock) {
+            final int needed = GameConstants.getExpNeededForLevel(level);
+            final long sum = exp + pendingExp;
+            if (!isMaxLevel() && sum >= needed) {
+                exp = needed;
+                pendingExp = sum - needed;
+                return true;
+            }
+            exp = Math.clamp(sum, 0, needed);
+            pendingExp = 0;
+            levellingUp = false;
+            return false;
+        }
+    }
+
+    public void gainExp(final int total, final boolean show, final boolean inChat, final boolean white) {
+        try {
+            final int prevexp = getExp();
+            final boolean maxLevel = isMaxLevel();
+            final boolean leveled = addExp(total);
             if (!maxLevel && total > 0) {
-                familyRep(prevexp, needed, leveled);
+                familyRep(prevexp, GameConstants.getExpNeededForLevel(level), leveled);
+            }
+            if (total != 0 || leveled) {
+                updateSingleStat(MapleStat.EXP, getExp());
             }
             if (total != 0) {
-                final int cur;
-                synchronized (expLock) {
-                    if (exp < 0) { // After adding, and negative
-                        if (total > 0) {
-                            exp = needed;
-                        } else if (total < 0) {
-                            exp = 0;
-                        }
-                    }
-                    cur = exp;
-                }
-                updateSingleStat(MapleStat.EXP, cur);
                 if (show) { // still show the expgain even if it's not there
                     client.send(CharacterPacket.gainEXP_Others(total, inChat, white));
                 }
@@ -1953,80 +1975,25 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
     }
 
     public void gainExpMonster(final int gain, final boolean show, final boolean white, final byte pty, int Class_Bonus_EXP, int Equipment_Bonus_EXP, int Premium_Bonus_EXP) {
-        int total = gain + Class_Bonus_EXP + Equipment_Bonus_EXP + Premium_Bonus_EXP;
+        long total = (long) gain + Class_Bonus_EXP + Equipment_Bonus_EXP + Premium_Bonus_EXP;
         int partyinc = 0;
         if (pty > 1) {
             partyinc = (int) (((float) (gain / 20.0)) * (pty + 1));
             total += partyinc;
         }
 
-        if (gain > 0 && total < gain) { //just in case
-            total = Integer.MAX_VALUE;
-        }
-        // C10：這裡是掉更新最密集的入口——MapleMonster.killBy 在「擊殺者」的執行緒上對
-        // 每一個攻擊者、每一個隊員呼叫這個方法，所以同一隻角色的 exp 真的會同時被好幾條
-        // 執行緒加。算術與升級判定在 expLock 底下一次做完；levelUp() 會 broadcast、
-        // familyRep() 會借資料庫連線，兩者都留在鎖外。levellingUp 旗標讓同時進來的第二條
-        // 執行緒只把經驗值疊上去而不重複升級（見欄位宣告處的說明）。
-        final int addend = total;
-        final int prevexp;
-        int needed;
-        final boolean maxLevel;
-        final boolean leveled;
-        synchronized (expLock) {
-            prevexp = exp;
-            needed = GameConstants.getExpNeededForLevel(level);
-            maxLevel = level >= 200 || (JobConstants.isKOC(job) && level >= 120);
-            if (maxLevel) {
-                if (exp + addend > needed) {
-                    exp = needed;
-                } else {
-                    exp += addend;
-                }
-                leveled = false;
-            } else {
-                exp += addend;
-                leveled = exp >= needed && !levellingUp;
-                if (leveled) {
-                    levellingUp = true;
-                }
-            }
-        }
-        if (leveled) {
-            try {
-                levelUp();
-            } finally {
-                synchronized (expLock) {
-                    levellingUp = false;
-                }
-            }
-            synchronized (expLock) {
-                needed = GameConstants.getExpNeededForLevel(level);
-                if (exp > needed) {
-                    exp = needed;
-                }
-            }
-        }
+        final int prevexp = getExp();
+        final boolean maxLevel = isMaxLevel();
+        final boolean leveled = addExp(total);
         if (!maxLevel && total > 0) {
-            familyRep(prevexp, needed, leveled);
+            familyRep(prevexp, GameConstants.getExpNeededForLevel(level), leveled);
         }
         if (gain != 0) {
-            final int cur;
-            synchronized (expLock) {
-                if (exp < 0) { // After adding, and negative
-                    if (gain > 0) {
-                        exp = GameConstants.getExpNeededForLevel(level);
-                    } else if (gain < 0) {
-                        exp = 0;
-                    }
-                }
-                cur = exp;
-            }
-            updateSingleStat(MapleStat.EXP, cur);
+            updateSingleStat(MapleStat.EXP, getExp());
             if (show) { // still show the expgain even if it's not there
                 client.send(CharacterPacket.gainEXP_Monster(gain, white, partyinc, Class_Bonus_EXP, Equipment_Bonus_EXP, Premium_Bonus_EXP));
             }
-            stats.checkEquipLevels(this, total);
+            stats.checkEquipLevels(this, Math.clamp(total, Integer.MIN_VALUE, Integer.MAX_VALUE));
         }
     }
 
@@ -2352,6 +2319,20 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
     }
 
     public void levelUp() {
+        raiseLevel();
+        announceLevelUp();
+    }
+
+    /** 通知別人這隻角色升級了。一次升好幾級時只在最後做一次，公會才不會被洗頻。 */
+    private void announceLevelUp() {
+        map.broadcastMessage(this, CharacterPacket.showForeignEffect(getId(), 0), false);
+        silentPartyUpdate();
+        guildUpdate();
+        familyUpdate();
+    }
+
+    /** 升一級並更新自己的能力值，不通知別人。 */
+    private void raiseLevel() {
         if (JobConstants.isKOC(job)) {
             if (level <= 70) {
                 remainingAp += 6;
@@ -2484,11 +2465,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         stats.setHp((short) maxhp);
         stats.setMp((short) maxmp);
         client.send(CharacterPacket.updatePlayerStats(statup, getJob()));
-        map.broadcastMessage(this, CharacterPacket.showForeignEffect(getId(), 0), false);
         stats.recalcLocalStats();
-        silentPartyUpdate();
-        guildUpdate();
-        familyUpdate();
         if (JobConstants.isAran(job)) {
             switch (level) {
                 case 30 ->

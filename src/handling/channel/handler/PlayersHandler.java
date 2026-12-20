@@ -384,7 +384,7 @@ public class PlayersHandler {
         if (c.getPlayer().getGachExp() <= 0) {
             return;
         }
-        c.getPlayer().gainExp(c.getPlayer().getGachExp() * GameConstants.getExpRate_Quest(c.getPlayer().getLevel()), true, true, false , false);
+        c.getPlayer().gainExp(c.getPlayer().getGachExp() * GameConstants.getExpRate_Quest(c.getPlayer().getLevel()), true, true, false);
         c.getPlayer().setGachExp(0);
         c.getPlayer().updateSingleStat(MapleStat.GACHAPONEXP, 0);
     }

@@ -306,7 +306,7 @@ public class Event_PyramidSubway {
         }
         int exp = 0;
         if (rank < 4) {
-            exp = (((kill * 2) + (cool * 10)) + pt) * c.getClient().getChannelServer().getExpRate();
+            exp = Math.clamp((long) (((kill * 2) + (cool * 10)) + pt) * c.getClient().getChannelServer().getExpRate(), 0, Integer.MAX_VALUE);
             c.gainExp(exp, true, false, false);
         }
         c.getClient().send(MapPacket.showEffect("killing/clear"));

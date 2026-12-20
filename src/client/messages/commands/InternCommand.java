@@ -289,7 +289,7 @@ public class InternCommand {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            c.getPlayer().dispelBuff(9001004);
+            c.getPlayer().unhide();
                 c.getPlayer().dropMessage(6,"管理員隱藏 = 關閉 \r\n 開啟請輸入!hide");
             return 1;
         }

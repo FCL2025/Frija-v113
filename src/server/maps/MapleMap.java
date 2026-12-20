@@ -1083,6 +1083,16 @@ public final class MapleMap {
         }
     }
 
+    /**
+     * 替地圖上所有沒有控制者的怪物指派一個。怪物的移動由控制者的客戶端計算，
+     * 沒有控制者就會站著不動；隱身的 GM 不會被指派。
+     */
+    public final void updateMonsterControllers() {
+        for (final MapleMapObject o : getAllMonstersThreadsafe()) {
+            updateMonsterController((MapleMonster) o);
+        }
+    }
+
     public final MapleMapObject getMapObject(int oid, MapleMapObjectType type) {
         mapobjectlocks.get(type).readLock().lock();
         try {
@@ -2321,9 +2331,7 @@ public final class MapleMap {
         if (c == null || c.isClone()) {
             return;
         }
-        for (final MapleMapObject o : this.getAllMonstersThreadsafe()) {
-            updateMonsterController((MapleMonster) o);
-        }
+        updateMonsterControllers();
         for (final MapleMapObject o : getMapObjectsInRange(c.getPosition(), MapConstants.maxViewRangeSq(), MapConstants.rangedMapobjectTypes)) {
             if (o.getType() == MapleMapObjectType.REACTOR) {
                 if (!((MapleReactor) o).isAlive()) {

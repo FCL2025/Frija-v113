@@ -851,19 +851,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         if (!overwrite) {
             cancelPlayerBuffs(buffstats);
             if (effect.isHide() && client.getChannelServer().getPlayerStorage().getCharacterById(this.getId()) != null) { //Wow this is so fking hacky...
-                this.hidden = false;
-                map.broadcastMessage(this, CharacterPacket.spawnPlayerMapobject(this), false);
-
-                for (final MaplePet pet : pets) {
-                    if (pet.getSummoned()) {
-                        map.broadcastMessage(this, PetPacket.showPet(this, pet, false, false), false);
-                    }
-                }
-                for (final WeakReference<MapleCharacter> chr : playerClones.getClones()) {
-                    if (chr.get() != null) {
-                        map.broadcastMessage(chr.get(), CharacterPacket.spawnPlayerMapobject(chr.get()), false);
-                    }
-                }
+                reveal();
             }
         }
         if (!clonez) {
@@ -872,6 +860,33 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
                     chr.get().cancelEffect(effect, overwrite, startTime);
                 }
             }
+        }
+    }
+
+    private void reveal() {
+        this.hidden = false;
+        map.broadcastMessage(this, CharacterPacket.spawnPlayerMapobject(this), false);
+
+        for (final MaplePet pet : pets) {
+            if (pet.getSummoned()) {
+                map.broadcastMessage(this, PetPacket.showPet(this, pet, false, false), false);
+            }
+        }
+        for (final WeakReference<MapleCharacter> chr : playerClones.getClones()) {
+            if (chr.get() != null) {
+                map.broadcastMessage(chr.get(), CharacterPacket.spawnPlayerMapobject(chr.get()), false);
+            }
+        }
+        // 隱身時進入地圖不會拿到怪物的控制權，現身後要補上，否則怪物一直不動
+        map.updateMonsterControllers();
+    }
+
+    /** 解除 GM 隱身。 */
+    public void unhide() {
+        dispelBuff(9001004);
+        // 隱身與盜賊的隱身術共用 DARKSIGHT，被蓋掉之後上面就找不到它，hidden 會一直留著
+        if (hidden) {
+            reveal();
         }
     }
 

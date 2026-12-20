@@ -436,7 +436,6 @@ public class PlayerStats {
         this.magic = (int) (this.magic + (percent_matk * magic) / 100f); //or should this go before
         localmaxhp_ = (int) (localmaxhp_ + (percent_hp * localmaxhp_) / 100f);
         localmaxmp_ = (int) (localmaxmp_ + (percent_mp * localmaxmp_) / 100f);
-        magic = Math.min(magic, 1999); //buffs can make it higher
 
         applyBaseStatBuffs(chra);
         Integer buff = chra.getBuffedValue(MapleBuffStat.MAXHP);

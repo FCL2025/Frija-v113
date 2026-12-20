@@ -564,14 +564,16 @@ public class DamageParse {
 //	double minDamagePerHit;
         double maxDamagePerHit;
         if (attack.skill == 2301002) {
-            maxDamagePerHit = 30000;
+            // 與客戶端的 CalcDamage::MDamage 相同（0x793D21），只打一隻時最高；不低於原本固定的 30000
+            maxDamagePerHit = Math.max(30000, (stats.getTotalInt() * 1.2 + stats.getTotalLuk()) * 1.3
+                    * effect.getHp() / 100.0 * stats.getTotalMagic() * 0.005);
         } else if (attack.skill == 1000 || attack.skill == 10001000 || attack.skill == 20001000 || attack.skill == 20011000 || attack.skill == 30001000) {
             maxDamagePerHit = 40;
         } else if (JobConstants.isPyramidSkill(attack.skill)) {
             maxDamagePerHit = 1;
         } else {
             // 與客戶端的 CalcDamage::MDamage 相同（0x793E33）：平方的是魔力，不是技能的攻擊力
-            final int magic = Math.min(stats.getTotalMagic(), 1999);
+            final int magic = stats.getTotalMagic();
             final double v75 = magic * 0.058;
 // D9：最小傷害公式（含精通項），下面那行是實際採用的最大傷害公式。
 //	    minDamagePerHit = effect.getMatk() * (stats.getTotalInt() * 0.5 + (v75 * v75) + (effect.getMastery() * 0.9 * magic) * 3.3) / 100;

@@ -21,8 +21,6 @@ public final class DamageCap {
     public static final long DEFAULT = 199999;
     /** 15 digits: a JavaScript number is still exact, and so is the total of an attack in a long. */
     public static final long MAX = DamageCode.MAX_VALUE;
-    /** Summons have no cap in the original client; this is the limit that has always led to a ban. */
-    private static final long ORIGINAL_SUMMON_LIMIT = 119999;
 
     private static volatile long cap = parse(ServerProperties.getProperty(KEY, ""));
     /** Since the server started. An attack may still be on its way when the cap is lowered. */
@@ -35,9 +33,14 @@ public final class DamageCap {
         return cap;
     }
 
-    /** Anything above this can't come from an unmodified client. */
+    /**
+     * A summon that hits for more than this leads to a ban. Magic summons use
+     * the magic attack of the player, which has no limit, so with
+     * Frija-TMSLauncher they reach the cap. The original client has no cap for
+     * summons, but stays below {@value #DEFAULT}.
+     */
     public static long getSummonLimit() {
-        return highest <= DEFAULT ? ORIGINAL_SUMMON_LIMIT : highest;
+        return Math.max(highest, DEFAULT);
     }
 
     /** The value for a packet to the client. */

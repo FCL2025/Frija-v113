@@ -1167,22 +1167,22 @@ public class InventoryHandler {
 
         switch (apto) { // AP to
             case 64: // str
-                if (playerst.getStr() >= 999) {
+                if (playerst.getStr() >= PlayerStats.MAX_STAT) {
                     used = false;
                 }
                 break;
             case 128: // dex
-                if (playerst.getDex() >= 999) {
+                if (playerst.getDex() >= PlayerStats.MAX_STAT) {
                     used = false;
                 }
                 break;
             case 256: // int
-                if (playerst.getInt() >= 999) {
+                if (playerst.getInt() >= PlayerStats.MAX_STAT) {
                     used = false;
                 }
                 break;
             case 512: // luk
-                if (playerst.getLuk() >= 999) {
+                if (playerst.getLuk() >= PlayerStats.MAX_STAT) {
                     used = false;
                 }
                 break;

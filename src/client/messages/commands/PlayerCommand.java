@@ -116,10 +116,8 @@ public class PlayerCommand {
         }
     }
 
-    /** 快速配點，上限和伺服器處理加點按鈕時一樣是 999。 */
+    /** 快速配點，上限和伺服器處理加點按鈕時一樣。 */
     public abstract static class DistributeStat extends CommandExecute {
-
-        private static final int MAX_STAT = 999;
 
         private final MapleStat stat;
         private final String label;
@@ -131,7 +129,7 @@ public class PlayerCommand {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            final Integer amount = CommandProcessorUtil.getIntArg(c, splitted, 1, 1, MAX_STAT, splitted[0] + " <數量>");
+            final Integer amount = CommandProcessorUtil.getIntArg(c, splitted, 1, 1, PlayerStats.MAX_STAT, splitted[0] + " <數量>");
             if (amount == null) {
                 return 0;
             }
@@ -148,8 +146,8 @@ public class PlayerCommand {
                 default -> stats.getLuk();
             };
             final int value = current + amount;
-            if (value > MAX_STAT) {
-                chr.dropMessage(6, label + "最高只能到 " + MAX_STAT + "，目前是 " + current + "。");
+            if (value > PlayerStats.MAX_STAT) {
+                chr.dropMessage(6, label + "最高只能到 " + PlayerStats.MAX_STAT + "，目前是 " + current + "。");
                 return 0;
             }
             switch (stat) {

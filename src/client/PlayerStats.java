@@ -56,6 +56,9 @@ public class PlayerStats {
     private Map<Integer, Integer> setHandling = new HashMap<>();
     private List<Equip> durabilityHandling = new ArrayList<>(), equipLevelHandling = new ArrayList<>();
     private float shouldHealHP, shouldHealMP;
+    /** 力敏智幸用能力點數能加到的上限。能力值在封包裡是 short，再高就會變成負數。 */
+    public static final int MAX_STAT = Short.MAX_VALUE;
+
     /**
      * HP 的上限，包含裝備和技能的加成。必須和 Frija-TMSLauncher（Hook/MaxHp.cpp）的
      * kMaxHp 相同，狀態列也只放得下六位數。MP 在封包和客戶端裡都是 short，維持 30000。

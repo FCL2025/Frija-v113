@@ -50,28 +50,28 @@ public class StatsHandling {
         if (chr.getRemainingAp() > 0) {
             switch (slea.readInt()) {
                 case 64: // Str
-                    if (stat.getStr() >= 999) {
+                    if (stat.getStr() >= PlayerStats.MAX_STAT) {
                         return;
                     }
                     stat.setStr((short) (stat.getStr() + 1));
                     statupdate.add(new Pair<>(MapleStat.STR, (int) stat.getStr()));
                     break;
                 case 128: // Dex
-                    if (stat.getDex() >= 999) {
+                    if (stat.getDex() >= PlayerStats.MAX_STAT) {
                         return;
                     }
                     stat.setDex((short) (stat.getDex() + 1));
                     statupdate.add(new Pair<>(MapleStat.DEX, (int) stat.getDex()));
                     break;
                 case 256: // Int
-                    if (stat.getInt() >= 999) {
+                    if (stat.getInt() >= PlayerStats.MAX_STAT) {
                         return;
                     }
                     stat.setInt((short) (stat.getInt() + 1));
                     statupdate.add(new Pair<>(MapleStat.INT, (int) stat.getInt()));
                     break;
                 case 512: // Luk
-                    if (stat.getLuk() >= 999) {
+                    if (stat.getLuk() >= PlayerStats.MAX_STAT) {
                         return;
                     }
                     stat.setLuk((short) (stat.getLuk() + 1));
@@ -300,76 +300,52 @@ public class StatsHandling {
         List<Pair<MapleStat, Integer>> statupdate = new ArrayList<>(2);
         c.send(CharacterPacket.updatePlayerStats(statupdate, true, chr.getJob()));
 
-        if (chr.getRemainingAp() == amount + amount2) {
-            switch (PrimaryStat) {
-                case 64: // Str
-                    if (playerst.getStr() + amount > 999) {
-                        return;
-                    }
-                    playerst.setStr((short) (playerst.getStr() + amount));
-                    statupdate.add(new Pair<>(MapleStat.STR, (int) playerst.getStr()));
-                    break;
-                case 128: // Dex
-                    if (playerst.getDex() + amount > 999) {
-                        return;
-                    }
-                    playerst.setDex((short) (playerst.getDex() + amount));
-                    statupdate.add(new Pair<>(MapleStat.DEX, (int) playerst.getDex()));
-                    break;
-                case 256: // Int
-                    if (playerst.getInt() + amount > 999) {
-                        return;
-                    }
-                    playerst.setInt((short) (playerst.getInt() + amount));
-                    statupdate.add(new Pair<>(MapleStat.INT, (int) playerst.getInt()));
-                    break;
-                case 512: // Luk
-                    if (playerst.getLuk() + amount > 999) {
-                        return;
-                    }
-                    playerst.setLuk((short) (playerst.getLuk() + amount));
-                    statupdate.add(new Pair<>(MapleStat.LUK, (int) playerst.getLuk()));
-                    break;
-                default:
-                    c.send(CharacterPacket.updatePlayerStats(CharacterPacket.EMPTY_STATUPDATE, true, chr.getJob()));
-                    return;
-            }
-            switch (SecondaryStat) {
-                case 64: // Str
-                    if (playerst.getStr() + amount2 > 999) {
-                        return;
-                    }
-                    playerst.setStr((short) (playerst.getStr() + amount2));
-                    statupdate.add(new Pair<>(MapleStat.STR, (int) playerst.getStr()));
-                    break;
-                case 128: // Dex
-                    if (playerst.getDex() + amount2 > 999) {
-                        return;
-                    }
-                    playerst.setDex((short) (playerst.getDex() + amount2));
-                    statupdate.add(new Pair<>(MapleStat.DEX, (int) playerst.getDex()));
-                    break;
-                case 256: // Int
-                    if (playerst.getInt() + amount2 > 999) {
-                        return;
-                    }
-                    playerst.setInt((short) (playerst.getInt() + amount2));
-                    statupdate.add(new Pair<>(MapleStat.INT, (int) playerst.getInt()));
-                    break;
-                case 512: // Luk
-                    if (playerst.getLuk() + amount2 > 999) {
-                        return;
-                    }
-                    playerst.setLuk((short) (playerst.getLuk() + amount2));
-                    statupdate.add(new Pair<>(MapleStat.LUK, (int) playerst.getLuk()));
-                    break;
-                default:
-                    c.send(CharacterPacket.updatePlayerStats(CharacterPacket.EMPTY_STATUPDATE, true, chr.getJob()));
-                    return;
-            }
-            chr.setRemainingAp((short) (chr.getRemainingAp() - (amount + amount2)));
-            statupdate.add(new Pair<>(MapleStat.AVAILABLEAP, (int) chr.getRemainingAp()));
-            c.send(CharacterPacket.updatePlayerStats(statupdate, true, chr.getJob()));
+        final MapleStat primary = autoApStat(PrimaryStat);
+        final MapleStat secondary = autoApStat(SecondaryStat);
+        if (primary == null || secondary == null || primary == secondary
+                || chr.getRemainingAp() != (long) amount + amount2) {
+            return;
         }
+        final int used = addAutoAp(playerst, primary, amount, statupdate)
+                + addAutoAp(playerst, secondary, amount2, statupdate);
+        chr.setRemainingAp((short) (chr.getRemainingAp() - used));
+        statupdate.add(new Pair<>(MapleStat.AVAILABLEAP, (int) chr.getRemainingAp()));
+        c.send(CharacterPacket.updatePlayerStats(statupdate, true, chr.getJob()));
+    }
+
+    /** 自動配點封包裡的能力值代碼，不是力敏智幸時回傳 null。 */
+    private static MapleStat autoApStat(final int code) {
+        return switch (code) {
+            case 64 -> MapleStat.STR;
+            case 128 -> MapleStat.DEX;
+            case 256 -> MapleStat.INT;
+            case 512 -> MapleStat.LUK;
+            default -> null;
+        };
+    }
+
+    /**
+     * 有多少點就加多少點，超過 {@link PlayerStats#MAX_STAT} 的部分留在剩餘點數裡。
+     *
+     * @return 實際加上的點數
+     */
+    private static int addAutoAp(final PlayerStats stats, final MapleStat stat, final int amount,
+            final List<Pair<MapleStat, Integer>> statupdate) {
+        final int current = switch (stat) {
+            case STR -> stats.getStr();
+            case DEX -> stats.getDex();
+            case INT -> stats.getInt();
+            default -> stats.getLuk();
+        };
+        final int added = Math.min(amount, PlayerStats.MAX_STAT - current);
+        final short value = (short) (current + added);
+        switch (stat) {
+            case STR -> stats.setStr(value);
+            case DEX -> stats.setDex(value);
+            case INT -> stats.setInt(value);
+            default -> stats.setLuk(value);
+        }
+        statupdate.add(new Pair<>(stat, (int) value));
+        return added;
     }
 }

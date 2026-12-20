@@ -84,11 +84,11 @@ public final class CharacterLiveEdit {
                         chr.updateSingleStat(MapleStat.INT, chr.getStat().getInt());
                     }
                     case "maxhp" -> {
-                        chr.getStat().setMaxHp(asMaxHp(e.getValue()));
+                        chr.getStat().setMaxHp(asMaximum(e.getValue(), PlayerStats.MAX_HP));
                         chr.updateSingleStat(MapleStat.MAXHP, chr.getStat().getMaxHp());
                     }
                     case "maxmp" -> {
-                        chr.getStat().setMaxMp(asShort(e.getValue()));
+                        chr.getStat().setMaxMp(asMaximum(e.getValue(), PlayerStats.MAX_MP));
                         chr.updateSingleStat(MapleStat.MAXMP, chr.getStat().getMaxMp());
                     }
                     // HP / MP after the maxima, so a raised maximum is already in
@@ -227,10 +227,10 @@ public final class CharacterLiveEdit {
         }
     }
 
-    private static int asMaxHp(final Object v) {
+    private static int asMaximum(final Object v, final int limit) {
         final int n = (Integer) v;
-        if (n < 1 || n > PlayerStats.MAX_HP) {
-            throw new IllegalArgumentException("超出範圍 1～" + PlayerStats.MAX_HP);
+        if (n < 1 || n > limit) {
+            throw new IllegalArgumentException("超出範圍 1～" + limit);
         }
         return n;
     }

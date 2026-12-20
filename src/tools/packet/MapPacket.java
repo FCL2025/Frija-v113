@@ -62,7 +62,7 @@ public class MapPacket {
         mplew.writeShort(HpTail.toShort(chr.getStat().getHp()));
         mplew.write(0);
         mplew.writeLong(PacketHelper.getTime(System.currentTimeMillis()));
-        HpTail.write(mplew, chr.getStat().getHp(), chr.getStat().getMaxHp());
+        HpTail.write(mplew, chr.getStat().getHp(), chr.getStat().getMaxHp(), chr.getStat().getMp(), chr.getStat().getMaxMp());
 
         return mplew.getPacket();
     }

@@ -1192,7 +1192,7 @@ public class InventoryHandler {
                 }
                 break;
             case 8192: // mp
-                if (playerst.getMaxMp() >= 30000) {
+                if (playerst.getMaxMp() >= PlayerStats.MAX_MP) {
                     used = false;
                 }
                 break;
@@ -1306,7 +1306,7 @@ public class InventoryHandler {
                     break;
 
                 case 8192: // mp
-                    int maxmp = playerst.getMaxMp(); // 同上
+                    int maxmp = playerst.getMaxMp();
 
                     if (job == 0) { // Beginner
                         maxmp += Randomizer.rand(6, 8);
@@ -1335,9 +1335,9 @@ public class InventoryHandler {
                     } else { // GameMaster
                         maxmp += Randomizer.rand(50, 100);
                     }
-                    maxmp = Math.min(30000, Math.abs(maxmp));
+                    maxmp = Math.min(PlayerStats.MAX_MP, Math.abs(maxmp));
                     c.getPlayer().setHpApUsed((short) (c.getPlayer().getHpApUsed() + 1));
-                    playerst.setMaxMp((short) maxmp); // clamp 過，必定在 0..30000
+                    playerst.setMaxMp(maxmp);
                     statupdate.add(new Pair<>(MapleStat.MAXMP, maxmp));
                     break;
             }
@@ -1445,7 +1445,7 @@ public class InventoryHandler {
                     }
                     c.getPlayer().setHpApUsed((short) (c.getPlayer().getHpApUsed() - 1));
                     playerst.setMp(maxmp);
-                    playerst.setMaxMp((short) maxmp);
+                    playerst.setMaxMp(maxmp);
                     statupdate.add(new Pair<>(MapleStat.MAXMP, maxmp));
                     break;
             }

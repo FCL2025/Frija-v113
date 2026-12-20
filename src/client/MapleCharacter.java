@@ -1491,13 +1491,11 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
                     break;
             }
             maxhp = Math.min(maxhp, PlayerStats.MAX_HP);
-            if (maxmp >= 30000) {
-                maxmp = 30000;
-            }
+            maxmp = Math.min(maxmp, PlayerStats.MAX_MP);
             stats.setMaxHp(maxhp);
-            stats.setMaxMp((short) maxmp);
+            stats.setMaxMp(maxmp);
             stats.setHp(maxhp);
-            stats.setMp((short) maxmp);
+            stats.setMp(maxmp);
             List<Pair<MapleStat, Integer>> statup = new ArrayList<>(4);
             statup.add(new Pair<>(MapleStat.MAXHP, Integer.valueOf(maxhp)));
             statup.add(new Pair<>(MapleStat.MAXMP, Integer.valueOf(maxmp)));
@@ -2439,7 +2437,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             Broadcast.broadcastMessage(ChatPacket.serverNotice(6, sb.toString()).getBytes());
         }
         maxhp = Math.min(PlayerStats.MAX_HP, Math.abs(maxhp));
-        maxmp = (short) Math.min(30000, Math.abs(maxmp));
+        maxmp = Math.min(PlayerStats.MAX_MP, Math.abs(maxmp));
 
         final List<Pair<MapleStat, Integer>> statup = new ArrayList<>(8);
 
@@ -2465,9 +2463,9 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         statup.add(new Pair<>(MapleStat.AVAILABLEAP, (int) remainingAp));
 
         stats.setMaxHp(maxhp);
-        stats.setMaxMp((short) maxmp);
+        stats.setMaxMp(maxmp);
         stats.setHp(maxhp);
-        stats.setMp((short) maxmp);
+        stats.setMp(maxmp);
         client.send(CharacterPacket.updatePlayerStats(statup, getJob()));
         stats.recalcLocalStats();
         if (JobConstants.isAran(job)) {

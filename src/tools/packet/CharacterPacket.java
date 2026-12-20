@@ -76,7 +76,7 @@ public class CharacterPacket {
         PacketHelper.addCharacterInfo(mplew, chr);
 
         mplew.writeLong(PacketHelper.getTime(System.currentTimeMillis()));
-        HpTail.write(mplew, chr.getStat().getHp(), chr.getStat().getMaxHp());
+        HpTail.write(mplew, chr.getStat().getHp(), chr.getStat().getMaxHp(), chr.getStat().getMp(), chr.getStat().getMaxMp());
 
         return mplew.getPacket();
     }
@@ -137,6 +137,8 @@ public class CharacterPacket {
         Integer value;
         int hp = 0;
         int maxHp = 0;
+        int mp = 0;
+        int maxMp = 0;
 
         for (final Pair<MapleStat, Integer> statupdate : mystats) {
             value = statupdate.getLeft().getValue();
@@ -148,6 +150,12 @@ public class CharacterPacket {
                 } else if (statupdate.getLeft() == MapleStat.MAXHP) {
                     maxHp = statupdate.getRight();
                     mplew.writeShort(HpTail.toShort(maxHp));
+                } else if (statupdate.getLeft() == MapleStat.MP) {
+                    mp = statupdate.getRight();
+                    mplew.writeShort(HpTail.toShort(mp));
+                } else if (statupdate.getLeft() == MapleStat.MAXMP) {
+                    maxMp = statupdate.getRight();
+                    mplew.writeShort(HpTail.toShort(maxMp));
                 } else if (value == 0x1) {
                     mplew.writeShort(statupdate.getRight().shortValue());
                 } else if (value <= 0x4) {
@@ -167,7 +175,7 @@ public class CharacterPacket {
                 }
             }
         }
-        HpTail.write(mplew, hp, maxHp);
+        HpTail.write(mplew, hp, maxHp, mp, maxMp);
         return mplew.getPacket();
     }
 

@@ -60,14 +60,15 @@ public class PlayerStats {
     public static final int MAX_STAT = Short.MAX_VALUE;
 
     /**
-     * HP 的上限，包含裝備和技能的加成。必須和 Frija-TMSLauncher（Hook/MaxHp.cpp）的
-     * kMaxHp 相同，狀態列也只放得下六位數。MP 在封包和客戶端裡都是 short，維持 30000。
+     * HP 和 MP 的上限，包含裝備和技能的加成。必須和 Frija-TMSLauncher（Hook/MaxHp.cpp）的
+     * kLimit 相同，狀態列也只放得下六位數。
      */
     public static final int MAX_HP = 999999;
-    public short str, dex, luk, int_, mp, maxmp;
-    public int hp, maxhp;
-    private short passive_sharpeye_percent, localmaxmp;
-    private int localmaxhp;
+    public static final int MAX_MP = 999999;
+    public short str, dex, luk, int_;
+    public int hp, maxhp, mp, maxmp;
+    private short passive_sharpeye_percent;
+    private int localmaxhp, localmaxmp;
     private byte passive_mastery, passive_sharpeye_rate;
     private int localstr, localdex, localluk, localint_;
     private int magic, watk, hands, accuracy;
@@ -160,7 +161,7 @@ public class PlayerStats {
     }
 
     public final boolean setMp(final int newmp) {
-        final short oldMp = mp;
+        final int oldMp = mp;
         int tmp = newmp;
         if (tmp < 0) {
             tmp = 0;
@@ -168,7 +169,7 @@ public class PlayerStats {
         if (tmp > localmaxmp) {
             tmp = localmaxmp;
         }
-        this.mp = (short) tmp;
+        this.mp = tmp;
         return mp != oldMp;
     }
 
@@ -177,7 +178,7 @@ public class PlayerStats {
         recalcLocalStats();
     }
 
-    public final void setMaxMp(final short mp) {
+    public final void setMaxMp(final int mp) {
         this.maxmp = mp;
         recalcLocalStats();
     }
@@ -190,11 +191,11 @@ public class PlayerStats {
         return maxhp;
     }
 
-    public final short getMp() {
+    public final int getMp() {
         return mp;
     }
 
-    public final short getMaxMp() {
+    public final int getMaxMp() {
         return maxmp;
     }
 
@@ -234,7 +235,7 @@ public class PlayerStats {
         return localmaxhp;
     }
 
-    public final short getCurrentMaxMp() {
+    public final int getCurrentMaxMp() {
         return localmaxmp;
     }
 
@@ -517,7 +518,7 @@ public class PlayerStats {
         hands = this.localdex + this.localint_ + this.localluk;
 
         localmaxhp = Math.min(MAX_HP, Math.abs(Math.max(-MAX_HP, localmaxhp_)));
-        localmaxmp = (short) Math.min(30000, Math.abs(Math.max(-30000, localmaxmp_)));
+        localmaxmp = Math.min(MAX_MP, Math.abs(Math.max(-MAX_MP, localmaxmp_)));
 
         calcPassive_SharpEye(chra, added_sharpeye_rate, added_sharpeye_dmg);
         calcPassive_Mastery(chra);
@@ -1274,8 +1275,8 @@ public class PlayerStats {
         mplew.writeShort(luk); // luk
         mplew.writeShort(HpTail.toShort(hp)); // hp
         mplew.writeShort(HpTail.toShort(maxhp)); // maxhp
-        mplew.writeShort(mp); // mp
-        mplew.writeShort(maxmp); // maxmp
+        mplew.writeShort(HpTail.toShort(mp)); // mp
+        mplew.writeShort(HpTail.toShort(maxmp)); // maxmp
     }
 
     public final int getSkillByJob(final int skillID, final int job) {

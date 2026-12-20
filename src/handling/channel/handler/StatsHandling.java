@@ -129,8 +129,8 @@ public class StatsHandling {
                     statupdate.add(new Pair<>(MapleStat.MAXHP, maxhp));
                     break;
                 case 8192: // MP
-                    int maxmp = stat.getMaxMp(); // 累加期間用 int，最後 clamp 到 30000 才轉回 short；這裡還多了 getTotalInt()/15 一項，是 short 餘裕最窄的地方
-                    if (chr.getHpApUsed() >= 10000 || stat.getMaxMp() >= 30000) {
+                    int maxmp = stat.getMaxMp();
+                    if (chr.getHpApUsed() >= 10000 || maxmp >= PlayerStats.MAX_MP) {
                         return;
                     }
                     if (job == 0) { // Beginner
@@ -161,9 +161,9 @@ public class StatsHandling {
                         maxmp += Randomizer.rand(50, 100);
                     }
                     maxmp += ((stat.getTotalInt()/15) + (stat.getTotalInt()/120));
-                    maxmp = Math.min(30000, Math.abs(maxmp));
+                    maxmp = Math.min(PlayerStats.MAX_MP, Math.abs(maxmp));
                     chr.setHpApUsed((short) (chr.getHpApUsed() + 1));
-                    stat.setMaxMp((short) maxmp); // clamp 過，必定在 0..30000
+                    stat.setMaxMp(maxmp);
                     statupdate.add(new Pair<>(MapleStat.MAXMP, maxmp));
                     break;
                 default:

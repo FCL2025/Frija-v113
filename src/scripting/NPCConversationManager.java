@@ -1028,9 +1028,9 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
         c.getPlayer().getStat().setLuk((short) 32767);
 
         c.getPlayer().getStat().setMaxHp(PlayerStats.MAX_HP);
-        c.getPlayer().getStat().setMaxMp((short) 30000);
+        c.getPlayer().getStat().setMaxMp(PlayerStats.MAX_MP);
         c.getPlayer().getStat().setHp(PlayerStats.MAX_HP);
-        c.getPlayer().getStat().setMp((short) 30000);
+        c.getPlayer().getStat().setMp(PlayerStats.MAX_MP);
 
         statup.add(new Pair<>(MapleStat.STR, Integer.valueOf(32767)));
         statup.add(new Pair<>(MapleStat.DEX, Integer.valueOf(32767)));
@@ -1038,8 +1038,8 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
         statup.add(new Pair<>(MapleStat.INT, Integer.valueOf(32767)));
         statup.add(new Pair<>(MapleStat.HP, Integer.valueOf(PlayerStats.MAX_HP)));
         statup.add(new Pair<>(MapleStat.MAXHP, Integer.valueOf(PlayerStats.MAX_HP)));
-        statup.add(new Pair<>(MapleStat.MP, Integer.valueOf(30000)));
-        statup.add(new Pair<>(MapleStat.MAXMP, Integer.valueOf(30000)));
+        statup.add(new Pair<>(MapleStat.MP, Integer.valueOf(PlayerStats.MAX_MP)));
+        statup.add(new Pair<>(MapleStat.MAXMP, Integer.valueOf(PlayerStats.MAX_MP)));
 
         c.send(CharacterPacket.updatePlayerStats(statup, c.getPlayer().getJob()));
     }

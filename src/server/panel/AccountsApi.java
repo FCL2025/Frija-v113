@@ -538,9 +538,9 @@ final class AccountsApi {
         row.put("int", (int) stat.getInt());
         row.put("luk", (int) stat.getLuk());
         row.put("hp", stat.getHp());
-        row.put("mp", (int) stat.getMp());
+        row.put("mp", stat.getMp());
         row.put("maxhp", stat.getMaxHp());
-        row.put("maxmp", (int) stat.getMaxMp());
+        row.put("maxmp", stat.getMaxMp());
         row.put("meso", chr.getMeso());
         row.put("fame", (int) chr.getFame());
         row.put("ap", (int) chr.getRemainingAp());

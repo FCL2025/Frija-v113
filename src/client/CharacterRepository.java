@@ -115,9 +115,9 @@ public class CharacterRepository {
             ret.stats.int_ = rs.getShort("int");
             ret.stats.luk = rs.getShort("luk");
             ret.stats.maxhp = rs.getInt("maxhp");
-            ret.stats.maxmp = rs.getShort("maxmp");
+            ret.stats.maxmp = rs.getInt("maxmp");
             ret.stats.hp = rs.getInt("hp");
-            ret.stats.mp = rs.getShort("mp");
+            ret.stats.mp = rs.getInt("mp");
 
             // 離線時在面板改低等級會留下超過這一級的經驗值
             ret.exp = Math.clamp(rs.getInt("exp"), 0, GameConstants.getExpNeededForLevel(ret.level));
@@ -519,9 +519,9 @@ public class CharacterRepository {
             ps.setShort(6, stat.getLuk()); // Luk
             ps.setInt(7, 0); // EXP
             ps.setInt(8, stat.getHp()); // HP
-            ps.setShort(9, stat.getMp());
+            ps.setInt(9, stat.getMp());
             ps.setInt(10, stat.getMaxHp()); // MP
-            ps.setShort(11, stat.getMaxMp());
+            ps.setInt(11, stat.getMaxMp());
             ps.setString(12, "0,0,0,0,0,0,0,0,0,0"); // Remaining SP
             ps.setShort(13, (short) 0); // Remaining AP
             ps.setByte(14, (byte) 0); // GM Level
@@ -707,9 +707,9 @@ public class CharacterRepository {
             ps.setShort(6, chr.stats.getInt());
             ps.setInt(7, chr.exp);
             ps.setInt(8, chr.stats.getHp() < 1 ? 50 : chr.stats.getHp());
-            ps.setShort(9, chr.stats.getMp());
+            ps.setInt(9, chr.stats.getMp());
             ps.setInt(10, chr.stats.getMaxHp());
-            ps.setShort(11, chr.stats.getMaxMp());
+            ps.setInt(11, chr.stats.getMaxMp());
             final StringBuilder sps = new StringBuilder();
             for (int i = 0; i < chr.remainingSp.length; i++) {
                 sps.append(chr.remainingSp[i]);

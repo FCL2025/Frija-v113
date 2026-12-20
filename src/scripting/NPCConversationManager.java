@@ -1386,14 +1386,25 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
         return search(type, text).size();
     }
 
-    /** 搜尋結果的選單，選項編號就是 ID；找不到時為空字串。 */
+    /**
+     * 搜尋結果的選單，選項編號就是 ID；找不到時為空字串。
+     *
+     * 道具名稱用 #z 代碼，由客戶端填入名稱，滑鼠移上去時會顯示道具說明（#t 只有名稱）。
+     * 沒有資料的道具維持純文字，以免客戶端讀取不存在的資料。
+     */
     public String searchList(final int type, final String text) {
         final List<Map.Entry<Integer, String>> found = search(type, text);
         final StringBuilder sb = new StringBuilder();
         for (final Map.Entry<Integer, String> e : found.subList(0, Math.min(MAX_SEARCH_RESULTS, found.size()))) {
-            // 名稱裡的 # 會被客戶端當成對話代碼
-            sb.append("\r\n#L").append(e.getKey()).append('#').append(e.getValue().replace("#", ""))
-                    .append(" (").append(e.getKey()).append(")#l");
+            final int id = e.getKey();
+            sb.append("\r\n#L").append(id).append('#');
+            if (type == 1 && searchExists(type, id)) {
+                sb.append("#z").append(id).append('#');
+            } else {
+                // 名稱裡的 # 會被客戶端當成對話代碼
+                sb.append(e.getValue().replace("#", ""));
+            }
+            sb.append(" (").append(id).append(")#l");
         }
         if (found.size() > MAX_SEARCH_RESULTS) {
             sb.append("\r\n\r\n只列出前 ").append(MAX_SEARCH_RESULTS).append(" 筆，請用更完整的名稱搜尋。");

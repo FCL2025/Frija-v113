@@ -70,6 +70,7 @@ public class MapleItemInformationProvider {
 
     protected final Map<Integer, Map<String, Integer>> SkillStatsCache = new ConcurrentHashMap<>();
     protected final Map<Integer, Byte> consumeOnPickupCache = new ConcurrentHashMap<>();
+    protected final Map<Integer, Boolean> itemExistsCache = new ConcurrentHashMap<>();
     protected final Map<Integer, Boolean> dropRestrictionCache = new ConcurrentHashMap<>();
     protected final Map<Integer, Boolean> accCache = new ConcurrentHashMap<>();
     protected final Map<Integer, Boolean> pickupRestrictionCache = new ConcurrentHashMap<>();
@@ -1375,7 +1376,13 @@ public class MapleItemInformationProvider {
         if (getInventoryType(itemId) == MapleInventoryType.UNDEFINED) {
             return false;
         }
-        return getItemData(itemId) != null;
+        final Boolean cached = itemExistsCache.get(itemId);
+        if (cached != null) {
+            return cached;
+        }
+        final boolean ret = getItemData(itemId) != null;
+        itemExistsCache.put(itemId, ret);
+        return ret;
     }
     public final void loadStyles(boolean reload)
     {

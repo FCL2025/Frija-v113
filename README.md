@@ -44,8 +44,18 @@ java -version
 
 ### 3. 放入 WZ 資料
 
-用 WZ 工具（例如 HaRepacker）把 v113 台服客戶端的 `.wz` 檔匯出成 XML，放進專案根目錄的
-`wz\` 資料夾。每個 `X.wz` 都是一個**資料夾**，裡面是 `.img.xml` 檔，例如：
+用 [WZ Dumper](https://github.com/Xterminatorz/WZ-Dumper/releases) 把 v113 台服客戶端的 `.wz` 檔
+轉換成 XML：
+
+1. 在專案根目錄建立 `wz` 資料夾。
+2. 開啟 WZ Dumper，在 `File/Folder` 那一行按 **Select Folder**，選遊戲客戶端的資料夾。
+3. 在 `Output` 那一行按 **Select Folder**，選剛才建立的 `wz` 資料夾。
+4. 其他選項都不要勾，按 **Dump**，等到顯示 `Finished dumping all WZ Files`。
+5. 1.10 版會少掉 `Map.wz` 裡的 `Map` 資料夾。如果 `wz\Map.wz\` 裡直接看到 `Map0`～`Map9`，
+   請在裡面建立一個 `Map` 資料夾，把 `Map0`～`Map9` 和 `AreaCode.img.xml` 移進去，
+   變成 `wz\Map.wz\Map\Map0\`。
+
+完成後每個 `X.wz` 都是一個**資料夾**，裡面是 `.img.xml` 檔，例如：
 
 ```
 wz\Base.wz\

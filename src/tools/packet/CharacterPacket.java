@@ -93,6 +93,20 @@ public class CharacterPacket {
         return mplew.getPacket();
     }
 
+    /**
+     * 角色的傷害字型，0 是原本的樣子。v113 沒有這個封包，原本的客戶端會忽略它；
+     * Frija-TMSLauncher（Hook/DamageSkin.cpp）會記住每個角色的字型。
+     */
+    public static final MaplePacket damageSkin(final int characterId, final int skin) {
+        final MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
+
+        mplew.writeShort(SendPacketOpcode.DAMAGE_SKIN.getValue());
+        mplew.writeInt(characterId);
+        mplew.writeInt(skin);
+
+        return mplew.getPacket();
+    }
+
     public static final MaplePacket enableActions() {
         return updatePlayerStats(EMPTY_STATUPDATE, true, 0);
     }

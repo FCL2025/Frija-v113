@@ -88,7 +88,7 @@ public class CharacterTransfer {
             partyid, messengerid, mBookCover, dojo, ACash, MaplePoints,
             mount_itemid, mount_exp, points, vpoints, marriageId,
             familyid, seniorid, junior1, junior2, currentrep, totalrep, expression, constellation, blood, month, day, battleshipHP,prefix,
-            gachexp;
+            gachexp, damageSkin;
     public byte channel, dojoRecord, gender, gmLevel, guildrank, alliancerank, clonez, fairyExp, buddysize, world, initialSpawnPoint, skinColor, mount_level, mount_Fatigue, subcategory;
     public long lastfametime, TranferTime;
     public String name, accountname, BlessOfFairy, chalkboard, charmessage;
@@ -162,6 +162,7 @@ public class CharacterTransfer {
         this.battleshipHP = chr.currentBattleshipHP();
         this.prefix = chr.getPrefix();
         this.gachexp = chr.getGachExp();
+        this.damageSkin = chr.getDamageSkin();
         boolean uneq = false;
         for (int i = 0; i < this.petStore.length; i++) {
             final MaplePet pet = chr.getPet(i);

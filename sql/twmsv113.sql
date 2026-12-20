@@ -3260,6 +3260,7 @@ CREATE TABLE `characters` (
   `beans` int NOT NULL DEFAULT '0',
   `prefix` int DEFAULT '0',
   `gachexp` int NOT NULL DEFAULT '0',
+  `damageskin` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `accountid` (`accountid`),
   KEY `party` (`party`),

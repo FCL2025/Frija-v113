@@ -145,6 +145,7 @@ public class CharacterRepository {
             ret.currentrep = rs.getInt("currentrep");
             ret.totalrep = rs.getInt("totalrep");
             ret.gachexp = rs.getInt("gachexp");
+            ret.damageSkin = rs.getInt("damageskin");
             ret.makeMFC(rs.getInt("familyid"), rs.getInt("seniorid"), rs.getInt("junior1"), rs.getInt("junior2"));
             if (ret.guildid > 0) {
                 ret.mgc = new MapleGuildCharacter(ret);
@@ -694,7 +695,8 @@ public class CharacterRepository {
                             monsterbookcover = ?, dojo_pts = ?, dojoRecord = ?, pets = ?,
                             subcategory = ?, marriageId = ?, currentrep = ?, totalrep = ?,
                             charmessage = ?, expression = ?, constellation = ?, blood = ?,
-                            month = ?, day = ?, beans = ?, prefix = ?, name = ?, gachexp = ?
+                            month = ?, day = ?, beans = ?, prefix = ?, name = ?, gachexp = ?,
+                            damageskin = ?
                     WHERE id = ?
                     """);
             ps.setInt(1, chr.level);
@@ -774,8 +776,9 @@ public class CharacterRepository {
             ps.setInt(40, chr.beans);
             ps.setInt(41, chr.prefix);
             ps.setString(42, chr.name);
-        ps.setInt(43, chr.gachexp);
-            ps.setInt(44, chr.id);
+            ps.setInt(43, chr.gachexp);
+            ps.setInt(44, chr.damageSkin);
+            ps.setInt(45, chr.id);
 
             if (ps.executeUpdate() < 1) {
                 ps.close();

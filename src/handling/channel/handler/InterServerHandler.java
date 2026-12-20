@@ -126,6 +126,7 @@ public class InterServerHandler {
 
         c.send(CharacterPacket.getCharInfo(player));
         DamageCap.sendTo(c);
+        c.send(CharacterPacket.damageSkin(player.getId(), player.getDamageSkin()));
         final boolean gmAutoHide = Boolean.parseBoolean(ServerProperties.getProperty("tms.GmAutoHide", "false").trim());
         if (gmAutoHide && player.isGM()) {
             SkillFactory.getSkill(9001004).getEffect(1).applyTo(player);

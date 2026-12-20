@@ -85,6 +85,7 @@ import handling.world.guild.MapleGuild;
 import handling.world.guild.MapleGuildCharacter;
 import java.lang.ref.WeakReference;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import server.DamageSkin;
 import server.Timer;
 import tools.MockIOSession;
 import scripting.EventInstanceManager;
@@ -159,6 +160,8 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             rank = 1, rankMove = 0, jobRank = 1, jobRankMove = 0, marriageId,
             currentrep, totalrep, gachexp,
             expression, constellation, blood, month, day, beans, prefix;
+    /** See {@link server.DamageSkin}. Written by a command thread and read by everyone who enters the map. */
+    volatile int damageSkin;
     // C10：exp 與 level 的「讀 → 算 → 寫」必須是一步。擊殺者的 handler thread 會經由
     // MapleMonster.killBy → MapleMap.killMonster 對「每一個攻擊者／每一個隊員」呼叫
     // gainExpMonster，所以同一隻角色的 exp 同時被好幾條執行緒加；沒有鎖時 exp += total
@@ -443,6 +446,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         ret.month = ct.month;
         ret.day = ct.day;
         ret.gachexp = ct.gachexp;
+        ret.damageSkin = ct.damageSkin;
         // E10：CharacterTransfer 一直有抄 battleshipHP，只是這裡沒有讀回來。漏掉的
         // 後果不是崩潰而是白吃的補血：Loggedin 稍後用 PlayerBuffStorage 把
         // MONSTER_RIDING 補回去時，registerEffect:832 那個「battleshipHP <= 0 就
@@ -867,6 +871,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
     private void reveal() {
         this.hidden = false;
         map.broadcastMessage(this, CharacterPacket.spawnPlayerMapobject(this), false);
+        map.broadcastMessage(this, CharacterPacket.damageSkin(getId(), damageSkin), false);
 
         for (final MaplePet pet : pets) {
             if (pet.getSummoned()) {
@@ -876,6 +881,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         for (final WeakReference<MapleCharacter> chr : playerClones.getClones()) {
             if (chr.get() != null) {
                 map.broadcastMessage(chr.get(), CharacterPacket.spawnPlayerMapobject(chr.get()), false);
+                map.broadcastMessage(chr.get(), CharacterPacket.damageSkin(chr.get().getId(), damageSkin), false);
             }
         }
         // 隱身時進入地圖不會拿到怪物的控制權，現身後要補上，否則怪物一直不動
@@ -2750,6 +2756,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
     public void sendSpawnData(MapleClient client) {
         if (client.getPlayer().allowedToTarget(this)) {
             client.send(CharacterPacket.spawnPlayerMapobject(this));
+            client.send(CharacterPacket.damageSkin(getId(), damageSkin));
 
             for (final MaplePet pet : pets) {
                 if (pet.getSummoned()) {
@@ -4118,6 +4125,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         ret.guildid = guildid;
         ret.currentrep = currentrep;
         ret.totalrep = totalrep;
+        ret.damageSkin = damageSkin;
         ret.stats = stats;
         ret.playerBuffs.copyForClone(playerBuffs);
         ret.guildrank = guildrank;
@@ -4746,6 +4754,36 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
 
     public void setGachExp(int ge) {
         this.gachexp = ge;
+    }
+
+    public int getDamageSkin() {
+        return damageSkin;
+    }
+
+    /**
+     * Changes the look of this character's damage for everyone on the map, and
+     * of the clones with it. It is saved with the character.
+     *
+     * @param skin {@link DamageSkin#NONE} for the look of the original client
+     * @return false if the client has no such skin
+     */
+    public boolean setDamageSkin(final int skin) {
+        if (!DamageSkin.exists(skin)) {
+            return false;
+        }
+        damageSkin = skin;
+        client.send(CharacterPacket.damageSkin(getId(), skin));
+        if (!hidden) { // Otherwise sent by reveal()
+            map.broadcastMessage(this, CharacterPacket.damageSkin(getId(), skin), false);
+        }
+        for (final WeakReference<MapleCharacter> ref : playerClones.getClones()) {
+            final MapleCharacter chr = ref.get();
+            if (chr != null) {
+                chr.damageSkin = skin;
+                map.broadcastMessage(chr, CharacterPacket.damageSkin(chr.getId(), skin), false);
+            }
+        }
+        return true;
     }
 
     public void fakeRelog() {

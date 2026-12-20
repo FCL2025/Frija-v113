@@ -385,4 +385,24 @@ public class GMCommand {
             return 1;
         }
     }
+
+    /** !damageskin <傷害字型編號>：更換自己的傷害字型，0 是原本的樣子。 */
+    public static class DamageSkin extends CommandExecute {
+
+        @Override
+        public int execute(MapleClient c, String[] splitted) {
+            final Integer skin = CommandProcessorUtil.getIntArg(c, splitted, 1, 0, Integer.MAX_VALUE,
+                    "!damageskin <傷害字型編號>，0 為原本的傷害字型");
+            if (skin == null) {
+                return 0;
+            }
+            if (!c.getPlayer().setDamageSkin(skin)) {
+                c.getPlayer().dropMessage(6, "沒有編號 " + skin + " 的傷害字型。");
+                return 0;
+            }
+            c.getPlayer().dropMessage(6, skin == server.DamageSkin.NONE ? "已恢復原本的傷害字型。"
+                    : ("已更換傷害字型：" + skin + " " + server.DamageSkin.getName(skin)).trim());
+            return 1;
+        }
+    }
 }

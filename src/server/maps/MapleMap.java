@@ -1819,6 +1819,7 @@ public final class MapleMap {
         }
         if (!chr.isHidden()) {
             broadcastMessage(chr, CharacterPacket.spawnPlayerMapobject(chr), false);
+            broadcastMessage(chr, CharacterPacket.damageSkin(chr.getId(), chr.getDamageSkin()), false);
             if (chr.isGM() && speedRunStart > 0) {
                 endSpeedRun();
                 broadcastMessage(ChatPacket.serverNotice(5, "The speed run has ended."));

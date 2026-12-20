@@ -530,6 +530,7 @@ public class MapleStatEffect {
             case 3101005: // arrow bomb
             case 1111005: // coma: sword
             case 1111006: // coma: axe
+            case 11111003: // 氣絕（聖魂劍士）
             case 4221007: // boomerang step
             case 5101002: // Backspin Blow
             case 5101003: // Double Uppercut
@@ -553,6 +554,12 @@ public class MapleStatEffect {
             case 4331005:
                 monsterStatus.put(MonsterStatus.STUN, 1);
                 break;
+            case 1111003: // 黑暗之劍
+            case 1111004: // 黑暗之斧
+            case 11111002: // 黑暗（聖魂劍士）
+                // 數值是客戶端讓怪物打不中的機率（%）。WZ 只有觸發機率與時間，20 是自訂的。
+                monsterStatus.put(MonsterStatus.DARKNESS, 20);
+                break;
             case 4321002:
                 monsterStatus.put(MonsterStatus.DARKNESS, 1);
                 break;
@@ -570,10 +577,12 @@ public class MapleStatEffect {
             case 2221007: // Blizzard
             case 5211005: // Ice Splitter
             case 2121006: // Paralyze
-            case 21120006: // Tempest
             case 22121000:
                 monsterStatus.put(MonsterStatus.FREEZE, Integer.valueOf(1));
                 ret.duration *= 2; // freezing skills are a little strange
+                break;
+            case 21120006: // Tempest，時間照說明，不加倍
+                monsterStatus.put(MonsterStatus.FREEZE, Integer.valueOf(1));
                 break;
             case 2101003: // fp slow
             case 2201003: // il slow
@@ -918,10 +927,10 @@ public class MapleStatEffect {
         if (overTime && !isEnergyCharge()) {
             applyBuffEffect(applyfrom, applyto, primary, newDuration);
         }
-        if (skill) {
-            removeMonsterBuff(applyfrom);
-        }
         if (primary) {
+            if (skill) { // 只做一次，否則範圍內每多一位隊友就多擲一次機率
+                removeMonsterBuff(applyfrom);
+            }
             if ((overTime || isHeal()) && !isEnergyCharge()) {
                 applyBuff(applyfrom, newDuration);
             }
@@ -1505,6 +1514,40 @@ public class MapleStatEffect {
         return mpchange;
     }
 
+    /** 給不走 applyTo 的技能（絕對引力）扣 MP；不夠時不扣並回傳 false。 */
+    public final boolean payMpCost(final MapleCharacter chr) {
+        final int mpchange = calcMPChange(chr, true);
+        if (-mpchange > chr.getStat().getMp()) {
+            return false;
+        }
+        if (mpchange != 0) {
+            chr.addMP(mpchange);
+        }
+        return true;
+    }
+
+    /**
+     * 暗之靈魂的黑暗守護。間隔只有幾秒，所以不蓋掉別的來源給的、數值更高的加持（例如攻擊藥水、龍之魂）。
+     */
+    public final void applyBeholderBuff(final MapleCharacter chr) {
+        final List<Pair<MapleBuffStat, Integer>> wanted = new ArrayList<>(statups.size());
+        for (final Pair<MapleBuffStat, Integer> statup : statups) {
+            final Integer current = chr.getBuffedValue(statup.getLeft());
+            if (current == null || current <= statup.getRight() || chr.getBuffSource(statup.getLeft()) == sourceid) {
+                wanted.add(statup);
+            }
+        }
+        if (wanted.isEmpty()) {
+            return;
+        }
+        chr.getMap().broadcastMessage(chr, CharacterPacket.showBuffeffect(chr.getId(), sourceid, 1), false);
+        chr.cancelEffect(this, true, -1, wanted);
+        chr.getClient().send(BuffPacket.giveBuff(sourceid, duration, wanted, this));
+        final long starttime = System.currentTimeMillis();
+        final ScheduledFuture<?> schedule = Timer.BUFF.schedule(new CancelEffectAction(chr, this, starttime), duration);
+        chr.registerEffect(this, starttime, schedule, wanted);
+    }
+
     private final int alchemistModifyVal(final MapleCharacter chr, final int val, final boolean withX) {
         if (!skill) {
             int offset = chr.getStat().RecoveryUP;
@@ -1616,6 +1659,7 @@ public class MapleStatEffect {
             case 1221003:
             case 1221004:
             case 11111007:
+            case 21111005:
             case 12101005:
             case 4311001:
                 return false;
@@ -2018,7 +2062,7 @@ public class MapleStatEffect {
      * otherwise
      */
     public final boolean makeChanceResult() {
-        return prop == 100 || Randomizer.nextInt(99) < prop;
+        return prop == 100 || Randomizer.nextInt(100) < prop;
     }
 
     public final short getProb() {

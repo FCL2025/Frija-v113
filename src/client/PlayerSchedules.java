@@ -81,8 +81,8 @@ public final class PlayerSchedules {
             dragonBloodSchedule.cancel(false);
         }
         dragonBloodSchedule = Timer.BUFF.register(() -> {
-            if (chr.getStat().getHp() - bloodEffect.getX() > 1) {
-                chr.cancelBuffStats(MapleBuffStat.DRAGONBLOOD);
+            if (chr.getStat().getHp() - bloodEffect.getX() <= 1) { // HP 太少就解除整個技能，包含攻擊力
+                chr.cancelEffectFromBuffStat(MapleBuffStat.DRAGONBLOOD);
             } else {
                 chr.addHP(-bloodEffect.getX());
                 chr.getClient().send(CharacterPacket.showOwnBuffEffect(bloodEffect.getSourceId(), 5));
@@ -172,24 +172,46 @@ public final class PlayerSchedules {
         }
     }
 
-    void checkBerserk() {
+    /**
+     * 黑暗力量的光環。每秒檢查一次 HP，狀態改變就更新；沒變時每 10 秒重送一次，
+     * 讓後來才進地圖的人也看得到。
+     */
+    synchronized void checkBerserk() {
         if (BerserkSchedule != null) {
             BerserkSchedule.cancel(false);
             BerserkSchedule = null;
         }
-
-        final ISkill BerserkX = SkillFactory.getSkill(1320006);
-        final int skilllevel = chr.getSkillLevel(BerserkX);
-        if (skilllevel >= 1) {
-            final MapleStatEffect ampStat = BerserkX.getEffect(skilllevel);
-            chr.getStat().Berserk = chr.getStat().getHp() * 100 / chr.getStat().getMaxHp() <= ampStat.getX();
-            chr.getClient().send(CharacterPacket.showOwnBuffEffect(1320006, 1, (byte) (chr.getStat().Berserk ? 1 : 0)));
-            chr.getMap().broadcastMessage(chr, CharacterPacket.showBuffeffect(chr.getId(), 1320006, 1, (byte) (chr.getStat().Berserk ? 1 : 0)), false);
-
-            BerserkSchedule = Timer.BUFF.schedule(() -> {
-                checkBerserk();
-            }, 10000);
+        if (getBerserkEffect() != null) {
+            updateBerserk(true);
+            final int[] seconds = {0};
+            BerserkSchedule = Timer.BUFF.register(() -> {
+                seconds[0]++;
+                updateBerserk(seconds[0] % 10 == 0);
+            }, 1000, 1000);
         }
+    }
+
+    private MapleStatEffect getBerserkEffect() {
+        final ISkill berserk = SkillFactory.getSkill(1320006);
+        final int level = chr.getSkillLevel(berserk);
+        return level > 0 ? berserk.getEffect(level) : null;
+    }
+
+    private void updateBerserk(final boolean force) {
+        final MapleStatEffect effect = getBerserkEffect();
+        final boolean active = effect != null && chr.isAlive() && isBerserkHp(chr.getStat().getHp(), effect);
+        if (!force && active == chr.getStat().Berserk) {
+            return;
+        }
+        chr.getStat().Berserk = active;
+        final byte flag = (byte) (active ? 1 : 0);
+        chr.getClient().send(CharacterPacket.showOwnBuffEffect(1320006, 1, flag));
+        chr.getMap().broadcastMessage(chr, CharacterPacket.showBuffeffect(chr.getId(), 1320006, 1, flag), false);
+    }
+
+    /** 與客戶端算傷害用的條件相同：HP 在目前最大 HP（含裝備與神聖之火）的 x% 以下。 */
+    private boolean isBerserkHp(final int hp, final MapleStatEffect berserk) {
+        return hp <= chr.getStat().getCurrentMaxHp() * berserk.getX() / 100;
     }
 
     void prepareBeholderEffect() {
@@ -201,16 +223,21 @@ public final class PlayerSchedules {
         }
         ISkill bHealing = SkillFactory.getSkill(1320008);
         final int bHealingLvl = chr.getSkillLevel(bHealing);
-        final int berserkLvl = chr.getSkillLevel(SkillFactory.getSkill(1320006));
 
         if (bHealingLvl > 0) {
             final MapleStatEffect healEffect = bHealing.getEffect(bHealingLvl);
-            int healInterval = healEffect.getX() * 15000;
+            final int healInterval = healEffect.getX() * 1000;
             beholderHealingSchedule = Timer.BUFF.register(() -> {
-                int remhppercentage = (int) Math.ceil((chr.getStat().getHp() * 100.0) / chr.getStat().getMaxHp());
-                if (berserkLvl == 0 || remhppercentage >= berserkLvl + 10) {
-                    chr.addHP(healEffect.getHp());
+                if (!chr.isAlive()) {
+                    return;
                 }
+                // 黑暗力量發動中時，不把 HP 補到門檻以上，免得黑暗力量消失（客戶端也是這個規則）
+                final MapleStatEffect berserk = getBerserkEffect();
+                final int hp = chr.getStat().getHp();
+                if (berserk != null && isBerserkHp(hp, berserk) && !isBerserkHp(hp + healEffect.getHp(), berserk)) {
+                    return;
+                }
+                chr.addHP(healEffect.getHp());
                 chr.getClient().send(CharacterPacket.showOwnBuffEffect(1321007, 2));
                 chr.getMap().broadcastMessage(MapPacket.summonSkill(chr.getId(), 1321007, 5));
                 chr.getMap().broadcastMessage(chr, CharacterPacket.showBuffeffect(chr.getId(), 1321007, 2), false);
@@ -220,9 +247,12 @@ public final class PlayerSchedules {
         final int bBuffLvl = chr.getSkillLevel(bBuff);
         if (bBuffLvl > 0) {
             final MapleStatEffect buffEffect = bBuff.getEffect(bBuffLvl);
-            int buffInterval = buffEffect.getX() * 10000;
+            final int buffInterval = buffEffect.getX() * 1000;
             beholderBuffSchedule = Timer.BUFF.register(() -> {
-                buffEffect.applyTo(chr);
+                if (!chr.isAlive()) {
+                    return;
+                }
+                buffEffect.applyBeholderBuff(chr);
                 chr.getClient().send(CharacterPacket.showOwnBuffEffect(1321007, 2));
                 chr.getMap().broadcastMessage(MapPacket.summonSkill(chr.getId(), 1321007, Randomizer.nextInt(3) + 6));
                 chr.getMap().broadcastMessage(chr, CharacterPacket.showBuffeffect(chr.getId(), 1321007, 2), false);

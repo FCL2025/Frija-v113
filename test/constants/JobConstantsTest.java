@@ -50,6 +50,20 @@ class JobConstantsTest {
     }
 
     @Test
+    @DisplayName("damage reduction and shield guard skills of the warrior jobs")
+    void warriorDefenceSkills() {
+        assertEquals(1120004, JobConstants.getAchillesSkill(112));
+        assertEquals(1220005, JobConstants.getAchillesSkill(122));
+        assertEquals(1320005, JobConstants.getAchillesSkill(132));
+        assertEquals(21120004, JobConstants.getAchillesSkill(2112));
+        assertEquals(0, JobConstants.getAchillesSkill(111), "fourth job only");
+
+        assertEquals(1120005, JobConstants.getShieldGuardSkill(112));
+        assertEquals(1220006, JobConstants.getShieldGuardSkill(122));
+        assertEquals(0, JobConstants.getShieldGuardSkill(132), "a dark knight has no shield skill");
+    }
+
+    @Test
     @DisplayName("isJobLineSkill follows one advancement branch")
     void jobLineSkill() {
         assertTrue(JobConstants.isJobLineSkill(322, 3000000));

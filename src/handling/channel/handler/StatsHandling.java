@@ -89,7 +89,7 @@ public class StatsHandling {
                         int improvingMaxHPLevel = c.getPlayer().getSkillLevel(improvingMaxHP);
                         maxhp += Randomizer.rand(20, 25);
                         if (improvingMaxHPLevel >= 1) {
-                            maxhp += improvingMaxHP.getEffect(improvingMaxHPLevel).getX();
+                            maxhp += improvingMaxHP.getEffect(improvingMaxHPLevel).getY();
                         }
                     } else if ((job >= 200 && job <= 232) || (JobConstants.isEvan(job))) { // Magician
                         maxhp += Randomizer.rand(10, 20);

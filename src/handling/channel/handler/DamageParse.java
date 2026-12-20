@@ -182,7 +182,7 @@ public class DamageParse {
                     if (attack.skill != 1221011) {
                         monster.damage(player, totDamageToOneMonster, true, attack.skill);
                     } else {
-                        monster.damage(player, (monster.getStats().isBoss() ? 199999 : (monster.getHp() - 1)), true, attack.skill);
+                        monster.damage(player, (monster.getStats().isBoss() ? rollHeavensHammerBossDamage(player, monster, attack, theSkill, effect, maxDamagePerMonster, CriticalDamage) : (monster.getHp() - 1)), true, attack.skill);
                     }
                     applyPostDamageRecovery(player, monster, stats, totDamage);
                     // effects
@@ -226,23 +226,8 @@ public class DamageParse {
                         case 4201004: { //steal
                             break;
                         }
-                        //case 21101003: // body pressure
-                        case 21000002: // Double attack
-                        case 21100001: // Triple Attack
-                        case 21100002: // Pole Arm Push
-                        case 21100004: // Pole Arm Smash
-                        case 21110002: // Full Swing
-                        case 21110003: // Pole Arm Toss
-                        case 21110004: // Fenrir Phantom
-                        case 21110006: // Whirlwind
-                        case 21110007: // (hidden) Full Swing - Double Attack
-                        case 21110008: // (hidden) Full Swing - Triple Attack
-                        case 21120002: // Overswing
-                        case 21120005: // Pole Arm finale
-                        case 21120006: // Tempest
-                        case 21120009: // (hidden) Overswing - Double Attack
-                        case 21120010: { // (hidden) Overswing - Triple Attack
-                            applyAranComboMonsterStatus(player, monster, d);
+                        case 21101003: { // 強化連擊的身體攻擊
+                            applyBodyPressureMonsterStatus(player, monster, d);
                             break;
                         }
                         default: //passives attack bonuses
@@ -262,6 +247,11 @@ public class DamageParse {
             }
             d+=113;
         }
+        // 連環吸血：整次攻擊只算一次，最多恢復最大 HP 的 10%
+        final MapleStatEffect comboDrain = player.getStatForBuff(MapleBuffStat.COMBO_DRAIN);
+        if (comboDrain != null && totDamage > 0) {
+            player.addHP((int) Math.min((long) totDamage * comboDrain.getX() / 100, stats.getCurrentMaxHp() / 10));
+        }
         if (attack.skill == 4331003 && totDamageToOneMonster < hpMob) {
             return;
         }
@@ -276,6 +266,18 @@ public class DamageParse {
                 tracker.registerOffense(CheatingOffense.ATTACK_WITHOUT_GETTING_HIT, Integer.toString(tracker.getAttacksWithoutHit()));
             }
         }
+    }
+
+    /**
+     * 鬼神之擊對魔王的傷害。客戶端每一擊只送 1，一般怪是剩下 1 HP，魔王則由這裡照技能的殺傷力計算。
+     */
+    private static long rollHeavensHammerBossDamage(final MapleCharacter player, final MapleMonster monster, final AttackInfo attack, final ISkill theSkill, final MapleStatEffect effect, final double maxDamagePerMonster, final int criticalDamage) {
+        if (monster.isBuffed(MonsterStatus.DAMAGE_IMMUNITY) || monster.isBuffed(MonsterStatus.WEAPON_IMMUNITY) || monster.isBuffed(MonsterStatus.WEAPON_DAMAGE_REFLECT)) {
+            return 1;
+        }
+        final double max = calculateMaxWeaponDamagePerHit(player, monster, attack, theSkill, effect, maxDamagePerMonster, criticalDamage);
+        final double mastery = (player.getStat().passive_mastery() * 5 + 10) / 100.0;
+        return Math.max(1, (long) (max * (mastery + Math.random() * (1.0 - mastery))));
     }
 
     private static boolean checkAttackPreconditions(final AttackInfo attack, final MapleCharacter player, final int attackCount, final MapleStatEffect effect) {
@@ -413,9 +415,6 @@ public class DamageParse {
                 player.healMP(stats.mpRecover);
             }
         }
-        if (player.getBuffedValue(MapleBuffStat.COMBO_DRAIN) != null) {
-            stats.setHp((stats.getHp() + ((int) Math.min(monster.getMobMaxHp(), Math.min(((int) ((double) totDamage * (double) player.getStatForBuff(MapleBuffStat.COMBO_DRAIN).getX() / 100.0)), stats.getMaxHp() / 2)))), true);
-        }
     }
 
     private static void applyVenomStacks(final MapleCharacter player, final MapleMonster monster, final int attackCount, final int d) {
@@ -465,19 +464,10 @@ public class DamageParse {
         }
     }
 
-    private static void applyAranComboMonsterStatus(final MapleCharacter player, final MapleMonster monster, final int d) {
-        if (player.getBuffedValue(MapleBuffStat.WK_CHARGE) != null && !monster.getStats().isBoss()) {
-            final MapleStatEffect eff = player.getStatForBuff(MapleBuffStat.WK_CHARGE);
-            if (eff != null && eff.getSourceId() == 21111005) {
-                monster.applyStatus(player, new MonsterStatusEffect(MonsterStatus.SPEED, eff.getX(), eff.getSourceId(), null, false), false, eff.getY() * 1000 + d, false);
-            }
-        }
-        if (player.getBuffedValue(MapleBuffStat.BODY_PRESSURE) != null && !monster.getStats().isBoss()) {
-            final MapleStatEffect eff = player.getStatForBuff(MapleBuffStat.BODY_PRESSURE);
-
-            if (eff != null && eff.makeChanceResult() && !monster.isBuffed(MonsterStatus.NEUTRALISE)) {
-                monster.applyStatus(player, new MonsterStatusEffect(MonsterStatus.NEUTRALISE, 1, eff.getSourceId(), null, false), false, eff.getX() * 1000 + d, false);
-            }
+    private static void applyBodyPressureMonsterStatus(final MapleCharacter player, final MapleMonster monster, final int d) {
+        final MapleStatEffect eff = player.getStatForBuff(MapleBuffStat.BODY_PRESSURE);
+        if (eff != null && !monster.getStats().isBoss() && !monster.isBuffed(MonsterStatus.NEUTRALISE) && eff.makeChanceResult()) {
+            monster.applyStatus(player, new MonsterStatusEffect(MonsterStatus.NEUTRALISE, 1, eff.getSourceId(), null, false), false, eff.getX() * 1000 + d, false);
         }
     }
 
@@ -509,7 +499,11 @@ public class DamageParse {
                 monster.applyStatus(player, monsterStatusEffect, false, eff.getY() * 1000 + d , false);
             }
         }
-        if (player.getJob() == 121) { // WHITEKNIGHT
+        final MapleStatEffect weaponCharge = player.getStatForBuff(MapleBuffStat.WK_CHARGE);
+        if (weaponCharge != null && weaponCharge.getSourceId() == 21111005 && !monster.getStats().isBoss()) { // 寒冰屬性，普通攻擊也算
+            monster.applyStatus(player, new MonsterStatusEffect(MonsterStatus.SPEED, weaponCharge.getX(), weaponCharge.getSourceId(), null, false), false, weaponCharge.getY() * 1000 + d, false);
+        }
+        if (player.getJob() == 121 || player.getJob() == 122) { // WHITEKNIGHT, PALADIN
             for (int charge : charges) {
                 final ISkill skill = SkillFactory.getSkill(charge);
                 if (player.isBuffFrom(MapleBuffStat.WK_CHARGE, skill)) {
@@ -830,8 +824,10 @@ public class DamageParse {
                     defined = true;
                     break;
                 case 1221011://Heavens Hammer
-                    maximumDamageToMonster = (monster.getStats().isBoss() ? 199999 : monster.getHp() - 1);
-                    defined = true;
+                    if (!monster.getStats().isBoss()) { // 對魔王照一般公式，見 rollHeavensHammerBossDamage
+                        maximumDamageToMonster = monster.getHp() - 1;
+                        defined = true;
+                    }
                     break;
                 case 4211006: // Meso Explosion
                     maximumDamageToMonster = 750000;

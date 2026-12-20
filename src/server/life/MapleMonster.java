@@ -837,7 +837,9 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
         final MonsterStatusEffect oldEffect = stati.get(stat);
         if (oldEffect != null) {
             stati.remove(stat);
-            if (oldEffect.getStati() == null) {
+            // 不停掉的話，新的狀態會在舊的到期時一起消失。
+            // 中毒刻意不動：停掉舊的計時會改變重複施毒時的傷害。
+            if (stat != MonsterStatus.POISON) {
                 oldEffect.cancelTask();
                 oldEffect.cancelPoisonSchedule();
             }

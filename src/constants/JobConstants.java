@@ -74,6 +74,26 @@ public class JobConstants {
         return false;
     }
 
+    /** 武神防禦（狂狼勇士是防禦戰術）：受到的傷害乘以 x / 1000。沒有這種技能的職業回傳 0。 */
+    public static int getAchillesSkill(final int job) {
+        return switch (job) {
+            case 112 -> 1120004;
+            case 122 -> 1220005;
+            case 132 -> 1320005;
+            case 2112 -> 21120004;
+            default -> 0;
+        };
+    }
+
+    /** 究極神盾：擋下近身攻擊時讓怪物昏迷。沒有這個技能的職業回傳 0。 */
+    public static int getShieldGuardSkill(final int job) {
+        return switch (job) {
+            case 112 -> 1120005;
+            case 122 -> 1220006;
+            default -> 0;
+        };
+    }
+
     public static boolean isLinkedAranSkill(final int id) {
         return getLinkedAranSkill(id) != id;
     }

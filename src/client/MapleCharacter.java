@@ -1043,7 +1043,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             }
             List<Pair<MapleBuffStat, Integer>> stat = Collections.singletonList(new Pair<>(MapleBuffStat.COMBO, neworbcount));
             setBuffedValue(MapleBuffStat.COMBO, neworbcount);
-            int duration = ceffect.getDuration();
+            int duration = getStatForBuff(MapleBuffStat.COMBO).getDuration(); // 進階鬥氣自己沒有持續時間
             duration += (int) ((getBuffedStarttime(MapleBuffStat.COMBO) - System.currentTimeMillis()));
 
             client.send(BuffPacket.giveBuff(combo.getId(), duration, stat, ceffect));
@@ -1586,6 +1586,8 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             stats.relocHeal();
         } else if (JobConstants.isElementAmp_Skill(skill.getId())) {
             stats.recalcLocalStats();
+        } else if (skill.getId() == 1320006) {
+            checkBerserk();
         }
 
     }
@@ -1616,6 +1618,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             client.send(CharacterPacket.updateSkills(changed));
             stats.recalcLocalStats();
             stats.relocHeal();
+            checkBerserk();
         }
         return changed.size();
     }
@@ -3318,6 +3321,21 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
 
     public void addCooldown(int skillId, long startTime, long length) {
         coolDowns.put(Integer.valueOf(skillId), new MapleCoolDownValueHolder(skillId, startTime, length));
+    }
+
+    /**
+     * 幾秒的冷卻。World.handleCooldowns 每 3 秒才檢查一次到期，對這麼短的冷卻太粗，所以自己計時；
+     * 換頻道後這個計時就找不到人，由 handleCooldowns 收尾。
+     */
+    public void startShortCooldown(final int skillId, final int seconds) {
+        client.send(CharacterPacket.skillCooldown(skillId, seconds));
+        addCooldown(skillId, System.currentTimeMillis(), seconds * 1000L);
+        server.Timer.BUFF.schedule(() -> {
+            if (skillisCooling(skillId)) {
+                removeCooldown(skillId);
+                client.send(CharacterPacket.skillCooldown(skillId, 0));
+            }
+        }, seconds * 1000L);
     }
 
     public void removeCooldown(int skillId) {

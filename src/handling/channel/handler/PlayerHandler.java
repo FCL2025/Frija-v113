@@ -36,6 +36,8 @@ import client.MapleClient;
 import client.MapleCharacter;
 import client.PlayerStats;
 import client.anticheat.CheatingOffense;
+import client.status.MonsterStatus;
+import client.status.MonsterStatusEffect;
 import handling.channel.ChannelServer;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -215,6 +217,7 @@ public class PlayerHandler {
         int pos_x = 0;
         int pos_y = 0;
         int fake = 0;
+        byte guard = 0; // 究極神盾：0 = 沒擋，1 = 擋下，2 = 擋下身體碰撞
         int mpattack = 0;
         boolean is_pg = false;
         boolean isDeadlyAttack = false;
@@ -232,6 +235,11 @@ public class PlayerHandler {
             oid = slea.readInt();
             attacker = chr.getMap().getMonsterByOid(oid);
             direction = slea.readByte();
+
+            if (slea.available() >= 2) {
+                slea.skip(1); // 反射之盾的反射 %，伺服器自己算
+                guard = slea.readByte();
+            }
 
             if (attacker == null) {
                 return;
@@ -255,7 +263,17 @@ public class PlayerHandler {
         }
 
         if (damage == -1) {
-            fake = 4020002 + ((chr.getJob() / 10 - 40) * 100000);
+            final int guardSkill = JobConstants.getShieldGuardSkill(chr.getJob());
+            if (guardSkill != 0) {
+                fake = guardSkill;
+                final int guardLevel = chr.getSkillLevel(guardSkill);
+                if (guard == 2 && guardLevel > 0 && attacker != null) {
+                    final MapleStatEffect guardEffect = SkillFactory.getSkill(guardSkill).getEffect(guardLevel);
+                    attacker.applyStatus(chr, new MonsterStatusEffect(MonsterStatus.STUN, 1, guardSkill, null, false), false, guardEffect.getDuration(), false);
+                }
+            } else {
+                fake = 4020002 + ((chr.getJob() / 10 - 40) * 100000);
+            }
         } else if (damage < -1 || damage > 60000) {
             AutobanManager.getInstance().addPoints(c, 1000, 60000, "Taking abnormal amounts of damge from " + monsteridfrom + ": " + damage);
             return;
@@ -288,30 +306,17 @@ public class PlayerHandler {
                     is_pg = true;
                 }
             }
-            if (type != -1 && type != -2 && type != -3 && type != -4) {
-                switch (chr.getJob()) {
-                    case 112: {
-                        final ISkill skill = SkillFactory.getSkill(1120004);
-                        if (chr.getSkillLevel(skill) > 0) {
-                            damage = (int) ((skill.getEffect(chr.getSkillLevel(skill)).getX() / 1000.0) * damage);
-                        }
-                        break;
-                    }
-                    case 122: {
-                        final ISkill skill = SkillFactory.getSkill(1220005);
-                        if (chr.getSkillLevel(skill) > 0) {
-                            damage = (int) ((skill.getEffect(chr.getSkillLevel(skill)).getX() / 1000.0) * damage);
-                        }
-                        break;
-                    }
-                    case 132: {
-                        final ISkill skill = SkillFactory.getSkill(1320005);
-                        if (chr.getSkillLevel(skill) > 0) {
-                            damage = (int) ((skill.getEffect(chr.getSkillLevel(skill)).getX() / 1000.0) * damage);
-                        }
-                        break;
-                    }
+            // 客戶端送來的是減免前的傷害（身體碰撞也是），武神防禦與宙斯之盾都要由伺服器扣。
+            if (type != -2 && type != -3 && type != -4) {
+                final int achilles = JobConstants.getAchillesSkill(chr.getJob());
+                final int achillesLevel = achilles == 0 ? 0 : chr.getSkillLevel(achilles);
+                if (achillesLevel > 0) {
+                    damage = (int) ((SkillFactory.getSkill(achilles).getEffect(achillesLevel).getX() / 1000.0) * damage);
                 }
+            }
+            final Integer comboBarrier = chr.getBuffedValue(MapleBuffStat.COMBO_BARRIER);
+            if (comboBarrier != null) {
+                damage = (int) ((comboBarrier / 1000.0) * damage);
             }
             final MapleStatEffect magicShield = chr.getStatForBuff(MapleBuffStat.MAGIC_SHIELD);
             if (magicShield != null) {
@@ -526,17 +531,19 @@ public class PlayerHandler {
             case 1221001:
             case 1321001:
             case 9001020: // GM magnet
+                if (!effect.payMpCost(chr)) {
+                    c.send(CharacterPacket.enableActions());
+                    return;
+                }
                 final byte number_of_mobs = slea.readByte();
                 slea.skip(3);
                 for (int i = 0; i < number_of_mobs; i++) {
-                    int mobId = slea.readInt();
+                    final int mobId = slea.readInt();
+                    final boolean success = slea.readByte() != 0; // 每隻怪都有這個 byte，不讀的話後面全部錯位
 
                     final MapleMonster mob = chr.getMap().getMonsterByOid(mobId);
-                    if (mob != null) {
-                        // 保留作為紀錄：其他版本會對每一隻被吸的怪廣播 showMagnet，v113 不送。
-                        // 陷阱：這一行裡有 slea.readByte()，直接取消註解會在迴圈內每圈多吃 1 byte，
-                        // 迴圈結束後那個 slea.readByte()（下面 showBuffeffect 用的方向值）就會讀錯位置。
-//			chr.getMap().broadcastMessage(chr, MobPacket.showMagnet(mobId, slea.readByte()), chr.getPosition());
+                    if (success && mob != null) {
+                        // 其他版本會在這裡對每一隻被吸的怪廣播 MobPacket.showMagnet，v113 不送。
                         mob.switchController(chr, mob.isControllerHasAggro());
                     }
                 }
@@ -603,6 +610,13 @@ public class PlayerHandler {
                 chr.addCooldown(attack.skill, System.currentTimeMillis(), effect.getCooldown() * 1000);
             }
         }
+        if (attack.skill == 1311006 && !chr.isGM()) { // 龍咆哮：間隔 y 秒
+            if (chr.skillisCooling(attack.skill)) {
+                c.send(CharacterPacket.enableActions());
+                return;
+            }
+            chr.startShortCooldown(attack.skill, effect.getY());
+        }
         attackCount *= (mirror ? 2 : 1);
         if (!energy) {
             if ((chr.getMapId() == 109060000 || chr.getMapId() == 109060002 || chr.getMapId() == 109060004) && attack.skill == 0) {
@@ -649,7 +663,8 @@ public class PlayerHandler {
             if (attack.targets > 0 && attack.skill == 1211002) { // handle charged blow
                 final int advcharge_level = chr.getSkillLevel(SkillFactory.getSkill(1220010));
                 if (advcharge_level > 0) {
-                    if (!SkillFactory.getSkill(1220010).getEffect(advcharge_level).makeChanceResult()) {
+                    // 機率在 x，這個技能沒有 prop，makeChanceResult() 會永遠成立
+                    if (Randomizer.nextInt(100) >= SkillFactory.getSkill(1220010).getEffect(advcharge_level).getX()) {
                         chr.cancelEffectFromBuffStat(MapleBuffStat.WK_CHARGE);
                         chr.cancelEffectFromBuffStat(MapleBuffStat.LIGHTNING_CHARGE);
                     }
@@ -725,6 +740,7 @@ public class PlayerHandler {
 
             switch (attack.skill) {
                 case 21110004: // Ranged but uses attackcount instead
+                case 21120006: // 極冰暴風：同上，對每隻怪送 4 段
                 case 14101006: // Vampure
                     bulletCount = effect.getAttackCount();
                     break;

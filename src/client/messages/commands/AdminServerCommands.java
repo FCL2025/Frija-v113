@@ -212,11 +212,12 @@ public class AdminServerCommands {
         public int execute(MapleClient c, String[] splitted) {
             final MapleEventType type = MapleEventType.getByString(splitted[1]);
             if (type == null) {
-                final StringBuilder sb = new StringBuilder("Wrong 指令規則: ");
+                final StringBuilder sb = new StringBuilder("沒有這個活動，可以輸入的活動名稱：");
                 for (MapleEventType t : MapleEventType.values()) {
-                    sb.append(t.name()).append(",");
+                    sb.append(t.command).append("、");
                 }
-                c.getPlayer().dropMessage(5, sb.toString().substring(0, sb.toString().length() - 1));
+                c.getPlayer().dropMessage(5, sb.substring(0, sb.length() - 1));
+                return 0;
             }
             final String msg = MapleEvent.scheduleEvent(type, c.getChannelServer());
             if (msg.length() > 0) {

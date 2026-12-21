@@ -1196,12 +1196,12 @@ public class AdminPlayerCommands {
         }
     }
 
-    @CommandInfo(category = CommandCategory.QUEST, args = "<玩家> <任務代碼> <NPC 代碼> <自訂資料>", value = "讓本頻道的玩家強制接受任務，不檢查條件。")
+    @CommandInfo(category = CommandCategory.QUEST, args = "<玩家> <任務代碼> <NPC 代碼> [自訂資料]", value = "讓本頻道的玩家強制接受任務，不檢查條件。")
     public static class FStartOther extends CommandExecute {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            MapleQuest.getInstance(Integer.parseInt(splitted[2])).forceStart(c.getChannelServer().getPlayerStorage().getCharacterByName(splitted[1]), Integer.parseInt(splitted[3]), splitted.length >= 4 ? splitted[4] : null);
+            MapleQuest.getInstance(Integer.parseInt(splitted[2])).forceStart(c.getChannelServer().getPlayerStorage().getCharacterByName(splitted[1]), Integer.parseInt(splitted[3]), splitted.length > 4 ? splitted[4] : null);
             return 1;
         }
     }

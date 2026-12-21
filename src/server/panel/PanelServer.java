@@ -220,6 +220,7 @@ public final class PanelServer {
         ScriptsApi.register(router);
         AccountsApi.register(router);
         DataApi.register(router);
+        CommandsApi.register(router);
         server.createContext("/api", router);
         server.createContext("/", new StaticHandler());
         server.start();

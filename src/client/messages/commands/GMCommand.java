@@ -146,6 +146,7 @@ public class GMCommand {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<職業代碼>", value = "將自己轉為指定的職業。")
     public static class Job extends CommandExecute {
 
         @Override
@@ -155,6 +156,7 @@ public class GMCommand {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, value = "將自己的楓幣加到上限。")
     public static class GainMeso extends CommandExecute {
 
         @Override
@@ -164,6 +166,7 @@ public class GMCommand {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<道具代碼> [數量]", value = "取得道具，數量不填時為 1。消耗類以外的道具會上鎖，寵物無法用這個指令取得。")
     public static class Item extends CommandExecute {
 
         @Override
@@ -210,6 +213,7 @@ public class GMCommand {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<等級>", value = "將自己改為指定的等級。")
     public static class Level extends CommandExecute {
 
         @Override
@@ -341,6 +345,7 @@ public class GMCommand {
         }
     }
     
+    @CommandInfo(category = CommandCategory.ITEM, args = "<全部/已裝備道具/武器/消耗/裝飾/其他/特殊>", value = "刪除自己指定欄位的所有道具，無法復原。武器是指整個裝備欄。")
     public static class ClearInv extends CommandExecute {
 
         @Override
@@ -387,6 +392,7 @@ public class GMCommand {
     }
 
     /** !damageskin <傷害字型編號>：更換自己的傷害字型，0 是原本的樣子。 */
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<編號>", value = "更換自己的傷害字型，0 是原本的樣子。")
     public static class DamageSkin extends CommandExecute {
 
         @Override

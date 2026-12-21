@@ -39,6 +39,7 @@ public class AdminItemCommands {
         return PlayerGMRank.ADMIN;
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<商店代碼>", value = "開啟指定的商店。")
     public static class Shop extends CommandExecute {
 
         @Override
@@ -97,6 +98,7 @@ public class AdminItemCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "[all/eqp/eq/u/s/e/c]", value = "解除自己道具的上鎖和不可交易狀態。eqp 是已裝備，eq 是裝備欄，u 是消耗，s 是裝飾，e 是其他，c 是特殊，不填時為全部。")
     public static class UnlockInv extends CommandExecute {
 
         @Override
@@ -265,6 +267,7 @@ public class AdminItemCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<道具代碼> [數量]", value = "將道具掉落在自己的位置，數量不填時為 1。")
     public static class Drop extends CommandExecute {
 
         @Override
@@ -293,6 +296,7 @@ public class AdminItemCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<green/red> <文字>", value = "在地上用字母道具排出文字，只能使用英文和數字。")
     public static class Letter extends CommandExecute {
 
         @Override
@@ -346,6 +350,7 @@ public class AdminItemCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<玩家> <戒指代碼>", value = "給自己和本頻道的玩家一對戒指，並讓兩枚戒指成對。")
     public static class Marry extends CommandExecute {
 
         @Override
@@ -387,6 +392,7 @@ public class AdminItemCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, args = "<玩家> <道具代碼>", value = "查看本頻道玩家身上有幾個指定的道具。")
     public static class ItemCheck extends CommandExecute {
 
         @Override
@@ -408,6 +414,7 @@ public class AdminItemCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<玩家> <道具代碼>", value = "移除本頻道玩家身上所有指定的道具。")
     public static class RemoveItem extends CommandExecute {
 
         @Override
@@ -428,6 +435,7 @@ public class AdminItemCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<玩家> <道具代碼>", value = "將本頻道玩家身上所有指定的道具上鎖。")
     public static class LockItem extends CommandExecute {
 
         @Override
@@ -458,6 +466,7 @@ public class AdminItemCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.PLAYER, value = "脫下目前頻道所有一般玩家身上的裝備。")
     public static class StripEveryone extends CommandExecute {
 
         @Override
@@ -481,6 +490,7 @@ public class AdminItemCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, value = "開啟或關閉目前地圖的怪物掉寶。")
     public static class TDrops extends CommandExecute {
 
         @Override
@@ -490,6 +500,7 @@ public class AdminItemCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, value = "清除目前地圖上的所有掉落物。")
     public static class RemoveDrops extends CommandExecute {
 
         @Override

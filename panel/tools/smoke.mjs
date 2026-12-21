@@ -145,6 +145,11 @@ try {
   check('日誌分頁', /日誌/.test(t))
   await shot('05-logs')
 
+  t = await go('commands')
+  const commands = await api('/api/commands')
+  check('GM 指令', commands.length > 0 && commands.every((c) => t.includes(c.name) && t.includes(c.description)), `${commands.length} 個指令`)
+  await shot('05-commands')
+
   // --- 遊戲設置 -----------------------------------------------------------
   t = await go('game')
   const exp0 = channels[0]?.expRate ?? 1

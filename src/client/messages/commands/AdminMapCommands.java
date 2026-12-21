@@ -47,6 +47,7 @@ public class AdminMapCommands {
         return PlayerGMRank.ADMIN;
     }
 
+    @CommandInfo(category = CommandCategory.MAP, value = "顯示目前的地圖代碼和座標。")
     public static class WhereAmI extends CommandExecute {
 
         @Override
@@ -56,6 +57,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, value = "將目前地圖的所有怪物吸到自己身邊。")
     public static class Vac extends CommandExecute {
 
         @Override
@@ -69,6 +71,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, args = "<音樂路徑>", value = "更換目前地圖的背景音樂，例如 Bgm00/FloralLife。")
     public static class Song extends CommandExecute {
 
         @Override
@@ -78,6 +81,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.PLAYER, value = "讓目前地圖上 GM 以外的玩家全部死亡。")
     public static class KillMap extends CommandExecute {
 
         @Override
@@ -94,6 +98,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, args = "[道具代碼]", value = "開啟或關閉目前地圖的天氣效果。只能使用 512 開頭的天氣道具，不填時為 5120000。")
     public static class PermWeather extends CommandExecute {
 
         @Override
@@ -116,6 +121,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, value = "列出目前地圖上的玩家。")
     public static class WhosThere extends CommandExecute {
 
         @Override
@@ -136,6 +142,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, value = "顯示離自己最近的重生點的名稱、編號和腳本。")
     public static class NearestPortal extends CommandExecute {
 
         @Override
@@ -147,6 +154,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, value = "顯示目前地圖的重生點數量和怪物數量。")
     public static class SpawnDebug extends CommandExecute {
 
         @Override
@@ -156,6 +164,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, args = "<反應爐代碼>", value = "在自己的位置產生反應爐。")
     public static class SReactor extends CommandExecute {
 
         @Override
@@ -169,6 +178,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, args = "<物件編號>", value = "敲擊指定的反應爐。物件編號可以用 !lookreactor 查詢。")
     public static class HReactor extends CommandExecute {
 
         @Override
@@ -178,6 +188,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, args = "<物件編號/all>", value = "移除指定的反應爐，all 是全部。")
     public static class DReactor extends CommandExecute {
 
         @Override
@@ -196,6 +207,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, value = "將目前地圖的所有反應爐還原為最初的狀態。")
     public static class ResetReactor extends CommandExecute {
 
         @Override
@@ -205,6 +217,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, args = "<狀態>", value = "將目前地圖的所有反應爐改為指定的狀態。")
     public static class SetReactor extends CommandExecute {
 
         @Override
@@ -214,6 +227,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, args = "<地點名稱>", value = "用英文地名傳送，例如 henesys。輸入 !goto locations 會列出所有地名。")
     public static class GoTo extends CommandExecute {
 
         private static final HashMap<String, Integer> gotomaps = new HashMap<>();
@@ -305,6 +319,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, args = "[範圍] [地圖代碼]", value = "殺死目前地圖的怪物，不掉寶。範圍以像素計算，填了地圖代碼時範圍無效。")
     public static class KillAll extends CommandExecute {
 
         @Override
@@ -329,6 +344,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, value = "用途和 !killallnospawn 相同。")
     public static class ResetMobs extends CommandExecute {
 
         @Override
@@ -338,6 +354,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, args = "<怪物代碼>", value = "殺死目前地圖上所有指定種類的怪物。")
     public static class KillMonster extends CommandExecute {
 
         @Override
@@ -355,6 +372,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, args = "<物件編號>", value = "殺死指定的一隻怪物，不掉寶。物件編號可以用 !monsterdebug 查詢。")
     public static class KillMonsterByOID extends CommandExecute {
 
         @Override
@@ -369,6 +387,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, args = "<物件編號> <傷害>", value = "對指定的一隻怪物造成傷害。")
     public static class HitMonsterByOID extends CommandExecute {
 
         @Override
@@ -385,6 +404,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, args = "<傷害> [地圖代碼]", value = "對怪物造成傷害。只填傷害時，這個數值同時是範圍，要打到整張地圖請加上地圖代碼。")
     public static class HitAll extends CommandExecute {
 
         @Override
@@ -410,6 +430,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, args = "<傷害> <怪物代碼>", value = "對目前地圖上所有指定種類的怪物造成傷害。")
     public static class HitMonster extends CommandExecute {
 
         @Override
@@ -430,10 +451,12 @@ public class AdminMapCommands {
     }
 
     /** 清除地圖上的掉落物，同 {@code !removedrops}。殺怪並掉寶是 {@link KillAllWithDrops}。 */
+    @CommandInfo(category = CommandCategory.MAP, value = "用途和 !removedrops 相同。")
     public static class KillAllDrops extends AdminItemCommands.RemoveDrops {
     }
 
     /** 殺掉怪物並掉寶；{@link KillAll} 不掉寶。 */
+    @CommandInfo(category = CommandCategory.MONSTER, args = "[範圍] [地圖代碼]", value = "殺死目前地圖的怪物並掉寶。範圍以像素計算，填了地圖代碼時範圍無效。")
     public static class KillAllWithDrops extends CommandExecute {
 
         @Override
@@ -459,6 +482,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, value = "直接清除目前地圖的所有怪物，沒有經驗值也不掉寶。怪物之後仍會重新出現。")
     public static class KillAllNoSpawn extends CommandExecute {
 
         @Override
@@ -469,6 +493,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, args = "[範圍] [地圖代碼]", value = "列出怪物的詳細資料，包含物件編號。填了地圖代碼時範圍無效。")
     public static class MonsterDebug extends CommandExecute {
 
         @Override
@@ -494,6 +519,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, args = "<NPC 代碼>", value = "在自己的位置新增 NPC，伺服器重開後會消失。")
     public static class NPC extends CommandExecute {
 
         @Override
@@ -517,6 +543,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, args = "<NPC 代碼>", value = "在自己的位置新增 NPC 並存入資料庫，伺服器重開後仍然存在。")
     public static class PNPC extends CommandExecute {
 
         @Override
@@ -562,6 +589,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, value = "移除目前地圖上由指令新增的 NPC。不會刪除 !pnpc 存入資料庫的資料，伺服器重開後會再出現。")
     public static class RemoveNPCs extends CommandExecute {
 
         @Override
@@ -571,6 +599,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, value = "列出目前地圖的所有 NPC，包含物件編號、代碼和座標。")
     public static class LookNPC extends CommandExecute {
 
         @Override
@@ -583,6 +612,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, value = "列出目前地圖的所有反應爐，包含物件編號、代碼、座標和狀態。")
     public static class LookReactor extends CommandExecute {
 
         @Override
@@ -595,6 +625,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, value = "列出目前地圖的所有傳送點和目的地。")
     public static class LookPortals extends CommandExecute {
 
         @Override
@@ -606,6 +637,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, args = "<玩家> <NPC 代碼>", value = "用本頻道玩家的外觀，在自己的位置建立玩家 NPC。")
     public static class MakePNPC extends CommandExecute {
 
         @Override
@@ -629,6 +661,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, args = "<玩家> <NPC 代碼>", value = "用途和 !makepnpc 相同，但玩家不在線上也可以。")
     public static class MakeOfflineP extends CommandExecute {
 
         @Override
@@ -653,6 +686,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, args = "<物件編號>", value = "刪除目前地圖上的玩家 NPC。物件編號可以用 !looknpc 查詢。")
     public static class DestroyPNPC extends CommandExecute {
 
         @Override
@@ -675,6 +709,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.NPC, value = "顯示在目前位置新增 NPC 時需要的座標資料。")
     public static class MyNPCPos extends CommandExecute {
 
         @Override
@@ -685,6 +720,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, args = "<怪物代碼> [數量] [hp 數值] [exp 數值] [php 百分比] [pexp 百分比]", value = "在自己的位置召喚怪物，一次最多 500 隻。可以指定 HP 和經驗值，php 和 pexp 是以原本數值的百分比計算。例如 !spawn 100100 5 hp 1000。")
     public static class Spawn extends CommandExecute {
 
         @Override
@@ -736,6 +772,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, args = "[秒數]", value = "在目前地圖顯示倒數計時，不填時為 60 秒。只有顯示，時間到不會發生任何事。")
     public static class Clock extends CommandExecute {
 
         @Override
@@ -782,6 +819,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, args = "<地圖代碼>", value = "將目前地圖上的所有人傳送到指定地圖，包含自己。")
     public static class WarpMapTo extends CommandExecute {
 
         @Override
@@ -800,6 +838,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, args = "<玩家>", value = "將玩家傳送到自己身邊，對方在別的頻道也可以。")
     public static class WarpHere extends CommandExecute {
 
         @Override
@@ -818,6 +857,7 @@ public class AdminMapCommands {
     }
 
     /** 把所有頻道的玩家傳送過來，已經在同一張地圖的不動。 */
+    @CommandInfo(category = CommandCategory.MAP, value = "將所有頻道的玩家傳送到自己身邊。")
     public static class WarpAllHere extends CommandExecute {
 
         @Override
@@ -857,6 +897,7 @@ public class AdminMapCommands {
         victim.changeChannel(c.getChannel());
     }
 
+    @CommandInfo(category = CommandCategory.EVENT, args = "<1-5>", value = "傳送到指定等級的 lolcastle 副本地圖。Settings.ini 的 tms.Events 要包含 lolcastle。")
     public static class LOLCastle extends CommandExecute {
 
         @Override
@@ -872,6 +913,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, args = "<地圖代碼> [傳送點編號]", value = "傳送到指定地圖，可以指定傳送點。")
     public static class Map extends CommandExecute {
 
         @Override
@@ -901,6 +943,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MONSTER, value = "立即補滿目前地圖的怪物。")
     public static class Respawn extends CommandExecute {
 
         @Override
@@ -910,6 +953,7 @@ public class AdminMapCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, value = "重置目前地圖，清除掉落物和 !npc 新增的 NPC，並重新產生怪物和反應爐。")
     public static class ResetMap extends CommandExecute {
 
         @Override

@@ -17,6 +17,7 @@ import { SECTIONS, sectionFromHash, type SectionId } from '@/lib/sections'
 import type { PingResponse } from '@/lib/types'
 import { ActionsSection } from '@/sections/actions'
 import { ChannelsSection } from '@/sections/channels'
+import { CommandsSection } from '@/sections/commands'
 import { DashboardSection } from '@/sections/dashboard'
 import { GameSection } from '@/sections/game'
 import { LogsSection } from '@/sections/logs'
@@ -142,6 +143,7 @@ function Shell({ onLogout }: { onLogout?: () => void }) {
             {section === 'game' && <GameSection />}
             {section === 'actions' && <ActionsSection />}
             {section === 'settings' && <SettingsSection />}
+            {section === 'commands' && <CommandsSection />}
             {section === 'accounts' && (
               <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">載入中…</div>}>
                 <AccountsSection />

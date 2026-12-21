@@ -40,6 +40,7 @@ import java.lang.reflect.Modifier;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -105,6 +106,16 @@ public class CommandProcessor {
                 FileoutputUtil.outputFileError(FileoutputUtil.ScriptEx_Log, ex);
             }
         }
+    }
+
+    /** 所有實際生效的指令。登記只發生在 static 初始化，之後不會再變動，所以任何執行緒都能讀。 */
+    public static Collection<CommandObject> getCommands() {
+        return Collections.unmodifiableCollection(commands.values());
+    }
+
+    /** 指令（包含字首）是否必須打對才會執行。 */
+    public static boolean isExactOnly(String command) {
+        return CommandMatcher.EXACT_ONLY.contains(command.substring(1));
     }
 
     private static void sendDisplayMessage(MapleClient c, String msg, CommandType type) {

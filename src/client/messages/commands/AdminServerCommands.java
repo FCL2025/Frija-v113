@@ -49,6 +49,7 @@ public class AdminServerCommands {
         return PlayerGMRank.ADMIN;
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, value = "關閉並儲存所有頻道的精靈商人。")
     public static class Shutdown_01 extends CommandExecute {
 
         @Override
@@ -62,6 +63,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, value = "立即關閉伺服器。")
     public static class Shutdown_02 extends CommandExecute {
 
         private static Thread t = null;
@@ -79,6 +81,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, args = "<分鐘>", value = "在指定的時間後關閉伺服器，每分鐘公告一次。再輸入一次可以修改剩餘時間。")
     public static class ShutdownTime extends CommandExecute {
 
         private static ScheduledFuture<?> ts = null;
@@ -108,6 +111,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, value = "立即儲存所有頻道的角色資料。")
     public static class saveall extends CommandExecute {
         /**
          * 計數以前是這個指令類別的 private 欄位。{@code CommandProcessor} 反射時每個
@@ -131,6 +135,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, value = "重新讀取要記錄封包的 IP 清單。")
     public static class ReloadIPMonitor extends CommandExecute {
 
         @Override
@@ -141,6 +146,7 @@ public class AdminServerCommands {
 
     }
 
+    @CommandInfo(category = CommandCategory.CHAT, args = "<訊息>", value = "用自己的名字向所有頻道發送公告。")
     public static class Say extends CommandExecute {
 
         @Override
@@ -160,6 +166,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.EVENT, value = "隨機安排一個活動，10 分鐘後自動開始。Settings.ini 的 tms.Events 要包含 AutomatedEvent。")
     public static class StartAutoEvent extends CommandExecute {
 
         @Override
@@ -172,6 +179,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.EVENT, value = "立即開始目前地圖的活動，要先用 !scheduleevent 開放。")
     public static class SetEvent extends CommandExecute {
 
         @Override
@@ -181,6 +189,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.EVENT, value = "關閉活動入場，要在活動地圖內使用。接著用 !setevent 開始活動。")
     public static class StartEvent extends CommandExecute {
 
         @Override
@@ -196,6 +205,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.EVENT, args = "<活動名稱>", value = "在目前頻道開放活動入場並公告。活動名稱可以是採果子、打瓶蓋、奇幻忍耐、魔法森林猜繩子、小小考驗或滾雪球。")
     public static class ScheduleEvent extends CommandExecute {
 
         @Override
@@ -217,6 +227,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHAT, args = "<玩家> <訊息>", value = "用本頻道玩家的名義發送廣播。")
     public static class SpeakMega extends CommandExecute {
 
         @Override
@@ -227,6 +238,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHAT, args = "<玩家> <訊息>", value = "讓本頻道的玩家說出指定的話。")
     public static class Speak extends CommandExecute {
 
         @Override
@@ -242,6 +254,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHAT, args = "<訊息>", value = "讓目前地圖上的其他人都說出指定的話。")
     public static class SpeakMap extends CommandExecute {
 
         @Override
@@ -255,6 +268,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHAT, args = "<訊息>", value = "讓目前頻道的其他人都說出指定的話。")
     public static class SpeakChn extends CommandExecute {
 
         @Override
@@ -268,6 +282,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHAT, args = "<訊息>", value = "讓所有頻道的其他人都說出指定的話。")
     public static class SpeakWorld extends CommandExecute {
 
         @Override
@@ -283,6 +298,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHAT, args = "<訊息>", value = "傳送便條給目前頻道的所有玩家。")
     public static class SendAllNote extends CommandExecute {
 
         @Override
@@ -301,6 +317,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHAT, value = "開啟或關閉廣播道具的禁用狀態。顯示 Enabled 表示已經禁用。")
     public static class TMegaphone extends CommandExecute {
 
         @Override
@@ -312,6 +329,7 @@ public class AdminServerCommands {
     }
 
     /** 所有頻道的限時倍率，時間到自動還原。 */
+    @CommandInfo(category = CommandCategory.SERVER, args = "<經驗/掉寶/楓幣> <倍率> <分鐘>", value = "暫時調整所有頻道的倍率並公告，時間到會自動還原。")
     public static class SetRate extends CommandExecute {
 
         @Override
@@ -332,6 +350,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, args = "<倍率> [all]", value = "調整目前頻道的經驗倍率，加上 all 會套用到所有頻道。伺服器重開後還原。")
     public static class ExpRate extends CommandExecute {
 
         @Override
@@ -353,6 +372,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, args = "<倍率> [all]", value = "調整目前頻道的掉寶倍率，加上 all 會套用到所有頻道。伺服器重開後還原。")
     public static class DropRate extends CommandExecute {
 
         @Override
@@ -374,6 +394,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, args = "<倍率> [all]", value = "調整目前頻道的楓幣倍率，加上 all 會套用到所有頻道。伺服器重開後還原。")
     public static class MesoRate extends CommandExecute {
 
         @Override
@@ -395,6 +416,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, args = "<倍率> [all]", value = "調整目前頻道的點數倍率，加上 all 會套用到所有頻道。伺服器重開後還原。")
     public static class CashRate extends CommandExecute {
 
         @Override
@@ -429,6 +451,7 @@ public class AdminServerCommands {
      return 1;
      }
      }*/
+    @CommandInfo(category = CommandCategory.EVENT, value = "解散目前頻道的所有遠征隊。")
     public static class ClearSquads extends CommandExecute {
 
         @Override
@@ -441,6 +464,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.EVENT, args = "<事件名稱> <屬性> <值>", value = "修改事件和其所有副本的指定屬性。")
     public static class SetInstanceProperty extends CommandExecute {
 
         @Override
@@ -458,6 +482,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.EVENT, args = "<事件名稱> <屬性>", value = "顯示事件所有副本的指定屬性。")
     public static class ListInstanceProperty extends CommandExecute {
 
         @Override
@@ -474,6 +499,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.EVENT, args = "<事件名稱>", value = "列出事件目前進行中的副本，包含人數、怪物數和剩餘時間。")
     public static class ListInstances extends CommandExecute {
 
         @Override
@@ -490,6 +516,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.EVENT, value = "離開目前的副本。")
     public static class LeaveInstance extends CommandExecute {
 
         @Override
@@ -503,6 +530,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.EVENT, args = "<事件名稱> <副本名稱>", value = "加入指定的副本。")
     public static class StartInstance extends CommandExecute {
 
         @Override
@@ -524,6 +552,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.EVENT, value = "顯示自己所在副本的資料。")
     public static class EventInstance extends CommandExecute {
 
         @Override
@@ -538,6 +567,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHAT, args = "[m/c/w] [n/p/l/nv/v/b] <訊息>", value = "發送公告。範圍 m 是目前地圖，c 是目前頻道，w 是所有頻道，不填時為所有頻道。樣式 n 是藍色公告，p 是彈出視窗，l 是廣播，v 是粉紅色，nv 是粉紅色並加上 [Notice]，b 是淺藍色，不填時為藍色公告。")
     public static class Notice extends CommandExecute {
 
         private static int getNoticeType(String typestring) {
@@ -600,6 +630,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHAT, args = "<m/c/w> <訊息>", value = "發送黃色訊息。m 是目前地圖，c 是目前頻道，w 是所有頻道。")
     public static class Yellow extends CommandExecute {
 
         @Override
@@ -627,9 +658,11 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHAT, args = "<m/c/w> <訊息>", value = "用途和 !yellow 相同，並加上自己的名字。")
     public static class Y extends Yellow {
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, value = "重新讀取封包代碼。")
     public static class ReloadOps extends CommandExecute {
 
         @Override
@@ -640,6 +673,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, value = "重新讀取怪物和反應爐的掉寶資料。")
     public static class ReloadDrops extends CommandExecute {
 
         @Override
@@ -650,6 +684,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, value = "重新讀取傳送點腳本。")
     public static class ReloadPortal extends CommandExecute {
 
         @Override
@@ -659,6 +694,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, value = "重新讀取商店資料。")
     public static class ReloadShops extends CommandExecute {
 
         @Override
@@ -668,6 +704,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, value = "重新讀取所有頻道的事件腳本。")
     public static class ReloadEvents extends CommandExecute {
 
         @Override
@@ -684,6 +721,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.SERVER, value = "重新讀取任務資料和任務腳本。")
     public static class ReloadQuests extends CommandExecute {
 
         @Override
@@ -704,6 +742,7 @@ public class AdminServerCommands {
      * after the file is saved; this is the "now, and tell me what happened"
      * version.
      */
+    @CommandInfo(category = CommandCategory.SERVER, value = "重新讀取 Settings.ini 並套用有變更的設定。")
     public static class ReloadSettings extends CommandExecute {
 
         @Override
@@ -728,6 +767,7 @@ public class AdminServerCommands {
     }
 
     /** Reads all WZ data again. {@link server.WzWatcher} does it by itself for the files that change. */
+    @CommandInfo(category = CommandCategory.SERVER, value = "重新讀取所有 WZ 資料。")
     public static class ReloadWz extends CommandExecute {
 
         @Override
@@ -751,6 +791,7 @@ public class AdminServerCommands {
      * player who is mid-dialogue finishes it in the old script and gets the
      * new one on the next one (or at once, with {@code @解卡}).
      */
+    @CommandInfo(category = CommandCategory.SERVER, value = "清除所有腳本的快取，下次執行時重新讀取檔案。")
     public static class ReloadScripts extends CommandExecute {
 
         @Override
@@ -776,6 +817,7 @@ public class AdminServerCommands {
      * harmless: MINA's {@code ExecutorFilter} runs one task per session at a
      * time, so only the GM who typed the command waits.
      */
+    @CommandInfo(category = CommandCategory.SERVER, value = "檢查所有腳本的編碼和語法，並列出不會生效的腳本，大約需要 4 秒。")
     public static class CheckScripts extends CommandExecute {
 
         private static final int MAX_LISTED = 15;
@@ -803,6 +845,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHAT, args = "<訊息>", value = "更換所有頻道畫面上方的跑馬燈訊息。")
     public static class ServerMessage extends CommandExecute {
 
         @Override
@@ -816,6 +859,7 @@ public class AdminServerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, args = "<地圖代碼>", value = "從所有頻道卸載地圖，下次有人進入時重新讀取。地圖上有人時無法使用。")
     public static class ReloadMap extends CommandExecute {
 
         @Override

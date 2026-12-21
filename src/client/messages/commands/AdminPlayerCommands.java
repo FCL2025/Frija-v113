@@ -52,6 +52,7 @@ public class AdminPlayerCommands {
         return PlayerGMRank.ADMIN;
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "將自己的 HP 和 MP 降到 1。")
     public static class LowHP extends CommandExecute {
 
         @Override
@@ -64,6 +65,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "補滿自己的 HP 和 MP。")
     public static class Heal extends CommandExecute {
 
         @Override
@@ -76,6 +78,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.PLAYER, args = "<玩家> <原因>", value = "封鎖玩家的帳號、IP 和 MAC，信箱或 IP 相同的其他帳號也會一起封鎖。")
     public static class HellBan extends Ban {
 
         public HellBan() {
@@ -136,6 +139,7 @@ public class AdminPlayerCommands {
      * against the new level, and the next save stores it), or in the
      * {@code characters} row if they are not.
      */
+    @CommandInfo(category = CommandCategory.PLAYER, args = "<玩家> <0-3>", value = "修改角色的 GM 等級。0 是一般玩家，1 是實習 GM，2 是 GM，3 是管理員。角色不在線上也能修改。")
     public static class SetGM extends CommandExecute {
 
         @Override
@@ -182,6 +186,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.PLAYER, args = "<玩家>", value = "解除 !hellban 的封鎖，信箱或 IP 相同的帳號會一起解除。")
     public static class UnHellBan extends UnBan {
 
         public UnHellBan() {
@@ -239,6 +244,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.PLAYER, args = "<玩家>", value = "只解除玩家的 IP 和 MAC 封鎖，不解除帳號封鎖。")
     public static class UnbanIP extends CommandExecute {
 
         @Override
@@ -266,6 +272,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.PLAYER, args = "<玩家> <原因代碼> <天數>", value = "暫時封鎖本頻道玩家的帳號。IP 和 MAC 也會被封鎖，而且到期後不會自動解除，要用 !unbanip 解除。")
     public static class TempBan extends CommandExecute {
 
         @Override
@@ -315,6 +322,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.PLAYER, args = "<玩家> [更多玩家]", value = "讓本頻道的玩家死亡，可以一次輸入多個名稱。")
     public static class Kill extends CommandExecute {
 
         public int execute(MapleClient c, String[] splitted) {
@@ -341,6 +349,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<技能代碼> [等級] [最高等級]", value = "讓自己學會指定的技能，等級不填時為 1。")
     public static class Skill extends CommandExecute {
 
         @Override
@@ -349,6 +358,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<玩家> <數量>", value = "增加或減少本頻道玩家的名聲，數量可以是負數。")
     public static class Fame extends CommandExecute {
 
         @Override
@@ -385,6 +395,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "補滿目前地圖上所有人的 HP 和 MP。")
     public static class HealHere extends CommandExecute {
 
         @Override
@@ -402,6 +413,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "開啟或關閉自己的無敵狀態。")
     public static class Invincible extends CommandExecute {
 
         @Override
@@ -418,6 +430,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<玩家> <技能代碼> [等級] [最高等級]", value = "讓玩家學會指定的技能，等級不填時為 1。")
     public static class GiveSkill extends CommandExecute {
 
         @Override
@@ -450,6 +463,7 @@ public class AdminPlayerCommands {
     }
 
     /** 所有職業的技能全滿，包含管理員與活動技能。 */
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "將所有職業的技能全部加滿，包含管理員和活動技能。")
     public static class MaxSkills extends CommandExecute {
 
         @Override
@@ -461,6 +475,7 @@ public class AdminPlayerCommands {
     }
 
     /** 目前職業線的技能全滿，包含初心者技能。 */
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "將目前職業線的技能全部加滿，包含初心者技能。")
     public static class MaxSkillsByJob extends CommandExecute {
 
         @Override
@@ -472,6 +487,7 @@ public class AdminPlayerCommands {
     }
 
     /** 同 {@link MaxSkillsByJob}，但不動初心者技能。 */
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "將目前職業線的技能全部加滿，不包含初心者技能。")
     public static class MaxSkillsByJob2 extends CommandExecute {
 
         @Override
@@ -483,6 +499,7 @@ public class AdminPlayerCommands {
     }
 
     /** 移除自己的所有技能。 */
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "清除自己的所有技能。")
     public static class ClearSkills extends CommandExecute {
 
         @Override
@@ -493,6 +510,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "[點數]", value = "設定自己目前職業剩餘的技能點數，不填時為 1。")
     public static class SP extends CommandExecute {
 
         @Override
@@ -503,6 +521,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<點數>", value = "設定自己剩餘的能力點數。")
     public static class AP extends CommandExecute {
 
         @Override
@@ -547,6 +566,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<數值>", value = "設定自己的力量。")
     public static class Str extends SetStat {
 
         public Str() {
@@ -554,6 +574,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<數值>", value = "設定自己的敏捷。")
     public static class Dex extends SetStat {
 
         public Dex() {
@@ -561,6 +582,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<數值>", value = "設定自己的智力。")
     public static class Int extends SetStat {
 
         public Int() {
@@ -568,6 +590,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<數值>", value = "設定自己的幸運。")
     public static class Luk extends SetStat {
 
         public Luk() {
@@ -575,6 +598,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<數值>", value = "設定自己的最大 HP，並補滿 HP。")
     public static class HP extends SetStat {
 
         public HP() {
@@ -582,6 +606,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<數值>", value = "設定自己的最大 MP，並補滿 MP。")
     public static class MP extends SetStat {
 
         public MP() {
@@ -590,6 +615,7 @@ public class AdminPlayerCommands {
     }
 
     /** 四項能力值與 HP、MP 上限全滿，不改等級。 */
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "將自己的四項能力值和最大 HP、MP 全部加到上限，不改變等級。")
     public static class MaxStats extends CommandExecute {
 
         @Override
@@ -601,6 +627,7 @@ public class AdminPlayerCommands {
     }
 
     /** 四項能力值與 HP、MP 上限回到新角色的數值，不改等級，也不退回能力點數。 */
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "將自己的四項能力值和最大 HP、MP 還原為新角色的數值，不退回能力點數。")
     public static class MinStats extends CommandExecute {
 
         @Override
@@ -617,6 +644,7 @@ public class AdminPlayerCommands {
     }
 
     /** 對自己施放管理員技能：終極祈禱、終極祝福、hyper body、終極輕功。 */
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "對自己施放管理員的增益技能：終極祈禱、終極祝福、hyper body 和終極輕功。")
     public static class Buff extends CommandExecute {
 
         @Override
@@ -628,6 +656,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "取消自己身上的所有增益效果。")
     public static class CancelBuffs extends CommandExecute {
 
         @Override
@@ -637,6 +666,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<數量>", value = "增加自己的楓幣，負數則減少。")
     public static class Mesos extends CommandExecute {
 
         @Override
@@ -653,6 +683,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<玩家> <數量>", value = "增加玩家的楓幣，負數則減少。")
     public static class GiveMeso extends CommandExecute {
 
         @Override
@@ -671,6 +702,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<玩家> <數量>", value = "增加玩家的 CASH 點數，負數則減少。")
     public static class 發點數 extends CommandExecute {
 
         @Override
@@ -690,6 +722,7 @@ public class AdminPlayerCommands {
     }
 
     /** 發點數給所有線上玩家，包含在購物商城和拍賣裡的。 */
+    @CommandInfo(category = CommandCategory.ITEM, args = "<數量>", value = "增加所有線上玩家的 CASH 點數，包含在購物商城和拍賣裡的人，負數則減少。")
     public static class 全服發點數 extends CommandExecute {
 
         @Override
@@ -720,6 +753,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<髮型代碼>", value = "更換自己的髮型。")
     public static class Hair extends CommandExecute {
 
         @Override
@@ -728,6 +762,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, args = "<臉型代碼>", value = "更換自己的臉型。")
     public static class Face extends CommandExecute {
 
         @Override
@@ -768,6 +803,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<數量>", value = "增加自己的 CASH 點數，負數則減少。")
     public static class GainCash extends CommandExecute {
 
         @Override
@@ -781,6 +817,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<數量>", value = "增加自己的楓葉點數，負數則減少。")
     public static class GainMP extends CommandExecute {
 
         @Override
@@ -794,6 +831,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<數量>", value = "增加自己的 points 點數，負數則減少。")
     public static class GainP extends CommandExecute {
 
         @Override
@@ -807,6 +845,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<數量>", value = "增加自己的 vpoints 點數，負數則減少。")
     public static class GainVP extends CommandExecute {
 
         @Override
@@ -820,6 +859,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "讓自己升一級。")
     public static class LevelUp extends CommandExecute {
 
         @Override
@@ -846,6 +886,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, args = "<玩家>", value = "查看本頻道玩家的 points 點數。")
     public static class CheckPoint extends CommandExecute {
 
         @Override
@@ -864,6 +905,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<玩家> <數量>", value = "增加本頻道玩家的 points 點數，負數則減少。")
     public static class GivePoint extends CommandExecute {
 
         @Override
@@ -883,6 +925,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, args = "<玩家>", value = "查看本頻道玩家的 vpoints 點數。")
     public static class CheckVPoint extends CommandExecute {
 
         @Override
@@ -901,6 +944,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<玩家> <數量>", value = "增加本頻道玩家的 vpoints 點數，負數則減少。")
     public static class GiveVPoint extends CommandExecute {
 
         @Override
@@ -920,6 +964,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.PLAYER, args = "<狀態> [玩家] <等級>", value = "對玩家施加異常狀態，不填玩家時對整張地圖的人施加。狀態可以是 SEAL、DARKNESS、WEAKEN、STUN、CURSE、POISON、SLOW、SEDUCE、REVERSE、ZOMBIFY、POTION、SHADOW、BLIND 或 FREEZE。")
     public static class Disease extends CommandExecute {
 
         @Override
@@ -985,6 +1030,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.ITEM, args = "<數量>", value = "增加所有頻道玩家的楓幣，負數則減少。")
     public static class MesoEveryone extends CommandExecute {
 
         @Override
@@ -998,6 +1044,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "產生一個自己的分身。")
     public static class CloneMe extends CommandExecute {
 
         @Override
@@ -1007,6 +1054,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "移除自己的所有分身。")
     public static class DisposeClones extends CommandExecute {
 
         @Override
@@ -1017,6 +1065,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, args = "<玩家>", value = "顯示本頻道玩家的詳細狀態，包含 HP、MP、攻擊力、能力值、經驗值、延遲和 IP。")
     public static class CharInfo extends CommandExecute {
 
         @Override
@@ -1097,6 +1146,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUEST, args = "<任務代碼>", value = "放棄自己進行中的任務。")
     public static class ResetQuest extends CommandExecute {
 
         @Override
@@ -1106,6 +1156,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUEST, args = "<任務代碼> <NPC 代碼>", value = "讓自己接受任務，需要符合任務條件。")
     public static class StartQuest extends CommandExecute {
 
         @Override
@@ -1115,6 +1166,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUEST, args = "<任務代碼> <NPC 代碼> <獎勵選項>", value = "讓自己完成任務並取得獎勵，需要符合任務條件。")
     public static class CompleteQuest extends CommandExecute {
 
         @Override
@@ -1124,6 +1176,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUEST, args = "<任務代碼> <NPC 代碼> [自訂資料]", value = "讓自己強制接受任務，不檢查條件。")
     public static class FStartQuest extends CommandExecute {
 
         @Override
@@ -1133,6 +1186,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUEST, args = "<任務代碼> <NPC 代碼>", value = "讓自己強制完成任務，不檢查條件，也不會取得獎勵。")
     public static class FCompleteQuest extends CommandExecute {
 
         @Override
@@ -1142,6 +1196,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUEST, args = "<玩家> <任務代碼> <NPC 代碼> <自訂資料>", value = "讓本頻道的玩家強制接受任務，不檢查條件。")
     public static class FStartOther extends CommandExecute {
 
         @Override
@@ -1151,6 +1206,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUEST, args = "<玩家> <任務代碼> <NPC 代碼>", value = "讓本頻道的玩家強制完成任務，不檢查條件，也不會取得獎勵。")
     public static class FCompleteOther extends CommandExecute {
 
         @Override
@@ -1160,6 +1216,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "重新載入自己的角色和目前地圖，效果類似重新登入。")
     public static class FakeRelog extends CommandExecute {
 
         @Override
@@ -1172,6 +1229,7 @@ public class AdminPlayerCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.PLAYER, args = "<m/c/w>", value = "將 GM 以外的玩家全部踢下線。m 是目前地圖，c 是目前頻道，w 是所有頻道。")
     public static class DCAll extends CommandExecute {
 
         @Override

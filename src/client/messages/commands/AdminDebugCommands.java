@@ -55,6 +55,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<SQL 指令>", value = "直接在資料庫執行 SQL 指令，只能用於修改資料，不會顯示查詢結果。無法復原，請小心使用。")
     public static class SQL extends CommandExecute {
 
         @Override
@@ -69,6 +70,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.PLAYER, args = "<玩家>", value = "開始或停止記錄本頻道玩家送出的封包，內容寫入 Logs/MonitorLogs。")
     public static class Monitor extends CommandExecute {
 
         @Override
@@ -90,6 +92,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, value = "列出被外掛偵測記錄到的玩家和次數。")
     public static class Cheaters extends CommandExecute {
 
         @Override
@@ -103,6 +106,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, value = "顯示各頻道和全伺服器的連線人數。")
     public static class Connected extends CommandExecute {
 
         @Override
@@ -131,6 +135,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "[關鍵字]", value = "列出伺服器的執行緒，可以用關鍵字篩選。")
     public static class Threads extends CommandExecute {
 
         @Override
@@ -151,6 +156,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<執行緒編號>", value = "顯示執行緒的堆疊。編號可以用 !threads 查詢。")
     public static class ShowTrace extends CommandExecute {
 
         @Override
@@ -169,6 +175,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<偵測項目>", value = "開啟或關閉一項外掛偵測，例如 FASTATTACK。")
     public static class ToggleOffense extends CommandExecute {
 
         @Override
@@ -183,6 +190,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, value = "顯示伺服器已經運作多久。")
     public static class Uptime extends CommandExecute {
 
         @Override
@@ -192,6 +200,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, args = "<npc/mob/item/map/skill> <名稱>", value = "用名稱查詢 NPC、怪物、道具、地圖或技能的代碼。")
     public static class Find extends CommandExecute {
 
         @Override
@@ -310,18 +319,22 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, args = "<npc/mob/item/map/skill> <名稱>", value = "用途和 !find 相同。")
     public static class ID extends Find {
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, args = "<npc/mob/item/map/skill> <名稱>", value = "用途和 !find 相同。")
     public static class LookUp extends Find {
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, args = "<npc/mob/item/map/skill> <名稱>", value = "用途和 !find 相同。")
     public static class Search extends Find {
     }
 
     /**
      * 開啟檢索工具（npc/AdvancedSearch.js）找道具或地圖：!sea [item|map] [名稱或 ID]。
      */
+    @CommandInfo(category = CommandCategory.QUERY, args = "[item/map] [名稱或代碼]", value = "開啟檢索工具，點選結果就能取得道具或傳送到地圖。")
     public static class Sea extends CommandExecute {
 
         @Override
@@ -344,6 +357,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<代碼>", value = "測試精靈商人的購買錯誤訊息。")
     public static class Test2 extends CommandExecute {
 
         @Override
@@ -354,6 +368,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<封包內容>", value = "將十六進位的封包傳送給自己的客戶端。")
     public static class Packet extends CommandExecute {
 
         @Override
@@ -367,6 +382,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<封包內容>", value = "將十六進位的封包當成自己送出的，交給伺服器處理。")
     public static class PacketToServer extends CommandExecute {
 
         @Override
@@ -380,6 +396,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, value = "開始記錄伺服器的 CPU 使用情況。")
     public static class StartProfiling extends CommandExecute {
 
         @Override
@@ -398,6 +415,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "[檔案名稱]", value = "停止記錄 CPU 使用情況並存檔，不填時存到 odinprofile.txt。檔案已經存在時無法使用。")
     public static class StopProfiling extends CommandExecute {
 
         @Override
@@ -444,6 +462,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<秒數>", value = "測試 EVENT 計時器，時間到會顯示訊息。")
     public static class TestEventTimer extends TestTimer {
 
         public TestEventTimer() {
@@ -451,6 +470,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<秒數>", value = "測試 CLONE 計時器，時間到會顯示訊息。")
     public static class TestCloneTimer extends TestTimer {
 
         public TestCloneTimer() {
@@ -458,6 +478,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<秒數>", value = "測試 ETC 計時器，時間到會顯示訊息。")
     public static class TestEtcTimer extends TestTimer {
 
         public TestEtcTimer() {
@@ -465,6 +486,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<秒數>", value = "測試 MOB 計時器，時間到會顯示訊息。")
     public static class TestMobTimer extends TestTimer {
 
         public TestMobTimer() {
@@ -472,6 +494,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<秒數>", value = "測試 MAP 計時器，時間到會顯示訊息。")
     public static class TestMapTimer extends TestTimer {
 
         public TestMapTimer() {
@@ -479,6 +502,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<秒數>", value = "測試 WORLD 計時器，時間到會顯示訊息。")
     public static class TestWorldTimer extends TestTimer {
 
         public TestWorldTimer() {
@@ -486,6 +510,7 @@ public class AdminDebugCommands {
         }
     }
 
+    @CommandInfo(category = CommandCategory.DEBUG, args = "<秒數>", value = "測試 BUFF 計時器，時間到會顯示訊息。")
     public static class TestBuffTimer extends TestTimer {
 
         public TestBuffTimer() {

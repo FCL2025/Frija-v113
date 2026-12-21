@@ -42,6 +42,16 @@ public class CommandObject {
         return exe.execute(c, splitted);
     }
 
+    /** 指令名稱，包含字首。 */
+    public String getName() {
+        return command;
+    }
+
+    /** 指令的說明；沒有時為 null。 */
+    public CommandInfo getInfo() {
+        return exe.getClass().getAnnotation(CommandInfo.class);
+    }
+
     public CommandType getType() {
         return exe.getType();
     }

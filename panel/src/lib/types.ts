@@ -529,3 +529,15 @@ export interface WriteResponse {
   position?: number
   reloaded?: 'drops' | 'shops' | 'cashshop'
 }
+
+/** GET /api/commands 的一項，已依分類排序 */
+export interface CommandDoc {
+  /** 包含字首，例如 `!ban` */
+  name: string
+  args: string
+  description: string
+  category: string
+  gmLevel: number
+  /** 打錯或沒打完整時不會自動辨識 */
+  exactOnly: boolean
+}

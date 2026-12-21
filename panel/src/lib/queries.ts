@@ -15,6 +15,7 @@ import type {
   CharacterPatch,
   CharacterRow,
   CharacterUpdateResponse,
+  CommandDoc,
   DropPatch,
   DropsResponse,
   GlobalDropPatch,
@@ -62,6 +63,7 @@ export const queryKeys = {
   channels: ['channels'] as const,
   players: ['players'] as const,
   logFiles: ['logs'] as const,
+  commands: ['commands'] as const,
   logTail: (name: string, lines: number) => ['logs', name, lines] as const,
 }
 
@@ -78,6 +80,15 @@ export function useStatus() {
     queryKey: queryKeys.status,
     queryFn: () => apiFetch<StatusResponse>('/api/status'),
     refetchInterval: useRefetchInterval(INTERVALS.status),
+  })
+}
+
+export function useCommands() {
+  return useQuery({
+    queryKey: queryKeys.commands,
+    queryFn: () => apiFetch<CommandDoc[]>('/api/commands'),
+    // 指令寫在程式裡，伺服器執行期間不會變
+    staleTime: Infinity,
   })
 }
 

@@ -19,6 +19,7 @@ public class InternCommand {
         return ServerConstants.PlayerGMRank.INTERN;
     }
         
+    @CommandInfo(category = CommandCategory.PLAYER, args = "<玩家> <原因>", value = "永久封鎖玩家的帳號。GM 等級 2 以上使用時，會一起封鎖 IP 和 MAC。對方在別的頻道時不會立即斷線。")
     public static class Ban extends CommandExecute {
 
         protected boolean hellban = false;
@@ -62,6 +63,7 @@ public class InternCommand {
         }
     }
 
+    @CommandInfo(category = CommandCategory.PLAYER, args = "<玩家>", value = "解除帳號封鎖，並一起解除 IP 和 MAC 封鎖。")
     public static class UnBan extends CommandExecute {
 
         protected boolean hellban = false;
@@ -108,6 +110,7 @@ public class InternCommand {
         }
     }
 
+    @CommandInfo(category = CommandCategory.PLAYER, args = "[-f] <玩家>", value = "將本頻道的玩家踢下線。加上 -f 會強制清除角色的登入狀態，用於卡住的角色。")
     public static class DC extends CommandExecute {
 
         @Override
@@ -132,10 +135,12 @@ public class InternCommand {
             }
         }
     }
+    @CommandInfo(category = CommandCategory.QUERY, args = "<玩家>", value = "查看玩家的等級、職業、名聲、位置、能力值和楓幣。對方會收到被觀察的通知，也不能查看 GM 等級比你高的人。")
     public static class spy extends GMCommand.spy {
     }
 
     /** 切換玩家的禁言狀態。換頻道或重新登入都不會解除，伺服器重開後清空。 */
+    @CommandInfo(category = CommandCategory.PLAYER, args = "<玩家>", value = "禁言玩家，再輸入一次就會解除。重新登入不會解除，伺服器重開後才會清空。")
     public static class Mute extends CommandExecute {
 
         @Override
@@ -160,6 +165,7 @@ public class InternCommand {
     }
 
     /** 禁言目前地圖上的一般玩家；全部都已禁言時改為全部解除。 */
+    @CommandInfo(category = CommandCategory.PLAYER, value = "禁言目前地圖上的所有一般玩家。全部都已禁言時，會改為全部解除。")
     public static class MuteMap extends CommandExecute {
 
         @Override
@@ -185,6 +191,7 @@ public class InternCommand {
         }
     }
 
+    @CommandInfo(category = CommandCategory.QUERY, value = "只列出目前頻道的線上角色名稱。")
     public static class online1 extends CommandExecute {
 
         @Override
@@ -195,6 +202,7 @@ public class InternCommand {
         }
     }
     
+    @CommandInfo(category = CommandCategory.QUERY, value = "列出目前頻道的線上角色，包含 ID、等級、職業和地圖。GM 等級比你高的不會列出。")
     public static class online extends CommandExecute {
 
         @Override
@@ -228,6 +236,7 @@ public class InternCommand {
         }
     }
 
+    @CommandInfo(category = CommandCategory.MAP, args = "<地圖代碼/玩家> [地圖代碼]", value = "只填地圖代碼時，自己傳送到該地圖。只填玩家時，自己傳送到對方身邊，對方在別的頻道也可以。兩個都填時，將本頻道的玩家傳送到該地圖。")
     public static class Warp extends CommandExecute {
 
         @Override
@@ -264,6 +273,7 @@ public class InternCommand {
             return 1;
         }
     }
+    @CommandInfo(category = CommandCategory.CHAT, args = "<訊息>", value = "傳送訊息給所有線上的 GM。")
     public static class CnGM extends CommandExecute {
 
         @Override
@@ -275,6 +285,7 @@ public class InternCommand {
         }
     }
     
+        @CommandInfo(category = CommandCategory.CHARACTER, value = "開啟管理員隱身。")
         public static class Hide extends CommandExecute {
 
         @Override
@@ -285,6 +296,7 @@ public class InternCommand {
         }
     }
 
+    @CommandInfo(category = CommandCategory.CHARACTER, value = "解除管理員隱身。")
     public static class UnHide extends CommandExecute {
 
         @Override

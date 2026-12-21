@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Code2, Database, FileText, LayoutDashboard, Radio, Settings2, SlidersHorizontal, UserCog, Users, Zap } from 'lucide-react'
+import { Code2, Database, FileText, LayoutDashboard, Radio, Settings2, SlidersHorizontal, Terminal, UserCog, Users, Zap } from 'lucide-react'
 
 export type SectionId =
   | 'dashboard'
@@ -12,8 +12,9 @@ export type SectionId =
   | 'scripts'
   | 'accounts'
   | 'data'
+  | 'commands'
 
-export type SectionGroup = '監控' | '管理'
+export type SectionGroup = '監控' | '管理' | '說明'
 
 export interface SectionMeta {
   id: SectionId
@@ -33,9 +34,10 @@ export const SECTIONS: readonly SectionMeta[] = [
   { id: 'accounts', label: '帳號與角色', icon: UserCog, group: '管理' },
   { id: 'data', label: '掉寶與商店', icon: Database, group: '管理' },
   { id: 'scripts', label: '腳本', icon: Code2, group: '管理' },
+  { id: 'commands', label: 'GM 指令', icon: Terminal, group: '說明' },
 ]
 
-export const SECTION_GROUPS: readonly SectionGroup[] = ['監控', '管理']
+export const SECTION_GROUPS: readonly SectionGroup[] = ['監控', '管理', '說明']
 
 export const DEFAULT_SECTION: SectionId = 'dashboard'
 

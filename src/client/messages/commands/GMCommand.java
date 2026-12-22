@@ -15,6 +15,7 @@ import handling.world.Find;
 import java.util.Map.Entry;
 import server.MapleInventoryManipulator;
 import server.MapleItemInformationProvider;
+import server.MaxLevel;
 import server.maps.MapleMap;
 import tools.ArrayMap;
 import tools.Pair;
@@ -210,7 +211,7 @@ public class GMCommand {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            c.getPlayer().setLevel(Short.parseShort(splitted[1]));
+            c.getPlayer().setLevel((short) Math.clamp(Integer.parseInt(splitted[1]), 1, MaxLevel.get()));
             c.getPlayer().levelUp();
             // 原本等級的經驗值可能比新等級所需的還多，留著會在下一次獲得經驗時連升好幾級
             if (c.getPlayer().getExp() < 0 || c.getPlayer().getExp() >= GameConstants.getExpNeededForLevel(c.getPlayer().getLevel())) {

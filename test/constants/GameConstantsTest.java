@@ -49,6 +49,11 @@ class GameConstantsTest {
         assertEquals(0, GameConstants.getExpNeededForLevel(0));
         assertEquals(15, GameConstants.getExpNeededForLevel(1));
         assertEquals(Integer.MAX_VALUE, GameConstants.getExpNeededForLevel(-1));
+        // The value in the table of the client
+        assertEquals(2420993, GameConstants.getExpNeededForLevel(73));
+        // The launcher uses the same from level 200 on, the client has no value for it
+        assertEquals(2011069705, GameConstants.getExpNeededForLevel(199));
+        assertEquals(Integer.MAX_VALUE, GameConstants.getExpNeededForLevel(200));
         assertEquals(Integer.MAX_VALUE, GameConstants.getExpNeededForLevel(10_000));
 
         int previous = -1;

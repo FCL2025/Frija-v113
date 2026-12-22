@@ -30,6 +30,7 @@ import server.Randomizer;
 import server.Timer;
 import server.quest.MapleQuest;
 import server.life.MapleLifeFactory;
+import server.MaxLevel;
 import tools.packet.EventPacket;
 import tools.packet.MapPacket;
 
@@ -407,7 +408,7 @@ public class Event_PyramidSubway {
         final ChannelServer ch = c.getClient().getChannelServer();
         if (thisStage >= 2) {
             map = ch.getMapFactory().getMap(910330001);
-            changeMap(c, map, 1, 200, 1);
+            changeMap(c, map, 1, MaxLevel.MAX, 1);
             return true;
         }
         final int nextmapid = 910320100 + ((thisStage + 1) * 100);
@@ -415,7 +416,7 @@ public class Event_PyramidSubway {
             map = ch.getMapFactory().getMap(nextmapid + i);
             if (map.getCharactersSize() == 0) {
                 clearMap(map, false);
-                changeMap(c, map, 1, 200, 1); //any level because they could level
+                changeMap(c, map, 1, MaxLevel.MAX, 1); //any level because they could level
                 return true;
             }
         }
@@ -434,7 +435,7 @@ public class Event_PyramidSubway {
                 break;
             case 3:
                 minLevel = 61;
-                maxLevel = 200;
+                maxLevel = MaxLevel.MAX;
                 break;
         }
         final ChannelServer ch = c.getClient().getChannelServer();
@@ -473,7 +474,7 @@ public class Event_PyramidSubway {
         final ChannelServer ch = c.getClient().getChannelServer();
         if (thisStage >= 4) {
             map = ch.getMapFactory().getMap(926020001 + difficulty);
-            changeMap(c, map, 1, 200, 1);
+            changeMap(c, map, 1, MaxLevel.MAX, 1);
             return true;
         }
         final int nextmapid = 926010100 + ((thisStage + 1) * 100) + (difficulty * 1000);
@@ -481,7 +482,7 @@ public class Event_PyramidSubway {
             map = ch.getMapFactory().getMap(nextmapid + i);
             if (map.getCharactersSize() == 0) {
                 clearMap(map, false);
-                changeMap(c, map, 1, 200, 1); //any level because they could level
+                changeMap(c, map, 1, MaxLevel.MAX, 1); //any level because they could level
                 return true;
             }
         }

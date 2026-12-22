@@ -152,6 +152,7 @@ public class CharacterPacket {
         int maxHp = 0;
         int mp = 0;
         int maxMp = 0;
+        int level = 0;
 
         for (final Pair<MapleStat, Integer> statupdate : mystats) {
             value = statupdate.getLeft().getValue();
@@ -169,6 +170,9 @@ public class CharacterPacket {
                 } else if (statupdate.getLeft() == MapleStat.MAXMP) {
                     maxMp = statupdate.getRight();
                     mplew.writeShort(HpTail.toShort(maxMp));
+                } else if (statupdate.getLeft() == MapleStat.LEVEL) {
+                    level = statupdate.getRight();
+                    mplew.write(LevelTail.toByte(level));
                 } else if (value == 0x1) {
                     mplew.writeShort(statupdate.getRight().shortValue());
                 } else if (value <= 0x4) {
@@ -188,6 +192,7 @@ public class CharacterPacket {
                 }
             }
         }
+        LevelTail.write(mplew, level);
         HpTail.write(mplew, hp, maxHp, mp, maxMp);
         return mplew.getPacket();
     }
@@ -206,7 +211,7 @@ public class CharacterPacket {
             for (int i = 0; i < chr.getRemainingSps().length; i++) {
                 if (chr.getRemainingSp(i) > 0) {
                     mplew.write(i + 1);
-                    mplew.write(chr.getRemainingSp(i));
+                    mplew.write(Math.min(chr.getRemainingSp(i), 255));
                 }
             }
         } else {
@@ -322,7 +327,7 @@ public class CharacterPacket {
 
         mplew.writeShort(SendPacketOpcode.SPAWN_PLAYER.getValue());
         mplew.writeInt(chr.getId());
-        mplew.write(chr.getLevel());
+        mplew.write(LevelTail.toByte(chr.getLevel()));
         mplew.writeMapleAsciiString(chr.getName());
         String Prefix = "";
         if (chr.getPrefix() == 1) {
@@ -753,7 +758,7 @@ public class CharacterPacket {
 
         mplew.writeShort(SendPacketOpcode.CHAR_INFO.getValue());
         mplew.writeInt(chr.getId());
-        mplew.write(chr.getLevel());
+        mplew.write(LevelTail.toByte(chr.getLevel()));
         mplew.writeShort(chr.getJob());
         mplew.writeShort(chr.getFame());
         mplew.write(chr.getMarriageId() > 0 ? 1 : 0); // heart red or gray
@@ -874,6 +879,7 @@ public class CharacterPacket {
         for (int x : medalQuests) {
             mplew.writeShort(x);
         }
+        LevelTail.write(mplew, chr.getLevel());
         return mplew.getPacket();
     }
 

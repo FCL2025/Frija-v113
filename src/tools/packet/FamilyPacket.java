@@ -89,7 +89,7 @@ public class FamilyPacket {
         mplew.writeInt(ldr.getId());
         mplew.writeInt(ldr.getSeniorId());
         mplew.writeShort(ldr.getJobId());
-        mplew.write(ldr.getLevel());
+        mplew.write(LevelTail.toByte(ldr.getLevel()));
         mplew.write(ldr.isOnline() ? 1 : 0);
         mplew.writeInt(ldr.getCurrentRep());
         mplew.writeInt(ldr.getTotalRep());

@@ -94,6 +94,7 @@ import server.MaplePortal;
 import server.MapleShop;
 import server.MapleStatEffect;
 import server.MapleStorage;
+import server.MaxLevel;
 import server.MapleTrade;
 import server.Randomizer;
 import server.RandomRewards;
@@ -1895,7 +1896,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
     }
 
     private boolean isMaxLevel() {
-        return level >= 200 || (JobConstants.isKOC(job) && level >= 120);
+        return level >= MaxLevel.get(JobConstants.isKOC(job));
     }
 
     /**
@@ -1941,18 +1942,26 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
      * 其餘留在 pendingExp。不夠時在同一次上鎖裡清掉 levellingUp，
      * 其他執行緒才不會剛好把經驗值留給一個已經結束的迴圈。
      *
+     * <p>滿等的角色不再累積經驗值，固定是 0。等級比上限高的（上限調低過）保留原本的經驗值，
+     * 上限調回來時才不會少掉。
+     *
      * @return 是不是要再升一級
      */
     private boolean settleExp() {
         synchronized (expLock) {
             final int needed = GameConstants.getExpNeededForLevel(level);
             final long sum = exp + pendingExp;
-            if (!isMaxLevel() && sum >= needed) {
+            final int max = MaxLevel.get(JobConstants.isKOC(job));
+            if (level < max && sum >= needed) {
                 exp = needed;
                 pendingExp = sum - needed;
                 return true;
             }
-            exp = Math.clamp(sum, 0, needed);
+            if (level == max) {
+                exp = 0;
+            } else {
+                exp = Math.clamp(level > max ? Math.min(sum, exp) : sum, 0, needed);
+            }
             pendingExp = 0;
             levellingUp = false;
             return false;
@@ -2447,7 +2456,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         }
         int level = getLevel();
 
-        if (level == 200 && !isGM()) {
+        if ((level == MaxLevel.DEFAULT || level == MaxLevel.get()) && !isGM()) {
             final StringBuilder sb = new StringBuilder("[恭喜] ");
             final IItem medal = getInventory(MapleInventoryType.EQUIPPED).getItem((byte) -21);
             if (medal != null) { // Medal
@@ -2456,7 +2465,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
                 sb.append("> ");
             }
             sb.append(getName());
-            sb.append(" 達到了 200 等 是我們的英雄!");
+            sb.append(" 達到了 ").append(level).append(" 等 是我們的英雄!");
             Broadcast.broadcastMessage(ChatPacket.serverNotice(6, sb.toString()).getBytes());
         }
         maxhp = Math.min(PlayerStats.MAX_HP, Math.abs(maxhp));

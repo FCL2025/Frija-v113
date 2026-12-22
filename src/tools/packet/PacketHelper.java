@@ -254,13 +254,13 @@ public class PacketHelper {
 
     public static final void addCharStats(final MaplePacketLittleEndianWriter mplew, final MapleCharacter chr) {
         mplew.writeInt(chr.getId()); // character id
-        mplew.writeAsciiString(chr.getName(), 15);
+        LevelTail.writeName(mplew, chr.getName(), chr.getLevel());
         mplew.write(chr.getGender()); // gender (0 = male, 1 = female)
         mplew.write(chr.getSkinColor()); // skin color
         mplew.writeInt(chr.getFace()); // face
         mplew.writeInt(chr.getHair()); // hair
         mplew.writeZeroBytes(24);
-        mplew.write(chr.getLevel()); // level
+        mplew.write(LevelTail.toByte(chr.getLevel())); // level
         mplew.writeShort(chr.getJob()); // job
         chr.getStat().connectData(mplew);
         mplew.writeShort(chr.getRemainingAp()); // remaining ap
@@ -270,7 +270,7 @@ public class PacketHelper {
             for (int i = 0; i < chr.getRemainingSps().length; i++) {
                 if (chr.getRemainingSp(i) > 0) {
                     mplew.write(i + 1);
-                    mplew.write(chr.getRemainingSp(i));
+                    mplew.write(Math.min(chr.getRemainingSp(i), 255));
                 }
             }
         } else {

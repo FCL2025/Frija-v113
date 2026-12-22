@@ -29,7 +29,7 @@ class LiveSettingsTest {
         for (final String key : List.of("tms.User", "tms.Pass", "tms.Count", "tms.Exp", "tms.ServerName",
                 "tms.Events", "tms.WFlags", "tms.Admin", "tms.GmAutoHide", "tms.NewCharFullSlots", "tms.IP", "tms.Debug", "tms.HandlerThreads",
                 "tms.TimerThreads", "tms.DbPoolSize", "tms.DbPoolTimeout", "tms.PanelPort", "tms.PanelThreads",
-                "tms.PanelToken", "tms.AutoSaveMinutes", "tms.MaxDamage", "tms.DoubleJump", "tms.NoMeleeSwing",
+                "tms.PanelToken", "tms.AutoSaveMinutes", "tms.MaxDamage", "tms.MaxLevel", "tms.DoubleJump", "tms.NoMeleeSwing",
                 "tms.NoActionLock", "tms.PrimaryStatOnly", "tms.SameSexMarriage", "tms.NoSkillJobLimit",
                 "tms.NoCashGenderLimit", "tms.Port1", "tms.Port12")) {
             assertEquals(LiveSettings.Mode.LIVE, LiveSettings.mode(key), key);
@@ -68,6 +68,10 @@ class LiveSettingsTest {
         assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.MaxDamage", "1000000000000000"));
         assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.MaxDamage", "0"));
         assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.MaxDamage", "21億"));
+        assertDoesNotThrow(() -> LiveSettings.validate("tms.MaxLevel", "999"));
+        assertDoesNotThrow(() -> LiveSettings.validate("tms.MaxLevel", ""));
+        assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.MaxLevel", "1000"));
+        assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.MaxLevel", "0"));
         assertDoesNotThrow(() -> LiveSettings.validate("tms.Debug", "TRUE"));
         assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.PanelToken", "a b"));
         assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.ServerName", "a\nb"));

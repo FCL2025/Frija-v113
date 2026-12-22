@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Backpack, EyeOff, LoaderCircle, Save, TrendingUp, type LucideIcon } from 'lucide-react'
+import { Backpack, ChevronsUp, EyeOff, LoaderCircle, Save, TrendingUp, type LucideIcon } from 'lucide-react'
 import { Outcome } from '@/components/outcome'
 import { PageHeader } from '@/components/page-header'
 import { QueryError } from '@/components/query-error'
@@ -19,6 +19,7 @@ export function GameSection() {
     <div className="flex max-w-3xl flex-col gap-4">
       <PageHeader title="遊戲設置" description="立刻套用到線上伺服器，並寫回 Settings.ini，重啟後仍然有效" />
       <RatesCard />
+      <MaxLevelCard />
       <SwitchCard
         icon={Backpack}
         title="新角色"
@@ -133,6 +134,90 @@ function RatesCard() {
             <Alert variant="destructive">
               <AlertTitle>套用失敗</AlertTitle>
               <AlertDescription>{errorMessage(mutation.error)}</AlertDescription>
+            </Alert>
+          )}
+        </form>
+      </CardContent>
+    </Card>
+  )
+}
+
+/* ---------------------------------------------------------------------- */
+/* 等級上限                                                                 */
+/* ---------------------------------------------------------------------- */
+
+// 與後端的 server.MaxLevel 相同
+const MAX_LEVEL = 'tms.MaxLevel'
+const DEFAULT_MAX_LEVEL = 200
+const HIGHEST_MAX_LEVEL = 999
+
+function MaxLevelCard() {
+  const settings = useSettings()
+  const put = usePutSetting()
+  const [draft, setDraft] = useState<string>()
+
+  // 檔案裡還沒有這個設定時，伺服器用的是 v113 原本的上限
+  const current = settings.data?.entries.find((e) => e.key === MAX_LEVEL)?.runtimeValue?.trim()
+  const value = draft ?? (settings.data ? current || String(DEFAULT_MAX_LEVEL) : '')
+  const level = Number(value)
+  const valid = Number.isInteger(level) && level >= 1 && level <= HIGHEST_MAX_LEVEL
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!valid) return
+    put.mutate({ key: MAX_LEVEL, value: String(level) }, { onSuccess: () => setDraft(undefined) })
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <ChevronsUp className="size-4" aria-hidden />
+          等級
+        </CardTitle>
+        <CardDescription>
+          超過 200 等需要玩家使用新版的 Frija-TMSLauncher，否則經驗條會超出畫面，超過 255 的等級也顯示不出來。
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <QueryError error={settings.error} />
+          <div className="border-b">
+            <SettingRow
+              id="max-level"
+              label="最高等級"
+              hint="原本是 200，最高可設 999。滿等後不再累積經驗值，200 等以上每一級需要 2,147,483,647 經驗值。皇家騎士團的上限仍是 120。調低時，已經超過的角色等級不變。"
+            >
+              <Input
+                id="max-level"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={HIGHEST_MAX_LEVEL}
+                required
+                disabled={!settings.data}
+                value={value}
+                onChange={(e) => setDraft(e.target.value)}
+                className="w-28 text-right tabular-nums"
+              />
+            </SettingRow>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={put.isPending || !settings.data}>
+              {put.isPending ? <LoaderCircle className="animate-spin" data-icon="inline-start" /> : <Save data-icon="inline-start" />}
+              套用並保存
+            </Button>
+            {draft !== undefined && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(undefined)}>
+                還原成線上值
+              </Button>
+            )}
+            {put.data && <Outcome saved={put.data.saved} applied={put.data.applied} />}
+          </div>
+          {put.isError && (
+            <Alert variant="destructive">
+              <AlertTitle>套用失敗</AlertTitle>
+              <AlertDescription>{errorMessage(put.error)}</AlertDescription>
             </Alert>
           )}
         </form>

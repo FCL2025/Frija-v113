@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import server.MapleItemInformationProvider;
+import server.MaxLevel;
 import server.life.MobSkillFactory;
 import server.quest.MapleQuest;
 import tools.StringUtil;
@@ -864,7 +865,7 @@ public class AdminPlayerCommands {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            if (c.getPlayer().getLevel() < 200) {
+            if (c.getPlayer().getLevel() < MaxLevel.get()) {
                 // 剛好補滿這一級，只升一級
                 c.getPlayer().gainExp(GameConstants.getExpNeededForLevel(c.getPlayer().getLevel()) - c.getPlayer().getExp(), true, false, true);
             }
@@ -876,7 +877,7 @@ public class AdminPlayerCommands {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            c.getPlayer().setLevel(Short.parseShort(splitted[1]));
+            c.getPlayer().setLevel((short) Math.clamp(Integer.parseInt(splitted[1]), 1, MaxLevel.get()));
             c.getPlayer().levelUp();
             // 原本等級的經驗值可能比新等級所需的還多，留著會在下一次獲得經驗時連升好幾級
             if (c.getPlayer().getExp() < 0 || c.getPlayer().getExp() >= GameConstants.getExpNeededForLevel(c.getPlayer().getLevel())) {

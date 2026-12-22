@@ -71,6 +71,7 @@ Loaded Complete ::: 啟動完成於 ...
 | `tms.Count` | 頻道數量，預設 3 |
 | `tms.ServerName` | 伺服器名稱 |
 | `tms.MaxDamage` | 每一擊的傷害上限，預設 199999，最高 999999999999999。超過 199999 需要使用 [Frija-TMSLauncher](https://github.com/FCL2025/Frija-TMSLauncher) |
+| `tms.MaxLevel` | 角色能升到的最高等級，預設 200，最高 999。200 等以上每一級需要 2,147,483,647 經驗值，皇家騎士團仍是 120。超過 200 需要使用 [Frija-TMSLauncher](https://github.com/FCL2025/Frija-TMSLauncher) |
 | `tms.DoubleJump` / `tms.NoMeleeSwing` / `tms.NoActionLock` / `tms.PrimaryStatOnly` | 登入器的玩法開關：二段跳、近戰不揮空、攻擊後立刻操作、能力值只點主屬。`true` 開啟，`false` 關閉，只對使用 Frija-TMSLauncher 的玩家有效 |
 | `tms.SameSexMarriage` | `true` 時相同性別的角色也可以求婚和結婚，預設 `false`。女性角色求婚需要 Frija-TMSLauncher |
 | `tms.NoSkillJobLimit` | `true` 時一、二、三轉的技能點數沒有用完，也可以直接加後面轉職的技能，預設 `false`。需要 Frija-TMSLauncher |

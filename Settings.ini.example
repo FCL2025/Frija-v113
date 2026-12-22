@@ -47,6 +47,9 @@ tms.NewCharFullSlots = false
 #每一擊的傷害上限，1 到 999999999999999，留空 = 199999（客戶端原本的上限）。
 #超過 199999 需要使用支援的 Frija-TMSLauncher。管理面板「登入器功能」頁可以修改。
 tms.MaxDamage     = 199999
+#角色能升到的最高等級，1 到 999，留空 = 200（v113 原本的上限）。皇家騎士團仍是 120。
+#超過 200 需要使用支援的 Frija-TMSLauncher。管理面板「遊戲設置」頁可以修改。
+tms.MaxLevel      = 200
 #以下是 Frija-TMSLauncher 的玩法開關，true 開啟、false 關閉，線上玩家立刻生效。管理面板「登入器功能」頁有開關。
 #二段跳：在空中再按一次跳躍鍵就使用二段跳，需要角色學會二段跳技能
 tms.DoubleJump    = true

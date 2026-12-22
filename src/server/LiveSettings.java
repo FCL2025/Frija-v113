@@ -125,6 +125,9 @@ public final class LiveSettings {
         live("tms.Cash", "點數倍率", LiveSettings::rate, v -> rates(v, (cs, n) -> cs.setCashRate(n)));
         live(DamageCap.KEY, "每一擊的傷害上限，1 到 " + DamageCap.MAX + "（留空 = " + DamageCap.DEFAULT
                 + "）；超過 199999 需要搭配 Frija-TMSLauncher 的客戶端", LiveSettings::damageCap, DamageCap::set);
+        live(MaxLevel.KEY, "角色靠經驗值能升到的最高等級，1 到 " + MaxLevel.MAX + "（留空 = " + MaxLevel.DEFAULT
+                + "）；超過 255 需要搭配 Frija-TMSLauncher 的客戶端，皇家騎士團仍是 120",
+                v -> intIn(MaxLevel.KEY, v, 1, MaxLevel.MAX, true), MaxLevel::set);
         for (final ClientOptions.Option o : ClientOptions.Option.values()) {
             live(o.key, o.description + "（預設 " + o.defaultValue + "；需要 Frija-TMSLauncher，線上玩家立刻生效）",
                     v -> bool(o.key, v), v -> ClientOptions.update());

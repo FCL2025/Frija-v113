@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import server.MapleCarnivalChallenge;
+import server.MaxLevel;
 
 /**
  * Accounts, characters and the IP / MAC ban lists.
@@ -590,6 +591,9 @@ final class AccountsApi {
         // setGMLevel clamps, the row would not: refuse rather than let the two differ.
         if (values.get("gm") instanceof Integer gm && (gm < 0 || gm > MAX_GM_LEVEL)) {
             throw new Router.HttpError(400, "gm 必須是 0～" + MAX_GM_LEVEL);
+        }
+        if (values.get("level") instanceof Integer level && (level < 1 || level > MaxLevel.MAX)) {
+            throw new Router.HttpError(400, "level 必須是 1～" + MaxLevel.MAX);
         }
         // In the cash shop they are in no channel, yet leaving it saves the
         // character from memory: a write to the row alone would be lost.

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Code2, Database, FileText, Gamepad2, LayoutDashboard, Radio, Settings2, SlidersHorizontal, Terminal, UserCog, Users, Zap } from 'lucide-react'
+import { Code2, Database, FileText, Gamepad2, LayoutDashboard, Radio, Settings2, ShoppingBag, SlidersHorizontal, Store, Terminal, UserCog, Users, Zap } from 'lucide-react'
 
 export type SectionId =
   | 'dashboard'
@@ -13,6 +13,8 @@ export type SectionId =
   | 'scripts'
   | 'accounts'
   | 'data'
+  | 'shops'
+  | 'cashshop'
   | 'commands'
 
 export type SectionGroup = '監控' | '管理' | '說明'
@@ -34,7 +36,9 @@ export const SECTIONS: readonly SectionMeta[] = [
   { id: 'actions', label: '即時操作', icon: Zap, group: '管理' },
   { id: 'settings', label: '設定檔', icon: Settings2, group: '管理' },
   { id: 'accounts', label: '帳號與角色', icon: UserCog, group: '管理' },
-  { id: 'data', label: '掉寶與商店', icon: Database, group: '管理' },
+  { id: 'data', label: '掉寶', icon: Database, group: '管理' },
+  { id: 'shops', label: '商店', icon: Store, group: '管理' },
+  { id: 'cashshop', label: '商城', icon: ShoppingBag, group: '管理' },
   { id: 'scripts', label: '腳本', icon: Code2, group: '管理' },
   { id: 'commands', label: 'GM 指令', icon: Terminal, group: '說明' },
 ]

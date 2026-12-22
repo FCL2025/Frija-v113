@@ -28,7 +28,9 @@ import { SettingsSection } from '@/sections/settings'
 // 腳本編輯器帶著 CodeMirror，佔了一半以上的 bundle；只有點進去才載入。
 const ScriptsSection = lazy(() => import('@/sections/scripts').then((m) => ({ default: m.ScriptsSection })))
 const AccountsSection = lazy(() => import('@/sections/accounts').then((m) => ({ default: m.AccountsSection })))
-const DataSection = lazy(() => import('@/sections/data').then((m) => ({ default: m.DataSection })))
+const DropsSection = lazy(() => import('@/sections/drops').then((m) => ({ default: m.DropsSection })))
+const ShopsSection = lazy(() => import('@/sections/shops').then((m) => ({ default: m.ShopsSection })))
+const CashShopSection = lazy(() => import('@/sections/cash-shop').then((m) => ({ default: m.CashShopSection })))
 
 export default function App() {
   const token = useSyncExternalStore(subscribeToken, getToken)
@@ -153,7 +155,17 @@ function Shell({ onLogout }: { onLogout?: () => void }) {
             )}
             {section === 'data' && (
               <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">載入中…</div>}>
-                <DataSection />
+                <DropsSection />
+              </Suspense>
+            )}
+            {section === 'shops' && (
+              <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">載入中…</div>}>
+                <ShopsSection />
+              </Suspense>
+            )}
+            {section === 'cashshop' && (
+              <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">載入中…</div>}>
+                <CashShopSection />
               </Suspense>
             )}
             {section === 'scripts' && (

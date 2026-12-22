@@ -77,9 +77,13 @@ public class Start {
      * <p>A script saved as UTF-8 is read as an empty file and the NPC it
      * belongs to simply stops answering - no exception the player or the
      * administrator ever sees. Two batches of them (nine portal scripts, eight
-     * NPC scripts) lived in this tree for years that way. The scan costs about
-     * 0.4 s for ~2,450 files, so it runs on every start; it never blocks or
-     * fails one, and it says nothing at all when every script is fine.
+     * NPC scripts) lived in this tree for years that way. So it runs on every
+     * start, and it says nothing at all when every script is fine.
+     *
+     * <p>It runs on a thread of its own once the server is up, because its cost
+     * is not ours to predict: 0.1-0.4 s normally, but an antivirus scans every
+     * file the first time it is read, and ~2,570 of them took 24 s that way.
+     * As a startup phase that looked like a server hanging after 遊戲資料檔.
      *
      * <p>This is deliberately {@code scanEncoding()} and not
      * {@link ScriptEncodingCheck#scan()}: the latter also hands every script
@@ -90,6 +94,12 @@ public class Start {
      * the compile half lives on {@code !checkscripts} and
      * {@code GET /api/scripts/encoding} instead.
      */
+    private static void startScriptEncodingCheck() {
+        final Thread t = new Thread(Start::checkScriptEncoding, "Script-Encoding-Check");
+        t.setDaemon(true);
+        t.start();
+    }
+
     private static void checkScriptEncoding() {
         try {
             final ScriptEncodingCheck.Result result = ScriptEncodingCheck.scanEncoding();
@@ -157,9 +167,6 @@ public class Start {
         MapleCarnivalFactory.getInstance();
         phase("遊戲資料檔");
 
-        checkScriptEncoding();
-        phase("腳本編碼檢查");
-
         MapleGuildRanking.getInstance().getRank();
         MapleFamilyBuff.getBuffEntry();
         MapleServerHandler.registerMBean();
@@ -209,6 +216,7 @@ public class Start {
                 + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
                 + "，共花費 "
                 + String.format("%.2f", startupMillis / 1000.0) + " 秒");
+        startScriptEncodingCheck();
         BufferedReader br = new BufferedReader(new InputStreamReader(System.in, Encodings.NATIVE));
     }
 

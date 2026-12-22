@@ -32,6 +32,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.Stream;
 import javax.script.Compilable;
 import javax.script.ScriptEngine;
@@ -63,7 +67,8 @@ import tools.Encodings;
  *
  * <p>The two halves cost very different amounts, so they are separate entry
  * points. {@link #scanEncoding()} only decodes - 0.2-0.4 s for the ~2,450
- * files here - and is what {@code Start} runs on every boot. {@link #scan()}
+ * files here - and is what {@code Start} runs in the background after every
+ * boot. {@link #scan()}
  * decodes <i>and</i> compiles, which is 2.5-4 s and allocates a few hundred
  * MB of short-lived Nashorn output, so it is on demand only:
  * {@code !checkscripts} and {@code GET /api/scripts/encoding}. Adding 3-4 s
@@ -91,6 +96,13 @@ public final class ScriptEncodingCheck {
      * included.
      */
     private static final String PROLOGUE = "load('nashorn:mozilla_compat.js');" + System.lineSeparator();
+
+    /**
+     * How many files {@link #scanEncoding()} reads at once. Not for our own
+     * work, which is tiny, but for the antivirus: it holds up the first read of
+     * every file for ~8 ms, and eight reads at once took a third of the time.
+     */
+    private static final int READERS = 8;
 
     /** Nashorn's complaints carry the offending source line; keep the report readable. */
     private static final int MAX_ERROR_CHARS = 160;
@@ -150,37 +162,95 @@ public final class ScriptEncodingCheck {
      * the same absence. Never throws.
      */
     public static Result scan() {
-        return walk(true);
+        return decodeAndCompile();
     }
 
     /**
      * Strictly decodes every {@code *.js} under {@code Libs/scripts} as BIG5
      * and stops there.
      *
-     * <p>0.2-0.4 s for the ~2,450 files in this tree: the bytes are read,
-     * decoded and thrown away, and no {@code String} is ever built. Never
-     * throws - an unreadable file is reported as a bad one, and a missing
+     * <p>0.2-0.4 s for the ~2,450 files in this tree, but many times that when
+     * an antivirus sees them for the first time: the bytes are read, decoded
+     * and thrown away, and no {@code String} is ever built. Never throws - an
+     * unreadable file is reported as a bad one, and a missing
      * {@code Libs/scripts} is an empty result.
      */
     public static Result scanEncoding() {
-        return walk(false);
+        return scanEncoding(ROOT);
     }
 
-    private static Result walk(final boolean compile) {
+    static Result scanEncoding(final Path root) {
+        if (!Files.isDirectory(root)) {
+            return new Result(0, List.of(), List.of(), false);
+        }
+        final List<Path> files = new ArrayList<>();
+        try (Stream<Path> walk = Files.walk(root)) {
+            walk.filter(ScriptEncodingCheck::isScript).forEach(files::add);
+        } catch (final IOException | UncheckedIOException e) {
+            // As below: report what was reached.
+            LOG.log(System.Logger.Level.WARNING, "[腳本] 掃描 " + root + " 時中斷：" + e);
+        }
+        final List<String> notBig5 = new ArrayList<>();
+        // Daemon threads: a shutdown must not wait for a diagnostic.
+        final ExecutorService readers = Executors.newFixedThreadPool(READERS, r -> {
+            final Thread t = new Thread(r, "Script-Encoding-Reader");
+            t.setDaemon(true);
+            return t;
+        });
+        try {
+            final List<Future<Boolean>> results = new ArrayList<>(files.size());
+            for (final Path p : files) {
+                results.add(readers.submit(() -> isBig5(p)));
+            }
+            for (int i = 0; i < files.size(); i++) {
+                if (!results.get(i).get()) {
+                    notBig5.add(display(files.get(i)));
+                }
+            }
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+            LOG.log(System.Logger.Level.WARNING, "[腳本] 掃描 " + root + " 時中斷：" + e);
+        } catch (final ExecutionException e) {
+            LOG.log(System.Logger.Level.WARNING, "[腳本] 掃描 " + root + " 時中斷：" + e.getCause());
+        } finally {
+            readers.shutdownNow();
+        }
+        Collections.sort(notBig5);
+        return new Result(files.size(), notBig5, List.of(), false);
+    }
+
+    private static boolean isScript(final Path p) {
+        return p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".js") && Files.isRegularFile(p);
+    }
+
+    private static CharsetDecoder strictBig5() {
+        return Encodings.BIG5.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT);
+    }
+
+    /** False for a file that can't be read, too: the game couldn't read it either. */
+    private static boolean isBig5(final Path p) {
+        try {
+            strictBig5().decode(ByteBuffer.wrap(Files.readAllBytes(p)));
+            return true;
+        } catch (final IOException e) {
+            return false;
+        }
+    }
+
+    private static Result decodeAndCompile() {
         final List<String> notBig5 = new ArrayList<>();
         final List<Failure> notCompiling = new ArrayList<>();
         int total = 0;
         if (!Files.isDirectory(ROOT)) {
             return new Result(0, List.of(), List.of(), false);
         }
-        final Compilable compiler = compile ? compiler() : null;
-        final CharsetDecoder dec = Encodings.BIG5.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT);
+        final Compilable compiler = compiler();
+        final CharsetDecoder dec = strictBig5();
         try (Stream<Path> walk = Files.walk(ROOT)) {
             for (final Path p : (Iterable<Path>) walk
-                    .filter(x -> x.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".js"))
-                    .filter(Files::isRegularFile)::iterator) {
+                    .filter(ScriptEncodingCheck::isScript)::iterator) {
                 total++;
                 final CharSequence text;
                 try {

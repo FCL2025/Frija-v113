@@ -108,6 +108,19 @@ public class CharacterPacket {
         return mplew.getPacket();
     }
 
+    /**
+     * 登入器功能的開關，每個位元一個（{@link server.ClientOptions.Option#bit}）。v113 沒有這個封包，
+     * 原本的客戶端會忽略它；Frija-TMSLauncher（Hook/ServerOptions.cpp）收到後才會開啟對應的功能。
+     */
+    public static final MaplePacket clientOptions(final int flags) {
+        final MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
+
+        mplew.writeShort(SendPacketOpcode.CLIENT_OPTIONS.getValue());
+        mplew.writeInt(flags);
+
+        return mplew.getPacket();
+    }
+
     public static final MaplePacket enableActions() {
         return updatePlayerStats(EMPTY_STATUPDATE, true, 0);
     }

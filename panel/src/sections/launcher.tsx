@@ -1,0 +1,191 @@
+import { useState, type FormEvent } from 'react'
+import { Gamepad2, LoaderCircle, Save, Swords } from 'lucide-react'
+import { Outcome } from '@/components/outcome'
+import { PageHeader } from '@/components/page-header'
+import { QueryError } from '@/components/query-error'
+import { SettingRow } from '@/components/setting-row'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { errorMessage } from '@/lib/api'
+import { usePutSetting, useSettings } from '@/lib/queries'
+
+// 送給 Frija-TMSLauncher 的設定。原本的客戶端收不到，所以和其他遊戲設置分開放。
+export function LauncherSection() {
+  return (
+    <div className="flex max-w-3xl flex-col gap-4">
+      <PageHeader
+        title="登入器功能"
+        description="只對使用 Frija-TMSLauncher 的玩家有效。立刻送給線上玩家，並寫回 Settings.ini，重啟後仍然有效"
+      />
+      <DamageCard />
+      <OptionsCard />
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------------- */
+/* 傷害上限                                                                 */
+/* ---------------------------------------------------------------------- */
+
+// 與後端的 server.DamageCap 相同
+const MAX_DAMAGE = 'tms.MaxDamage'
+const DEFAULT_MAX_DAMAGE = 199_999
+const HIGHEST_MAX_DAMAGE = 999_999_999_999_999
+
+const compactNumber = new Intl.NumberFormat('zh-TW', { notation: 'compact', maximumFractionDigits: 2 })
+
+function DamageCard() {
+  const settings = useSettings()
+  const put = usePutSetting()
+  const [draft, setDraft] = useState<string>()
+
+  // 檔案裡還沒有這個設定時，伺服器用的是客戶端原本的上限
+  const current = settings.data?.entries.find((e) => e.key === MAX_DAMAGE)?.runtimeValue?.trim()
+  const value = draft ?? (settings.data ? current || String(DEFAULT_MAX_DAMAGE) : '')
+  const amount = Number(value)
+  const valid = Number.isInteger(amount) && amount >= 1 && amount <= HIGHEST_MAX_DAMAGE
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!valid) return
+    put.mutate({ key: MAX_DAMAGE, value: String(amount) }, { onSuccess: () => setDraft(undefined) })
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Swords className="size-4" aria-hidden />
+          傷害
+        </CardTitle>
+        <CardDescription>
+          伺服器對所有玩家都會套用這個上限；超過 199,999 的部分只有使用登入器的玩家打得出來。
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <QueryError error={settings.error} />
+          <div className="border-b">
+            <SettingRow
+              id="max-damage"
+              label="傷害上限"
+              hint={`每一擊的最高傷害，原本是 199,999，最高可設 999,999,999,999,999。${valid ? `目前輸入：${compactNumber.format(amount)}` : ''}`}
+            >
+              <Input
+                id="max-damage"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={HIGHEST_MAX_DAMAGE}
+                required
+                disabled={!settings.data}
+                value={value}
+                onChange={(e) => setDraft(e.target.value)}
+                className="w-48 text-right tabular-nums"
+              />
+            </SettingRow>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={put.isPending || !settings.data}>
+              {put.isPending ? <LoaderCircle className="animate-spin" data-icon="inline-start" /> : <Save data-icon="inline-start" />}
+              套用並保存
+            </Button>
+            {draft !== undefined && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(undefined)}>
+                還原成線上值
+              </Button>
+            )}
+            {put.data && <Outcome saved={put.data.saved} applied={put.data.applied} />}
+          </div>
+          {put.isError && (
+            <Alert variant="destructive">
+              <AlertTitle>套用失敗</AlertTitle>
+              <AlertDescription>{errorMessage(put.error)}</AlertDescription>
+            </Alert>
+          )}
+        </form>
+      </CardContent>
+    </Card>
+  )
+}
+
+/* ---------------------------------------------------------------------- */
+/* 玩法開關                                                                 */
+/* ---------------------------------------------------------------------- */
+
+// 與後端的 server.ClientOptions.Option 相同，預設值也要一致
+const OPTIONS: { key: string; label: string; hint: string; defaultOn: boolean }[] = [
+  {
+    key: 'tms.DoubleJump',
+    label: '二段跳',
+    hint: '在空中再按一次跳躍鍵就使用二段跳，需要角色學會二段跳技能。',
+    defaultOn: true,
+  },
+  {
+    key: 'tms.NoMeleeSwing',
+    label: '近戰不揮空',
+    hint: '弓、弩、拳套、火槍貼著怪物時照樣射擊和施放技能，不會變成揮打。',
+    defaultOn: false,
+  },
+  {
+    key: 'tms.NoActionLock',
+    label: '攻擊後立刻操作',
+    hint: '攻擊或被怪物撞到後，可以馬上換裝備、換頻道、進商城，不會出現「現在無法操作，請稍後再試」。',
+    defaultOn: false,
+  },
+  {
+    key: 'tms.PrimaryStatOnly',
+    label: '能力值只點主屬',
+    hint: '能力值視窗的自動配點把所有點數加到職業的主要屬性，例如劍士加力量、盜賊加幸運。關閉時會先補足裝備需要的副屬性。',
+    defaultOn: false,
+  },
+]
+
+function OptionsCard() {
+  const settings = useSettings()
+  const put = usePutSetting()
+
+  // 檔案裡還沒有這個設定時用預設值，第一次切換會把它寫進去
+  function isOn(o: (typeof OPTIONS)[number]) {
+    if (put.isPending && put.variables.key === o.key) return put.variables.value === 'true'
+    const value = settings.data?.entries.find((e) => e.key === o.key)?.runtimeValue?.trim().toLowerCase()
+    return value === 'true' || (value !== 'false' && o.defaultOn)
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Gamepad2 className="size-4" aria-hidden />
+          玩法
+        </CardTitle>
+        <CardDescription>開關切換後立刻保存，線上玩家馬上生效，不用重新登入。</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <QueryError error={settings.error} />
+        <div className="flex flex-col divide-y">
+          {OPTIONS.map((o) => (
+            <SettingRow key={o.key} id={o.key} label={o.label} hint={o.hint}>
+              <Switch
+                id={o.key}
+                checked={isOn(o)}
+                disabled={!settings.data || put.isPending}
+                onCheckedChange={(on) => put.mutate({ key: o.key, value: String(on) })}
+              />
+            </SettingRow>
+          ))}
+        </div>
+        {put.isError && (
+          <Alert variant="destructive">
+            <AlertTitle>切換失敗</AlertTitle>
+            <AlertDescription>{errorMessage(put.error)}</AlertDescription>
+          </Alert>
+        )}
+        {put.data && <Outcome saved={put.data.saved} applied={put.data.applied} />}
+      </CardContent>
+    </Card>
+  )
+}

@@ -71,6 +71,7 @@ Loaded Complete ::: 啟動完成於 ...
 | `tms.Count` | 頻道數量，預設 3 |
 | `tms.ServerName` | 伺服器名稱 |
 | `tms.MaxDamage` | 每一擊的傷害上限，預設 199999，最高 999999999999999。超過 199999 需要使用 [Frija-TMSLauncher](https://github.com/FCL2025/Frija-TMSLauncher) |
+| `tms.DoubleJump` / `tms.NoMeleeSwing` / `tms.NoActionLock` / `tms.PrimaryStatOnly` | 登入器的玩法開關：二段跳、近戰不揮空、攻擊後立刻操作、能力值只點主屬。`true` 開啟，`false` 關閉，只對使用 Frija-TMSLauncher 的玩家有效 |
 | `tms.AutoRegister` | `true` 時，登入還不存在的帳號就會自動註冊 |
 | `tms.IP` | 客戶端要連線的 IP，見[讓其他電腦連線](#讓其他電腦連線) |
 
@@ -102,7 +103,7 @@ GM 等級 `3` 是管理員，可以在遊戲內使用 `!` 開頭的 GM 指令。
 
 ## 管理面板
 
-伺服器開著時，用瀏覽器開啟 <http://127.0.0.1:8080/>，可以管理玩家、倍率、掉寶、商店和腳本，也可以在「GM 指令」查詢每個 `!` 指令的用途。
+伺服器開著時，用瀏覽器開啟 <http://127.0.0.1:8080/>，可以管理玩家、倍率、掉寶、商店和腳本，在「登入器功能」設定傷害上限和二段跳等玩法開關，也可以在「GM 指令」查詢每個 `!` 指令的用途。
 
 面板只能從伺服器本機開啟，預設不需要登入。需要的話，可以在 `Settings.ini` 的 `tms.PanelToken` 設定登入用的 Token。
 

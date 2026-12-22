@@ -125,6 +125,10 @@ public final class LiveSettings {
         live("tms.Cash", "點數倍率", LiveSettings::rate, v -> rates(v, (cs, n) -> cs.setCashRate(n)));
         live(DamageCap.KEY, "每一擊的傷害上限，1 到 " + DamageCap.MAX + "（留空 = " + DamageCap.DEFAULT
                 + "）；超過 199999 需要搭配 Frija-TMSLauncher 的客戶端", LiveSettings::damageCap, DamageCap::set);
+        for (final ClientOptions.Option o : ClientOptions.Option.values()) {
+            live(o.key, o.description + "（預設 " + o.defaultValue + "；需要 Frija-TMSLauncher，線上玩家立刻生效）",
+                    v -> bool(o.key, v), v -> ClientOptions.update());
+        }
         live("tms.ServerName", "伺服器名稱（登入畫面的伺服器清單）", LiveSettings::singleLine, v -> {
             LoginServer.setServerName(v);
             for (final ChannelServer cs : ChannelServer.getAllInstances()) {

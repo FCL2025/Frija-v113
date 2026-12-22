@@ -20,6 +20,7 @@ import { ChannelsSection } from '@/sections/channels'
 import { CommandsSection } from '@/sections/commands'
 import { DashboardSection } from '@/sections/dashboard'
 import { GameSection } from '@/sections/game'
+import { LauncherSection } from '@/sections/launcher'
 import { LogsSection } from '@/sections/logs'
 import { PlayersSection } from '@/sections/players'
 import { SettingsSection } from '@/sections/settings'
@@ -141,6 +142,7 @@ function Shell({ onLogout }: { onLogout?: () => void }) {
             {section === 'players' && <PlayersSection />}
             {section === 'logs' && <LogsSection />}
             {section === 'game' && <GameSection />}
+            {section === 'launcher' && <LauncherSection />}
             {section === 'actions' && <ActionsSection />}
             {section === 'settings' && <SettingsSection />}
             {section === 'commands' && <CommandsSection />}

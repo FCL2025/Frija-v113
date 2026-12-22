@@ -42,8 +42,17 @@ tms.Admin         = false
 #管理面板「遊戲設置」頁有開關。
 tms.GmAutoHide    = false
 #每一擊的傷害上限，1 到 999999999999999，留空 = 199999（客戶端原本的上限）。
-#超過 199999 需要使用支援的 Frija-TMSLauncher。管理面板「遊戲設置」頁可以修改。
+#超過 199999 需要使用支援的 Frija-TMSLauncher。管理面板「登入器功能」頁可以修改。
 tms.MaxDamage     = 199999
+#以下是 Frija-TMSLauncher 的玩法開關，true 開啟、false 關閉，線上玩家立刻生效。管理面板「登入器功能」頁有開關。
+#二段跳：在空中再按一次跳躍鍵就使用二段跳，需要角色學會二段跳技能
+tms.DoubleJump    = true
+#近戰不揮空：弓、弩、拳套、火槍貼著怪物時照樣射擊和施放技能，不會變成揮打
+tms.NoMeleeSwing  = false
+#攻擊後立刻操作：攻擊或被怪物撞到後，可以馬上換裝備、換頻道、進商城
+tms.NoActionLock  = false
+#能力值只點主屬：自動配點把所有點數加到職業的主要屬性
+tms.PrimaryStatOnly = false
 tms.UserLimit     = 600
 #（無作用）每個帳號的角色欄位數由資料表 character_slots 決定，沒有程式讀這一行。
 tms.MaxCharacters = 3

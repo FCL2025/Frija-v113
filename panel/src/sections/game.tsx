@@ -1,13 +1,13 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { EyeOff, LoaderCircle, Save, Swords, TrendingUp } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { EyeOff, LoaderCircle, Save, TrendingUp } from 'lucide-react'
 import { Outcome } from '@/components/outcome'
 import { PageHeader } from '@/components/page-header'
 import { QueryError } from '@/components/query-error'
+import { SettingRow } from '@/components/setting-row'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { errorMessage } from '@/lib/api'
 import { useChannels, usePutSetting, useSetRates, useSettings } from '@/lib/queries'
@@ -19,21 +19,7 @@ export function GameSection() {
     <div className="flex max-w-3xl flex-col gap-4">
       <PageHeader title="遊戲設置" description="立刻套用到線上伺服器，並寫回 Settings.ini，重啟後仍然有效" />
       <RatesCard />
-      <DamageCard />
       <GmCard />
-    </div>
-  )
-}
-
-/** 一列設定：左邊名稱與說明，右邊控制項。 */
-function SettingRow({ id, label, hint, children }: { id: string; label: string; hint: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-6 py-3 first:pt-0">
-      <div className="min-w-0">
-        <Label htmlFor={id}>{label}</Label>
-        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-      </div>
-      <div className="shrink-0">{children}</div>
     </div>
   )
 }
@@ -132,90 +118,6 @@ function RatesCard() {
             <Alert variant="destructive">
               <AlertTitle>套用失敗</AlertTitle>
               <AlertDescription>{errorMessage(mutation.error)}</AlertDescription>
-            </Alert>
-          )}
-        </form>
-      </CardContent>
-    </Card>
-  )
-}
-
-/* ---------------------------------------------------------------------- */
-/* 傷害上限                                                                 */
-/* ---------------------------------------------------------------------- */
-
-// 與後端的 server.DamageCap 相同
-const MAX_DAMAGE = 'tms.MaxDamage'
-const DEFAULT_MAX_DAMAGE = 199_999
-const HIGHEST_MAX_DAMAGE = 999_999_999_999_999
-
-const compactNumber = new Intl.NumberFormat('zh-TW', { notation: 'compact', maximumFractionDigits: 2 })
-
-function DamageCard() {
-  const settings = useSettings()
-  const put = usePutSetting()
-  const [draft, setDraft] = useState<string>()
-
-  // 檔案裡還沒有這個設定時，伺服器用的是客戶端原本的上限
-  const current = settings.data?.entries.find((e) => e.key === MAX_DAMAGE)?.runtimeValue?.trim()
-  const value = draft ?? (settings.data ? current || String(DEFAULT_MAX_DAMAGE) : '')
-  const amount = Number(value)
-  const valid = Number.isInteger(amount) && amount >= 1 && amount <= HIGHEST_MAX_DAMAGE
-
-  function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!valid) return
-    put.mutate({ key: MAX_DAMAGE, value: String(amount) }, { onSuccess: () => setDraft(undefined) })
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Swords className="size-4" aria-hidden />
-          傷害
-        </CardTitle>
-        <CardDescription>套用到所有頻道，線上玩家不用重新登入。超過 199,999 需要使用新版登入器。</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <QueryError error={settings.error} />
-          <div className="border-b">
-            <SettingRow
-              id="max-damage"
-              label="傷害上限"
-              hint={`每一擊的最高傷害，原本是 199,999，最高可設 999,999,999,999,999。${valid ? `目前輸入：${compactNumber.format(amount)}` : ''}`}
-            >
-              <Input
-                id="max-damage"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={HIGHEST_MAX_DAMAGE}
-                required
-                disabled={!settings.data}
-                value={value}
-                onChange={(e) => setDraft(e.target.value)}
-                className="w-48 text-right tabular-nums"
-              />
-            </SettingRow>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={put.isPending || !settings.data}>
-              {put.isPending ? <LoaderCircle className="animate-spin" data-icon="inline-start" /> : <Save data-icon="inline-start" />}
-              套用並保存
-            </Button>
-            {draft !== undefined && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(undefined)}>
-                還原成線上值
-              </Button>
-            )}
-            {put.data && <Outcome saved={put.data.saved} applied={put.data.applied} />}
-          </div>
-          {put.isError && (
-            <Alert variant="destructive">
-              <AlertTitle>套用失敗</AlertTitle>
-              <AlertDescription>{errorMessage(put.error)}</AlertDescription>
             </Alert>
           )}
         </form>

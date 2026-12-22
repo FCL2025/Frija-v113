@@ -92,8 +92,8 @@ tms.Debug =
 
 #Auto Save Setting
 #自動存檔間隔（分鐘），0 或留空 = 關閉。
-#每個頻道各自排程在 server.Timer 的 EtcTimer 上，到點把該頻道線上的角色
-#逐一寫回資料庫；存檔期間不持有任何鎖，一個頻道一次只借一條資料庫連線。
+#所有頻道共用一個排程，在 server.Timer 的 EtcTimer 上，到點把線上的角色
+#逐一寫回資料庫；存檔期間不持有任何鎖，一次只借一條資料庫連線。
 #這取代了 Libs/scripts/event/AutoSave.js（每小時 10 分一次、間隔寫死，而且靠
 #Windows 檔名大小寫不敏感才配得到 AutoSave.js，換到大小寫敏感的系統會靜默失效）。
 #那支腳本已經從上面的 tms.Events 拿掉。**不要把 autoSave 加回去**，

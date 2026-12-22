@@ -224,9 +224,7 @@ public final class LiveSettings {
                 }, PanelServer::setToken);
         live("tms.AutoSaveMinutes", "自動存檔間隔（分鐘，0 或留空 = 關閉）；新間隔從套用的那一刻起算",
                 v -> intIn("tms.AutoSaveMinutes", v, 0, 1440, true), v -> {
-                    for (final ChannelServer cs : ChannelServer.getAllInstances()) {
-                        cs.restartAutoSave();
-                    }
+                    ChannelServer.restartAutoSave();
                     return null;
                 });
     }

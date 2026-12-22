@@ -106,8 +106,8 @@ public class ChannelServer {
     private int eventmap = -1;
     private final Map<MapleEventType, MapleEvent> events = new EnumMap<>(MapleEventType.class);
     private boolean debugMode = false;
-    /** 自動存檔排程；{@code tms.AutoSaveMinutes} 為 0（預設）時一直是 null。 */
-    private volatile ScheduledFuture<?> autoSaveTask;
+    /** 所有頻道共用的自動存檔排程；{@code tms.AutoSaveMinutes} 為 0（預設）時一直是 null。 */
+    private static volatile ScheduledFuture<?> autoSaveTask;
 
     private ChannelServer(final int channel) {
         this.channel = channel;
@@ -159,7 +159,6 @@ public class ChannelServer {
             this.boundAddress = MapleAcceptor.bind(port, serverHandler);
             LOG.log(System.Logger.Level.INFO, "Channel " + channel + ": Listening on port " + port + "");
             eventSM.init();
-            startAutoSave();
         } catch (IOException e) {
             // ERROR, not INFO: the channel never bound, so it is not serving
             // anyone. Terse on purpose - this one only ever concatenated the
@@ -415,6 +414,7 @@ public class ChannelServer {
         for (int i = 0; i < Integer.parseInt(ServerProperties.getProperty("tms.Count", "0")); i++) {
             newInstance(i + 1).run_startup_configurations();
         }
+        restartAutoSave();
     }
 
     public static final void startChannel(final int channel)
@@ -735,8 +735,7 @@ public class ChannelServer {
      * <p><b>為什麼這樣是安全的</b>：{@code getAllCharacters()} 回傳的是快照（複製完
      * 就放掉 {@code PlayerStorage} 的讀鎖），所以整個迴圈跑完都不持有任何鎖——這正是
      * CLAUDE.md「不要在借資料庫連線時握著鎖」那條規則要的形狀。迴圈是循序的：一次只
-     * 借一條連線、存完還回去再借下一條，所以 N 個頻道同時跑最多也只佔用 N 條連線
-     * （{@code tms.DbPoolSize} 預設 64），不會把連線池吃乾。
+     * 借一條連線、存完還回去再借下一條，不會把連線池吃乾。
      *
      * <p>快照的代價是：存檔途中登出的角色會被多存一次（{@code saveToDB} 是冪等的
      * UPDATE，無害），存檔途中登入的角色這一輪會被跳過，等下一輪。
@@ -751,12 +750,40 @@ public class ChannelServer {
             ++ppl;
             chr.saveToDB(false, false);
         }
-        LOG.log(System.Logger.Level.INFO, "[存檔] 已經將頻道 " + this.channel + " 的 " + ppl + " 個玩家保存到數據中.");
         return ppl;
     }
 
     /**
+     * 依序儲存所有頻道的角色，只記錄一行，回傳總人數。沒有玩家在線上時不記錄。
+     * 關閉中的頻道會跳過，它的玩家在離開時就會存檔。
+     */
+    public static int saveAllChannels() {
+        int total = 0;
+        final List<String> perChannel = new ArrayList<>();
+        for (final ChannelServer cs : instances.values()) {
+            if (cs.isShutdown()) {
+                continue;
+            }
+            try {
+                final int saved = cs.saveAll();
+                if (saved > 0) {
+                    total += saved;
+                    perChannel.add("頻道 " + cs.channel + "：" + saved);
+                }
+            } catch (final RuntimeException e) {
+                // 一個頻道出錯不能讓後面的頻道這一輪都沒存到。
+                LOG.log(System.Logger.Level.ERROR, "[存檔] 頻道 " + cs.channel + " 存檔失敗", e);
+            }
+        }
+        if (total > 0) {
+            LOG.log(System.Logger.Level.INFO, "[存檔] 已儲存 " + total + " 個玩家（" + String.join("、", perChannel) + "）");
+        }
+        return total;
+    }
+
+    /**
      * 依 {@code tms.AutoSaveMinutes} 掛上定期存檔，0（預設）代表不啟用。
+     * 所有頻道共用一個排程，之後才開啟的頻道也會一起存。
      *
      * <p>這個機制以前只存在於 {@code Libs/scripts/event/AutoSave.js}：它靠
      * {@code tms.Events} 被載入、用 {@code em.scheduleAtTimestamp} 排在每個小時的
@@ -771,18 +798,18 @@ public class ChannelServer {
      * 怪物重生；{@code Timer.ETC} 本來就是放釣魚、精靈吊墜、雇傭商人到期這類雜項長尾
      * 工作的池子。
      */
-    private void startAutoSave() {
+    private static void startAutoSave() {
         final int minutes = autoSaveMinutes();
         if (minutes <= 0) {
             return;
         }
         final long period = minutes * 60000L;
         // 第一次延遲一個完整週期：伺服器剛起來時沒有人在線上，立刻存一次沒有意義。
-        autoSaveTask = Timer.ETC.register(this::saveAll, period, period);
-        LOG.log(System.Logger.Level.INFO, "Channel " + channel + ": 自動存檔每 " + minutes + " 分鐘一次.");
+        autoSaveTask = Timer.ETC.register(ChannelServer::saveAllChannels, period, period);
+        LOG.log(System.Logger.Level.INFO, "自動存檔每 " + minutes + " 分鐘一次.");
     }
 
-    private void stopAutoSave() {
+    private static void stopAutoSave() {
         final ScheduledFuture<?> task = autoSaveTask;
         if (task != null) {
             autoSaveTask = null;
@@ -794,13 +821,10 @@ public class ChannelServer {
     /**
      * 重新讀 {@code tms.AutoSaveMinutes} 並換上新的排程：舊排程以
      * {@code cancel(false)} 取消（正在存的那一輪照樣存完），新的間隔從現在起算。
-     * 關閉中的頻道不再掛排程。
      */
-    public final synchronized void restartAutoSave() {
+    public static synchronized void restartAutoSave() {
         stopAutoSave();
-        if (!shutdown) {
-            startAutoSave();
-        }
+        startAutoSave();
     }
 
     /* ------------------------------------------------------------------ */
@@ -818,7 +842,7 @@ public class ChannelServer {
      * the server runs.
      *
      * <p>Growing starts each missing channel exactly the way startup does -
-     * maps, event scripts, port, auto-save. Shrinking retires the
+     * maps, event scripts, port. Shrinking retires the
      * highest-numbered channels (so the remaining ones stay 1..target, which
      * the "next channel" logic in {@code InventoryHandler} assumes): see
      * {@link #retire}. Retirement finishes on a timer, so this returns before
@@ -863,7 +887,6 @@ public class ChannelServer {
                     // Undo the registration run_startup_configurations makes
                     // first thing, so the login screen does not list it.
                     cs.shutdown = true;
-                    cs.stopAutoSave();
                     cs.getPlayerStorage().close();
                     instances.remove(ch);
                     LoginServer.removeChannel(ch);
@@ -926,7 +949,6 @@ public class ChannelServer {
     private void retire(final int fallback) {
         shutdown = true;
         LoginServer.removeChannel(channel);
-        stopAutoSave();
         LOG.log(System.Logger.Level.INFO, "Channel " + channel + ": 關閉中，線上玩家移往頻道 " + fallback + ".");
         broadcastPacket(ChatPacket.serverNotice(0, "頻道 " + channel + " 即將關閉，你會被移到頻道 " + fallback + "。"));
         closeAllMerchant();

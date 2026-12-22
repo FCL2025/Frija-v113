@@ -260,7 +260,8 @@ public enum SendPacketOpcode implements WritableIntValueHolder {
     // Not in v113, only Frija-TMSLauncher knows it
     DAMAGE_CAP,
     DAMAGE_SKIN,
-    CLIENT_OPTIONS;
+    CLIENT_OPTIONS,
+    CS_ITEM_ROWS;
     /**
      * Volatile because {@code !reloadops} rewrites these from a command thread
      * while every handler thread is reading them to build outbound packets.

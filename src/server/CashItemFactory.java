@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.Collection;
 import java.util.concurrent.ConcurrentHashMap;
 import provider.MapleData;
@@ -22,6 +24,8 @@ public class CashItemFactory {
     private static final System.Logger LOG = System.getLogger(CashItemFactory.class.getName());
 
     private static volatile CashItemFactory instance = new CashItemFactory();
+    /** itemid / 10000 of a package, whose contents are in CashPackage.img. */
+    private static final int PACKAGE_ITEM = 910;
     private final static int[] bestItems = new int[]{50400003, 50300092, 30200034, 50100010, 50300099};
     // volatile: read unsynchronized by getModInfo()/getAllModInfo() from any
     // handler thread, written under the initialize() lock below.
@@ -34,6 +38,8 @@ public class CashItemFactory {
     private final Map<Integer, CashItemInfo> itemStats = new ConcurrentHashMap<>();
     private final Map<Integer, List<CashItemInfo>> itemPackage = new ConcurrentHashMap<>();
     private final Map<Integer, CashModInfo> itemMods = new ConcurrentHashMap<>();
+    /** The tabs of the shop as serial / 100000, from Category.img. */
+    private final Set<Integer> tabs = ConcurrentHashMap.newKeySet();
     private final MapleDataProvider data = MapleDataProviderFactory.getDataProvider(new File(System.getProperty("net.sf.odinms.wzpath") + "/Etc.wz"));
 
     /** Reads everything again, for {@link WzReload}. An error leaves the old data in use. */
@@ -77,6 +83,7 @@ public class CashItemFactory {
             }
         }
         loadPackages();
+        loadTabs();
         loadModInfo();
         for (int i : itemStats.keySet()) {
             getItem(i); //init the modinfo's citem
@@ -119,6 +126,44 @@ public class CashItemFactory {
         }
     }
 
+    private void loadTabs() {
+        for (final MapleData field : data.getData("Category.img").getChildren()) {
+            tabs.add(MapleDataTool.getIntConvert("Category", field, 0) * 100 + MapleDataTool.getIntConvert("CategorySub", field, 0));
+        }
+    }
+
+    /**
+     * Whether Commodity.img has this serial. A row of cashshop_modified_items for
+     * any other serial adds an item to the shop, see {@link #newItemProblem}.
+     */
+    public final boolean isInWz(final int sn) {
+        if (!initialized) {
+            initialize();
+        }
+        return itemStats.containsKey(sn);
+    }
+
+    /**
+     * Why a serial that Commodity.img does not have cannot be sold, or null if
+     * it can. The client accepts such an item but trusts the server: it ends
+     * itself on a serial without a tab.
+     */
+    public final String newItemProblem(final int sn, final int itemid, final int price) {
+        if (!tabs.contains(sn / 100000)) {
+            return "SN 的前三碼不是商城的分頁";
+        }
+        if (price <= 0) {
+            return "沒有設定價格（discount_price）";
+        }
+        if (itemid / 10000 == PACKAGE_ITEM) {
+            return "套組只能用 Commodity.img 已有的 SN";
+        }
+        if (!MapleItemInformationProvider.getInstance().itemFileExists(itemid)) {
+            return "WZ 沒有這個道具（itemid）";
+        }
+        return null;
+    }
+
     /**
      * Loads cashshop_modified_items in one query.
      *
@@ -127,9 +172,8 @@ public class CashItemFactory {
      * slowest thing in the whole startup. The table is small enough to read
      * whole, and the rows it does not have were being looked up for nothing.
      *
-     * <p>Serials Commodity.img does not know are skipped, because the old
-     * per-serial loop could only ever have found the ones it asked about, and
-     * the size of this map goes out on the wire in the CS_OPEN packet. So are
+     * <p>Serials Commodity.img does not know are new items of the shop; those the
+     * client could not show ({@link #newItemProblem}) are skipped. So are
      * items on sale without a price ({@link CashModInfo#hasPrice}), which
      * {@code CashShopDumper} used to add: they would be free.
      */
@@ -162,9 +206,19 @@ public class CashItemFactory {
              PreparedStatement ps = con.prepareStatement("SELECT * FROM cashshop_modified_items");
              ResultSet rs = ps.executeQuery()) {
             int noPrice = 0;
+            final Map<String, List<Integer>> problems = new TreeMap<>();
             while (rs.next()) {
                 final int sn = rs.getInt("serial");
                 if (!itemStats.containsKey(sn)) {
+                    if (rs.getInt("showup") <= 0) {
+                        continue;
+                    }
+                    final String problem = newItemProblem(sn, rs.getInt("itemid"), rs.getInt("discount_price"));
+                    if (problem != null) {
+                        problems.computeIfAbsent(problem, k -> new ArrayList<>()).add(sn);
+                        continue;
+                    }
+                    into.put(sn, CashNewItem.row(sn, rs.getInt("discount_price"), rs.getInt("mark"), rs.getInt("itemid"), rs.getInt("priority"), rs.getInt("period"), rs.getInt("gender"), rs.getInt("count"), rs.getInt("meso"), rs.getInt("unk_1"), rs.getInt("unk_2"), rs.getInt("unk_3")));
                     continue;
                 }
                 if (rs.getInt("showup") > 0 && !CashModInfo.hasPrice(sn, rs.getInt("discount_price"), itemStats.get(sn).getPrice())) {
@@ -173,6 +227,8 @@ public class CashItemFactory {
                 }
                 into.put(sn, new CashModInfo(sn, rs.getInt("discount_price"), rs.getInt("mark"), rs.getInt("showup") > 0, rs.getInt("itemid"), rs.getInt("priority"), rs.getInt("package") > 0, rs.getInt("period"), rs.getInt("gender"), rs.getInt("count"), rs.getInt("meso"), rs.getInt("unk_1"), rs.getInt("unk_2"), rs.getInt("unk_3"), rs.getInt("extra_flags")));
             }
+            problems.forEach((problem, serials) -> LOG.log(System.Logger.Level.WARNING, "商城略過 " + serials.size()
+                    + " 件新增的道具，" + problem + "：SN " + serials.subList(0, Math.min(10, serials.size()))));
             if (noPrice > 0) {
                 LOG.log(System.Logger.Level.INFO, "商城略過 " + noPrice + " 件沒有定價的道具；要販售請先設定價格");
             }
@@ -227,8 +283,8 @@ public class CashItemFactory {
      * The modified items worth telling a client about, most important first:
      * rows that change an item before rows that only put it on sale (see
      * {@link #isOnlyPutOnSale}), hand-made rows before the ones
-     * {@code CashShopDumper} generated, then by serial, so that whatever
-     * {@code MTSCSPacket.warpCS} has to leave out is the same for everybody. A
+     * {@code CashShopDumper} generated, then by serial, so that whatever does not
+     * fit into {@code MTSCSPacket.warpCS} is the same for everybody. A
      * row that is not shown, for an item that is not on sale in the WZ either,
      * changes nothing the player can see and is skipped.
      */

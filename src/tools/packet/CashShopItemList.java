@@ -1,5 +1,6 @@
 package tools.packet;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import server.CashItemInfo;
@@ -11,8 +12,9 @@ import tools.data.output.GenericLittleEndianWriter;
  * client reads them in CWvsContext::SetSaleInfo (0xA4252F).
  *
  * <p>The client starts from its own Commodity.img every time and applies both
- * lists on top, so nothing carries over from an earlier packet and the lists
- * cannot be split over several packets.
+ * lists on top, so nothing carries over from an earlier packet. Rows that do not
+ * fit travel ahead in CS_ITEM_ROWS packets ({@link #writeRowPacket}), which
+ * Hook.dll keeps and hands to the client together with the rows of CS_OPEN.
  *
  * <p>Separate from {@link MTSCSPacket} so that it can be tested: this class
  * writes through {@link GenericLittleEndianWriter} and needs no server.
@@ -49,6 +51,37 @@ public final class CashShopItemList {
         out.writeInt(HIDDEN_MARK);
         for (final int sn : serials) {
             out.writeInt(sn | HIDDEN_FLAG);
+        }
+    }
+
+    /** Bytes in front of the rows of a CS_ITEM_ROWS packet, opcode included. */
+    static final int ROW_PACKET_HEADER = 2 + 4 + 2;
+
+    /** Splits rows, in order, into packets of at most {@code maxLength} bytes. */
+    static List<List<byte[]>> splitRows(final List<byte[]> rows, final int maxLength) {
+        final List<List<byte[]>> packets = new ArrayList<>();
+        int length = 0;
+        for (final byte[] row : rows) {
+            if (packets.isEmpty() || length + row.length > maxLength) {
+                packets.add(new ArrayList<>());
+                length = ROW_PACKET_HEADER;
+            }
+            packets.getLast().add(row);
+            length += row.length;
+        }
+        return packets;
+    }
+
+    /**
+     * The body of one CS_ITEM_ROWS packet. {@code before} is the number of rows
+     * in the packets ahead of it, so that Hook.dll starts over at 0 and notices
+     * a missing one; {@code Hook/CashShop.cpp} reads the same format.
+     */
+    static void writeRowPacket(final GenericLittleEndianWriter out, final int before, final List<byte[]> rows) {
+        out.writeInt(before);
+        out.writeShort(rows.size());
+        for (final byte[] row : rows) {
+            out.write(row);
         }
     }
 

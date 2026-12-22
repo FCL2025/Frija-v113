@@ -1,6 +1,7 @@
 package tools.packet;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.ByteArrayOutputStream;
 import java.util.HexFormat;
@@ -55,5 +56,24 @@ class CashShopItemListTest {
         final CashModInfo row = new CashModInfo(SN, 0x11, 3, true, 0x22, 5, true, 0x33, 1, 0x44, 0x55, 1, 2, 1, 0xE040);
         assertBytes("04030201 FFFF0100 22000000 4400 05 11000000 00 3300 00000000 55000000 01 01 01 03 00"
                 + " 0000 0000 0000 01 04030201", out -> CashShopItemList.writeItem(out, row, null, List.of(WZ)));
+    }
+
+    @Test
+    @DisplayName("rows that don't fit are split in order, no packet longer than allowed")
+    void splitRows() {
+        final byte[] a = new byte[10];
+        final byte[] b = new byte[12];
+        final byte[] c = new byte[1];
+        final int header = CashShopItemList.ROW_PACKET_HEADER;
+        assertEquals(List.of(), CashShopItemList.splitRows(List.of(), 100));
+        assertEquals(List.of(List.of(a, b), List.of(c)), CashShopItemList.splitRows(List.of(a, b, c), header + 22));
+        assertEquals(List.of(List.of(a), List.of(b, c)), CashShopItemList.splitRows(List.of(a, b, c), header + 21));
+    }
+
+    @Test
+    @DisplayName("a packet of further rows starts with the rows before it and its own count")
+    void rowPacket() {
+        assertBytes("05000000 0200 0102 03",
+                out -> CashShopItemList.writeRowPacket(out, 5, List.of(new byte[]{1, 2}, new byte[]{3})));
     }
 }

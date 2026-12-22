@@ -23,6 +23,7 @@ package tools.packet;
 import java.sql.SQLException;
 import java.sql.ResultSet;
 
+import java.util.ArrayList;
 import java.util.List;
 import client.MapleClient;
 import client.MapleCharacter;
@@ -50,20 +51,24 @@ public class MTSCSPacket {
     private static final byte[] warpCS2 = HexTool.getByteArrayFromHexString("06 00 00 00 31 00 30 00 31 00 00 00 00 00 00 00 05 00 0E 00 05 00 08 06 A0 01 14 00 C8 FE 8D 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 03 00 13 00 0A 01 0C 06 06 00 00 00 31 00 30 00 31 00 00 00 00 00 00 00 03 00 16 00 0D 00 0C 06 90 01 14 00 F8 36 8C 06 31 00 00 00 00 00 00 00 03 00 19 00 10 01 0C 06 06 00 00 00 31 00 30 00");
   
     /**
-     * CS_OPEN. The character, every modified item and the rest of the shop all
-     * travel in this one packet, and a packet cannot be longer than
-     * {@link MapleAESOFB#MAX_PACKET_LENGTH}. So the fixed parts are built
-     * first and the item list gets what is left.
+     * CS_OPEN, and ahead of it the CS_ITEM_ROWS packets it needs. The character,
+     * the modified items and the rest of the shop travel in CS_OPEN, and a packet
+     * cannot be longer than {@link MapleAESOFB#MAX_PACKET_LENGTH}. So the fixed
+     * parts are built first, the item list gets what is left, and the rows that
+     * still don't fit go into as many CS_ITEM_ROWS as necessary. The client
+     * ignores those without a current Hook.dll and shows the items with the
+     * values of its Commodity.img, or not at all if they aren't in there.
      *
      * <p>What is for sale reaches the client twice. The hidden list
      * ({@link CashShopItemList#writeHidden}) lets a current Hook.dll work it out
      * without any row, however large the character is. Rows that only put an item
      * on sale are for clients with an older Hook.dll; they come last and are
      * dropped without notice when there is no room, so such a client can miss a
-     * few items. Rows that change an item are needed by everyone, so leaving one
-     * out is worth a WARNING.
+     * few items.
+     *
+     * @return the packets in the order they have to be sent, CS_OPEN last
      */
-    public static MaplePacket warpCS(MapleClient c) {
+    public static List<MaplePacket> warpCS(MapleClient c) {
         final MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
 
         mplew.writeShort(SendPacketOpcode.CS_OPEN.getValue());
@@ -95,25 +100,38 @@ public class MTSCSPacket {
         final List<CashModInfo> cmi = factory.getModInfoForClient();
         final int room = MapleAESOFB.MAX_PACKET_LENGTH - mplew.size() - 2 - tail.size(); // 2 = the item count
         final MaplePacketLittleEndianWriter items = new MaplePacketLittleEndianWriter(Math.max(32, room));
+        final List<byte[]> more = new ArrayList<>();
         int sent = 0;
         for (CashModInfo cm : cmi) {
             final MaplePacketLittleEndianWriter item = new MaplePacketLittleEndianWriter();
             CashShopItemList.writeItem(item, cm, factory.getWzItem(cm.sn), factory.getPackageItems(cm.sn));
-            if (items.size() + item.size() > room) {
+            if (more.isEmpty() && items.size() + item.size() <= room) {
+                items.write(item);
+                sent++;
+            } else if (factory.isOnlyPutOnSale(cm)) { // so are all that follow
                 break;
+            } else if (sent + more.size() == 0xFFFF) { // the client counts the rows in 16 bits
+                LOG.log(System.Logger.Level.WARNING, "商城修改過的道具超過 65535 件，其餘不會顯示，或以 WZ 的價格與數量顯示");
+                break;
+            } else {
+                more.add(item.getPacket().getBytes());
             }
-            items.write(item);
-            sent++;
-        }
-        if (sent < cmi.size() && !factory.isOnlyPutOnSale(cmi.get(sent))) { // the rest are even less important
-            LOG.log(System.Logger.Level.WARNING, "商城修改過的道具太多，一個封包放不下：" + c.getPlayer().getName()
-                    + " 只收到前 " + sent + " 件，其餘會以 WZ 的價格與數量顯示。請減少 cashshop_modified_items 裡和 Commodity.img 不同的筆數");
         }
         mplew.writeShort(sent);
         mplew.write(items);
         mplew.write(tail);
 
-        return mplew.getPacket();
+        final List<MaplePacket> packets = new ArrayList<>();
+        int before = 0;
+        for (final List<byte[]> rows : CashShopItemList.splitRows(more, MapleAESOFB.MAX_PACKET_LENGTH)) {
+            final MaplePacketLittleEndianWriter part = new MaplePacketLittleEndianWriter(MapleAESOFB.MAX_PACKET_LENGTH);
+            part.writeShort(SendPacketOpcode.CS_ITEM_ROWS.getValue());
+            CashShopItemList.writeRowPacket(part, before, rows);
+            packets.add(part.getPacket());
+            before += rows.size();
+        }
+        packets.add(mplew.getPacket());
+        return packets;
     }
 
     public static MaplePacket playCashSong(int itemid, String name) {

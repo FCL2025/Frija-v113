@@ -441,11 +441,25 @@ final class DataApi {
         return ci == null ? null : ci.getPrice();
     }
 
+    /** Refuses an item that CashItemFactory would skip because Commodity.img does not have its serial. */
+    private static void checkNewCashItem(final int serial, final Map<String, Object> v) {
+        final CashItemFactory factory = CashItemFactory.getInstance();
+        if (factory.isInWz(serial) || !(v.get("showup") instanceof Integer show) || show <= 0
+                || !(v.get("itemid") instanceof Integer itemid) || !(v.get("discount_price") instanceof Integer price)) {
+            return;
+        }
+        final String problem = factory.newItemProblem(serial, itemid, price);
+        if (problem != null) {
+            throw new Router.HttpError(400, "Commodity.img 沒有這個 SN，要當成新商品販售，但" + problem);
+        }
+    }
+
     private static Map<String, Object> insertCashItem(final Map<String, Object> body) throws SQLException {
         final Map<String, Object> v = ints(body, CASH_INT_COLUMNS, false);
         if (!v.containsKey("serial") || !v.containsKey("itemid")) {
             throw new Router.HttpError(400, "缺少 serial 或 itemid");
         }
+        checkNewCashItem((Integer) v.get("serial"), v);
         v.put("name", body.get("name") == null ? String.valueOf(Names.item((Integer) v.get("itemid"))) : String.valueOf(body.get("name")));
         v.putIfAbsent("discount_price", -1);
         v.putIfAbsent("mark", -1);
@@ -465,6 +479,7 @@ final class DataApi {
     private static Map<String, Object> updateCashItem(final int serial, final Map<String, Object> body) throws SQLException {
         final Map<String, Object> v = ints(body, CASH_INT_COLUMNS, false);
         v.remove("serial");
+        checkNewCashItem(serial, v);
         if (body.containsKey("name")) {
             v.put("name", String.valueOf(body.get("name")));
         }

@@ -1456,6 +1456,22 @@ public class MapleItemInformationProvider {
     }
 
     /**
+     * 和 {@link #itemExists} 相同，但裝備只看有沒有圖檔，不讀內容。商城啟動時要檢查上千件，
+     * 逐件讀 XML 太慢。
+     */
+    public final boolean itemFileExists(final int itemId) {
+        if (getInventoryType(itemId) != MapleInventoryType.EQUIP) {
+            return itemExists(itemId);
+        }
+        for (final MapleDataDirectoryEntry topDir : equipData.getRoot().getSubdirectories()) {
+            if (topDir.getEntry("0" + itemId + ".img") != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * 髮型或臉型的圖檔是否存在。客戶端載入不存在的外觀會當掉。
      *
      * @param type {@code "Hair"} 或 {@code "Face"}

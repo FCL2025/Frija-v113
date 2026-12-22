@@ -97,7 +97,7 @@ public class CashShopOperation {
  //           MTSOperation.mtsUpdate(MTSStorage.getInstance().getCart(c.getPlayer().getId()), c);
         } else {
             CashShopServer.getPlayerStorage().registerPlayer(chr);
-            c.send(MTSCSPacket.warpCS(c));
+            MTSCSPacket.warpCS(c).forEach(c::send);
             csUpdate(c);
         }
     }

@@ -33,6 +33,20 @@ class ItemConstantsTest {
     }
 
     @Test
+    @DisplayName("getItemImageDigits finds the image of an item, also when newer data splits it")
+    void itemImageDigits() {
+        assertEquals(4, ItemConstants.getItemImageDigits(3015091, "0301.img"));
+        assertEquals(5, ItemConstants.getItemImageDigits(3015091, "03015.img"));
+        assertEquals(6, ItemConstants.getItemImageDigits(3015091, "030150.img"));
+        assertEquals(0, ItemConstants.getItemImageDigits(3015091, "030151.img"));
+        assertEquals(0, ItemConstants.getItemImageDigits(3015091, "03010.img"));
+        assertEquals(0, ItemConstants.getItemImageDigits(3015091, "0302.img"));
+        // A pet has an image of its own, named by 7 digits
+        assertEquals(0, ItemConstants.getItemImageDigits(5000000, "5000000.img"));
+        assertEquals(0, ItemConstants.getItemImageDigits(3015091, "030150.img.xml"));
+    }
+
+    @Test
     @DisplayName("isFace tells the faces of every client version from hairs")
     void faceRanges() {
         for (int face : new int[] {20000, 28999, 50000, 58999, 80000, 81999}) {

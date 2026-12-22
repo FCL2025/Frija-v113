@@ -401,18 +401,26 @@ public class MapleItemInformationProvider {
         final String idStr = "0" + String.valueOf(itemId);
         MapleDataDirectoryEntry root = itemData.getRoot();
         for (final MapleDataDirectoryEntry topDir : root.getSubdirectories()) {
-            // we should have .img files here beginning with the first 4 IID
+            // img 用編號前 4 碼命名，新版資料拆開的檔用 5 或 6 碼
+            final List<String> images = new ArrayList<>();
             for (final MapleDataFileEntry iFile : topDir.getFiles()) {
-                if (iFile.getName().equals(idStr.substring(0, 4) + ".img")) {
-                    ret = itemData.getData(topDir.getName() + "/" + iFile.getName());
-                    if (ret == null) {
-                        return null;
-                    }
-                    ret = ret.getChildByPath(idStr);
-                    return ret;
+                if (ItemConstants.getItemImageDigits(itemId, iFile.getName()) > 0) {
+                    images.add(iFile.getName());
                 } else if (iFile.getName().equals(idStr.substring(1) + ".img")) {
                     return itemData.getData(topDir.getName() + "/" + iFile.getName());
                 }
+            }
+            if (!images.isEmpty()) {
+                // 和客戶端一樣，用碼數最多、又有這個道具的檔
+                images.sort((a, b) -> b.length() - a.length());
+                for (final String image : images) {
+                    final MapleData data = itemData.getData(topDir.getName() + "/" + image);
+                    final MapleData item = data == null ? null : data.getChildByPath(idStr);
+                    if (item != null) {
+                        return item;
+                    }
+                }
+                return null;
             }
         }
         root = equipData.getRoot();
@@ -1476,7 +1484,7 @@ public class MapleItemInformationProvider {
         MapleDataDirectoryEntry root = itemData.getRoot();
         for (MapleDataDirectoryEntry topDir : root.getSubdirectories()) {
             for (MapleDataFileEntry iFile : topDir.getFiles()) {
-                if (iFile.getName().equals(idStr.substring(0, 4) + ".img")) {
+                if (ItemConstants.getItemImageDigits(itemId, iFile.getName()) > 0) {
                     ret = MapleInventoryType.getByWZName(topDir.getName());
                     inventoryTypeCache.put(itemId, ret);
                     return ret;

@@ -57,6 +57,20 @@ public class ItemConstants {
     }
 
     /**
+     * Item.wz 的 img 用道具編號的前幾碼命名：{@code 0301.img} 是 4 碼，新版把道具太多的檔再依第 5、6 碼拆開，
+     * 例如 {@code 03015.img}、{@code 030150.img}。回傳這個檔用了幾碼，不屬於這個道具就是 0。
+     * 登入器 Frija-TMSLauncher 的 {@code ItemPath.cpp} 用同樣的規則找檔。
+     */
+    public static int getItemImageDigits(final int itemId, final String fileName) {
+        if (!fileName.endsWith(".img")) {
+            return 0;
+        }
+        final String prefix = fileName.substring(0, fileName.length() - 4);
+        final int length = prefix.length();
+        return length >= 4 && length <= 6 && String.format("%08d", itemId).startsWith(prefix) ? length : 0;
+    }
+
+    /**
      * 是不是臉型：2xxxx，以及新版的 5xxxx 與 8xxxx。3、4、6、7 開頭是髮型。
      * 登入器 Frija-TMSLauncher 的 {@code AvatarPath.cpp} 用同樣的分法。
      */

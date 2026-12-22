@@ -73,6 +73,8 @@ Loaded Complete ::: 啟動完成於 ...
 | `tms.MaxDamage` | 每一擊的傷害上限，預設 199999，最高 999999999999999。超過 199999 需要使用 [Frija-TMSLauncher](https://github.com/FCL2025/Frija-TMSLauncher) |
 | `tms.DoubleJump` / `tms.NoMeleeSwing` / `tms.NoActionLock` / `tms.PrimaryStatOnly` | 登入器的玩法開關：二段跳、近戰不揮空、攻擊後立刻操作、能力值只點主屬。`true` 開啟，`false` 關閉，只對使用 Frija-TMSLauncher 的玩家有效 |
 | `tms.SameSexMarriage` | `true` 時相同性別的角色也可以求婚和結婚，預設 `false`。女性角色求婚需要 Frija-TMSLauncher |
+| `tms.NoSkillJobLimit` | `true` 時一、二、三轉的技能點數沒有用完，也可以直接加後面轉職的技能，預設 `false`。需要 Frija-TMSLauncher |
+| `tms.NoCashGenderLimit` | `true` 時角色可以穿另一個性別的點數裝備，商城也能購買、試穿和送禮，預設 `false`。需要 Frija-TMSLauncher |
 | `tms.AutoRegister` | `true` 時，登入還不存在的帳號就會自動註冊 |
 | `tms.IP` | 客戶端要連線的 IP，見[讓其他電腦連線](#讓其他電腦連線) |
 

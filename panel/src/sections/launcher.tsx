@@ -116,7 +116,7 @@ function DamageCard() {
 /* 玩法開關                                                                 */
 /* ---------------------------------------------------------------------- */
 
-// 與後端的 server.ClientOptions.Option 相同，預設值也要一致。同性結婚伺服器也會檢查，其他只改變客戶端
+// 與後端的 server.ClientOptions.Option 相同，預設值也要一致。同性結婚和點裝不分性別伺服器也會檢查，其他只改變客戶端
 const OPTIONS: { key: string; label: string; hint: string; defaultOn: boolean }[] = [
   {
     key: 'tms.DoubleJump',
@@ -146,6 +146,18 @@ const OPTIONS: { key: string; label: string; hint: string; defaultOn: boolean }[
     key: 'tms.SameSexMarriage',
     label: '同性結婚',
     hint: '相同性別的角色也可以求婚和結婚，女性角色也能做訂婚戒指、使用訂婚戒指盒、開始婚禮。關閉時只有男性能求婚，而且對象必須是不同性別。',
+    defaultOn: false,
+  },
+  {
+    key: 'tms.NoSkillJobLimit',
+    label: '技能自由加點',
+    hint: '一、二、三轉的技能點數沒有用完，也可以直接加後面轉職的技能。關閉時會顯示「一轉技能點數不足！」等訊息，必須先把前面的點數用完。技能本身需要的前置技能不受影響。',
+    defaultOn: false,
+  },
+  {
+    key: 'tms.NoCashGenderLimit',
+    label: '點裝不分性別',
+    hint: '角色可以穿另一個性別的點數裝備，商城也能購買、試穿和送禮。一般裝備仍有性別限制。關閉後，已經穿上的不會被脫下。',
     defaultOn: false,
   },
 ]

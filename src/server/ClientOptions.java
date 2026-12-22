@@ -9,8 +9,8 @@ import tools.packet.CharacterPacket;
 /**
  * Switches of Frija-TMSLauncher that the server decides for every player:
  * {@code tms.DoubleJump}, {@code tms.NoMeleeSwing}, {@code tms.NoActionLock},
- * {@code tms.PrimaryStatOnly} and {@code tms.SameSexMarriage}. They used to be in the {@code Hook.ini} of
- * each player, who could turn on what the server didn't want.
+ * {@code tms.PrimaryStatOnly}, {@code tms.SameSexMarriage}, {@code tms.NoSkillJobLimit} and
+ * {@code tms.NoCashGenderLimit}. The first ones used to be in the {@code Hook.ini} of each player, who could turn on what the server didn't want.
  *
  * <p>The client hooks these features at startup and only switches them, so
  * the packet can come at any time: it is sent when a character enters a
@@ -31,7 +31,13 @@ public final class ClientOptions {
                 "能力值只點主屬：自動配點把所有點數加到職業的主要屬性"),
         // The server checks this one as well: the proposal, the ring maker and the wedding NPC
         SAME_SEX_MARRIAGE("tms.SameSexMarriage", 4, false,
-                "同性結婚：相同性別的角色也可以求婚和結婚，女性角色也能使用訂婚戒指盒");
+                "同性結婚：相同性別的角色也可以求婚和結婚，女性角色也能使用訂婚戒指盒"),
+        // Only the client has this limit, see StatsHandling.distributeSP
+        NO_SKILL_JOB_LIMIT("tms.NoSkillJobLimit", 5, false,
+                "技能自由加點：一、二、三轉的技能點數沒有用完，也可以直接加後面轉職的技能"),
+        // The cash shop checks this one as well, see CashItemInfo.genderEquals
+        NO_CASH_GENDER_LIMIT("tms.NoCashGenderLimit", 6, false,
+                "點裝不分性別：角色可以穿另一個性別的點數裝備，商城也能購買、試穿和送禮");
 
         public final String key;
         public final int bit;

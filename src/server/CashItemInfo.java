@@ -55,8 +55,9 @@ public class CashItemInfo {
         return onSale || (CashItemFactory.getInstance().getModInfo(sn) != null && CashItemFactory.getInstance().getModInfo(sn).showUp);
     }
 
+    /** Whether the cash shop sells it to a character of gender {@code g}; {@code tms.NoCashGenderLimit} lifts the check. */
     public boolean genderEquals(int g) {
-        return g == this.gender || this.gender == 2;
+        return g == this.gender || this.gender == 2 || ClientOptions.isOn(ClientOptions.Option.NO_CASH_GENDER_LIMIT);
     }
 
     public static class CashModInfo {

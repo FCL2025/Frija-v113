@@ -53,6 +53,8 @@ tms.NoMeleeSwing  = false
 tms.NoActionLock  = false
 #能力值只點主屬：自動配點把所有點數加到職業的主要屬性
 tms.PrimaryStatOnly = false
+#同性結婚：相同性別的角色也可以求婚和結婚。關閉時只有男性能求婚，對象必須是女性。女性角色求婚需要 Frija-TMSLauncher
+tms.SameSexMarriage = false
 tms.UserLimit     = 600
 #（無作用）每個帳號的角色欄位數由資料表 character_slots 決定，沒有程式讀這一行。
 tms.MaxCharacters = 3

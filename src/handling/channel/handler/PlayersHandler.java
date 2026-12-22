@@ -31,6 +31,7 @@ import constants.ItemConstants;
 import scripting.ReactorScriptManager;
 import server.events.MapleCoconut;
 import server.events.MapleCoconut.MapleCoconuts;
+import server.ClientOptions;
 import server.MapleInventoryManipulator;
 import server.MapleItemInformationProvider;
 import server.events.MapleEventType;
@@ -309,6 +310,8 @@ public class PlayersHandler {
                 errcode = 0x12;
             } else if (chr.getMapId() != c.getPlayer().getMapId()) {
                 errcode = 0x13;
+            } else if (chr.getGender() == c.getPlayer().getGender() && !ClientOptions.isOn(ClientOptions.Option.SAME_SEX_MARRIAGE)) {
+                errcode = 0x16; // The person cannot be of the same gender
             } else if (!c.getPlayer().haveItem(itemid, 1) || itemid < 2240004 || itemid > 2240015) {
                 errcode = 0x0D;
             } else if (chr.getMarriageId() > 0 || chr.getMarriageItemId() > 0) {

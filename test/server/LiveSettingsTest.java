@@ -30,7 +30,7 @@ class LiveSettingsTest {
                 "tms.Events", "tms.WFlags", "tms.Admin", "tms.GmAutoHide", "tms.IP", "tms.Debug", "tms.HandlerThreads",
                 "tms.TimerThreads", "tms.DbPoolSize", "tms.DbPoolTimeout", "tms.PanelPort", "tms.PanelThreads",
                 "tms.PanelToken", "tms.AutoSaveMinutes", "tms.MaxDamage", "tms.DoubleJump", "tms.NoMeleeSwing",
-                "tms.NoActionLock", "tms.PrimaryStatOnly", "tms.Port1", "tms.Port12")) {
+                "tms.NoActionLock", "tms.PrimaryStatOnly", "tms.SameSexMarriage", "tms.Port1", "tms.Port12")) {
             assertEquals(LiveSettings.Mode.LIVE, LiveSettings.mode(key), key);
         }
     }

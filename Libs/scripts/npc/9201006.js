@@ -24,7 +24,7 @@ function action(mode, type, selection) {
 			data = "0";
 		}
 		if (data.equals("1")) {
-			if (cm.getPlayer().getGender() != 0) {
+			if (cm.getPlayer().getGender() != 0 && !cm.isSameSexMarriage()) {
 				cm.sendOk("很抱歉，請找你的老公來和我談話。");
 				cm.dispose();
 				return;

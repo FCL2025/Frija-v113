@@ -8,8 +8,8 @@ import tools.packet.CharacterPacket;
 
 /**
  * Switches of Frija-TMSLauncher that the server decides for every player:
- * {@code tms.DoubleJump}, {@code tms.NoMeleeSwing}, {@code tms.NoActionLock}
- * and {@code tms.PrimaryStatOnly}. They used to be in the {@code Hook.ini} of
+ * {@code tms.DoubleJump}, {@code tms.NoMeleeSwing}, {@code tms.NoActionLock},
+ * {@code tms.PrimaryStatOnly} and {@code tms.SameSexMarriage}. They used to be in the {@code Hook.ini} of
  * each player, who could turn on what the server didn't want.
  *
  * <p>The client hooks these features at startup and only switches them, so
@@ -28,7 +28,10 @@ public final class ClientOptions {
         NO_ACTION_LOCK("tms.NoActionLock", 2, false,
                 "攻擊後立刻操作：攻擊或被怪物撞到後，可以馬上換裝備、換頻道、進商城"),
         PRIMARY_STAT_ONLY("tms.PrimaryStatOnly", 3, false,
-                "能力值只點主屬：自動配點把所有點數加到職業的主要屬性");
+                "能力值只點主屬：自動配點把所有點數加到職業的主要屬性"),
+        // The server checks this one as well: the proposal, the ring maker and the wedding NPC
+        SAME_SEX_MARRIAGE("tms.SameSexMarriage", 4, false,
+                "同性結婚：相同性別的角色也可以求婚和結婚，女性角色也能使用訂婚戒指盒");
 
         public final String key;
         public final int bit;
@@ -65,6 +68,11 @@ public final class ClientOptions {
             }
         }
         return flags;
+    }
+
+    /** The current value of a switch, for the server's own checks. */
+    public static boolean isOn(final Option o) {
+        return o.parse(ServerProperties.getProperty(o.key));
     }
 
     private static int flags() {

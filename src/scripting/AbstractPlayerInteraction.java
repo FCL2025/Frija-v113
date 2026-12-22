@@ -36,6 +36,7 @@ import handling.channel.ChannelServer;
 import handling.world.MapleParty;
 import handling.world.MaplePartyCharacter;
 import handling.world.guild.MapleGuild;
+import server.ClientOptions;
 import server.Randomizer;
 import server.MapleInventoryManipulator;
 import server.MapleItemInformationProvider;
@@ -270,6 +271,11 @@ public abstract class AbstractPlayerInteraction {
             return c.getPlayer().getHair();
         }
         return -1;
+    }
+
+    /** tms.SameSexMarriage: the ring maker and the wedding NPC then don't ask for a man. */
+    public final boolean isSameSexMarriage() {
+        return ClientOptions.isOn(ClientOptions.Option.SAME_SEX_MARRIAGE);
     }
 
     public final String getName() {

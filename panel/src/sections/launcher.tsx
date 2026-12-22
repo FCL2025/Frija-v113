@@ -116,7 +116,7 @@ function DamageCard() {
 /* 玩法開關                                                                 */
 /* ---------------------------------------------------------------------- */
 
-// 與後端的 server.ClientOptions.Option 相同，預設值也要一致
+// 與後端的 server.ClientOptions.Option 相同，預設值也要一致。同性結婚伺服器也會檢查，其他只改變客戶端
 const OPTIONS: { key: string; label: string; hint: string; defaultOn: boolean }[] = [
   {
     key: 'tms.DoubleJump',
@@ -140,6 +140,12 @@ const OPTIONS: { key: string; label: string; hint: string; defaultOn: boolean }[
     key: 'tms.PrimaryStatOnly',
     label: '能力值只點主屬',
     hint: '能力值視窗的自動配點把所有點數加到職業的主要屬性，例如劍士加力量、盜賊加幸運。關閉時會先補足裝備需要的副屬性。',
+    defaultOn: false,
+  },
+  {
+    key: 'tms.SameSexMarriage',
+    label: '同性結婚',
+    hint: '相同性別的角色也可以求婚和結婚，女性角色也能做訂婚戒指、使用訂婚戒指盒、開始婚禮。關閉時只有男性能求婚，而且對象必須是不同性別。',
     defaultOn: false,
   },
 ]

@@ -16,7 +16,7 @@ function action(mode, type, selection) {
 		status--;
 	}
 	if (status == 0) {
-		if (cm.getPlayer().getGender() != 0) {
+		if (cm.getPlayer().getGender() != 0 && !cm.isSameSexMarriage()) {
 			cm.sendOk("很抱歉，我只能幫男性做戒指。");
 			cm.dispose();
 			return;

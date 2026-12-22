@@ -50,6 +50,7 @@ import java.util.Map.Entry;
 import server.CashShop;
 import server.MaplePortal;
 import server.MapleStorage;
+import server.ServerProperties;
 import server.life.PlayerNPC;
 import server.maps.MapleMapFactory;
 import server.maps.SavedLocationType;
@@ -584,15 +585,20 @@ public class CharacterRepository {
             ps.close();
             pse.close();
 
+            final boolean fullSlots = Boolean.parseBoolean(ServerProperties.getProperty("tms.NewCharFullSlots", "false").trim());
+            final byte slots = fullSlots ? MapleInventory.MAX_SLOTS : (byte) 32;
             ps = con.prepareStatement("INSERT INTO inventoryslot (characterid, `equip`, `use`, `setup`, `etc`, `cash`) VALUES (?, ?, ?, ?, ?, ?)");
             ps.setInt(1, chr.id);
-            ps.setByte(2, (byte) 32); // Eq
-            ps.setByte(3, (byte) 32); // Use
-            ps.setByte(4, (byte) 32); // Setup
-            ps.setByte(5, (byte) 32); // ETC
-            ps.setByte(6, (byte) 60); // Cash
+            ps.setByte(2, slots); // Eq
+            ps.setByte(3, slots); // Use
+            ps.setByte(4, slots); // Setup
+            ps.setByte(5, slots); // ETC
+            ps.setByte(6, fullSlots ? MapleInventory.MAX_SLOTS : (byte) 60); // Cash
             ps.execute();
             ps.close();
+            if (fullSlots) {
+                MapleStorage.openAllSlots(con, chr.getAccountID());
+            }
 
             ps = con.prepareStatement("INSERT INTO mountdata (characterid, `Level`, `Exp`, `Fatigue`) VALUES (?, ?, ?, ?)");
             ps.setInt(1, chr.id);

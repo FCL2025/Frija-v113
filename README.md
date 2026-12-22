@@ -75,6 +75,7 @@ Loaded Complete ::: 啟動完成於 ...
 | `tms.SameSexMarriage` | `true` 時相同性別的角色也可以求婚和結婚，預設 `false`。女性角色求婚需要 Frija-TMSLauncher |
 | `tms.NoSkillJobLimit` | `true` 時一、二、三轉的技能點數沒有用完，也可以直接加後面轉職的技能，預設 `false`。需要 Frija-TMSLauncher |
 | `tms.NoCashGenderLimit` | `true` 時角色可以穿另一個性別的點數裝備，商城也能購買、試穿和送禮，預設 `false`。需要 Frija-TMSLauncher |
+| `tms.NewCharFullSlots` | `true` 時新創的角色背包每一欄都是 96 格，帳號的倉庫也擴充到 48 格，不用再購買擴充，預設 `false`。已有的角色背包不變 |
 | `tms.AutoRegister` | `true` 時，登入還不存在的帳號就會自動註冊 |
 | `tms.IP` | 客戶端要連線的 IP，見[讓其他電腦連線](#讓其他電腦連線) |
 

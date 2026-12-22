@@ -25,6 +25,9 @@ public class MapleStorage {
 
     private static final System.Logger LOG = System.getLogger(MapleStorage.class.getName());
 
+    /** The most slots the cash shop sells for a storage. */
+    public static final byte MAX_SLOTS = 48;
+
     private int id;
     private int accountId;
     private List<IItem> items;
@@ -55,6 +58,28 @@ public class MapleStorage {
                 }
             }
             throw new DatabaseException("Inserting char failed.");
+        }
+    }
+
+    /**
+     * Gives the account's storage every slot, for a new character
+     * ({@code tms.NewCharFullSlots}). The storage belongs to the account, so it
+     * usually exists already; a new account gets it here instead of at the
+     * first login of the character. Runs in the caller's transaction.
+     */
+    public static void openAllSlots(final Connection con, final int accountId) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("UPDATE storages SET slots = ? WHERE accountid = ? AND slots < ?")) {
+            ps.setInt(1, MAX_SLOTS);
+            ps.setInt(2, accountId);
+            ps.setInt(3, MAX_SLOTS);
+            ps.executeUpdate();
+        }
+        try (PreparedStatement ps = con.prepareStatement("INSERT INTO storages (accountid, slots, meso) "
+                + "SELECT ?, ?, 0 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM storages WHERE accountid = ?)")) {
+            ps.setInt(1, accountId);
+            ps.setInt(2, MAX_SLOTS);
+            ps.setInt(3, accountId);
+            ps.executeUpdate();
         }
     }
 

@@ -77,6 +77,8 @@ public class MapleInventory implements Iterable<IItem> {
      * 而且不會再去拿第二把鎖 —— 它是葉節點，因此不可能參與死結環。
      */
     private final Object lock = new Object();
+    /** The most slots an inventory of the v113 client can have. */
+    public static final byte MAX_SLOTS = 96;
     private final Map<Short, IItem> inventory;
     private byte slotLimit = 0;
     private final MapleInventoryType type;
@@ -93,8 +95,8 @@ public class MapleInventory implements Iterable<IItem> {
         synchronized (lock) {
             this.slotLimit += slot;
 
-            if (slotLimit > 96) {
-                slotLimit = 96;
+            if (slotLimit > MAX_SLOTS) {
+                slotLimit = MAX_SLOTS;
             }
         }
     }
@@ -107,8 +109,8 @@ public class MapleInventory implements Iterable<IItem> {
 
     public void setSlotLimit(byte slot) {
         synchronized (lock) {
-            if (slot > 96) {
-                slot = 96;
+            if (slot > MAX_SLOTS) {
+                slot = MAX_SLOTS;
             }
             slotLimit = slot;
         }

@@ -156,6 +156,7 @@ try {
   const expVal = await ev(`document.getElementById('rate-exp')?.value`)
   check('倍率表單預填線上值', expVal === String(exp0), `value=${expVal}`)
   check('GM 自動隱身開關', await ev(`document.getElementById('gm-auto-hide')?.getAttribute('role') === 'switch'`))
+  check('新角色欄位全開開關', await ev(`document.getElementById('new-char-full-slots')?.getAttribute('role') === 'switch'`))
   check('傷害上限表單', Number(await ev(`document.getElementById('max-damage')?.value`)) >= 1)
   await shot('06-game')
 

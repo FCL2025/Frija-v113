@@ -171,6 +171,8 @@ public final class LiveSettings {
         });
         live("tms.GmAutoHide", "GM 登入、換頻道、離開商城時自動隱身；關閉時隱身中的 GM 會立刻現身，之後只有輸入 !hide 才會隱身",
                 v -> bool("tms.GmAutoHide", v), v -> Boolean.parseBoolean(v.trim()) ? null : revealGms());
+        live("tms.NewCharFullSlots", "新創的角色背包每一欄都是 96 格，帳號的倉庫也擴充到 48 格（每次創角時讀取，已有的角色不受影響）",
+                v -> bool("tms.NewCharFullSlots", v), v -> null);
         live("tms.UserLimit", "同時上線人數上限", v -> intIn("tms.UserLimit", v, 0, Integer.MAX_VALUE, false), v -> {
             LoginServer.setUserLimit(Integer.parseInt(v.trim()));
             return null;

@@ -5,7 +5,6 @@ import constants.ServerConstants.PlayerGMRank;
 import client.MapleClient;
 import client.inventory.Equip;
 import client.inventory.IItem;
-import client.inventory.ItemFlag;
 import client.inventory.MapleInventoryType;
 import client.messages.CommandProcessorUtil;
 import constants.GameConstants;
@@ -166,7 +165,7 @@ public class GMCommand {
         }
     }
 
-    @CommandInfo(category = CommandCategory.ITEM, args = "<道具代碼> [數量]", value = "取得道具，數量不填時為 1。消耗類以外的道具會上鎖，寵物無法用這個指令取得。")
+    @CommandInfo(category = CommandCategory.ITEM, args = "<道具代碼> [數量]", value = "取得道具，數量不填時為 1。寵物無法用這個指令取得。")
     public static class Item extends CommandExecute {
 
         @Override
@@ -189,17 +188,10 @@ public class GMCommand {
                 c.getPlayer().dropMessage(5, itemId + " 為無效的物品");
             } else {
                 IItem item;
-                byte flag = 0;
-                flag = (byte) (flag | ItemFlag.LOCK.getValue()); // ItemFlag 的值都 <= 0x10，位元或不會超出 byte
-
                 if (ItemConstants.getInventoryType(itemId) == MapleInventoryType.EQUIP) {
                     item = ii.randomizeStats((Equip) ii.getEquipById(itemId));
-                    item.setFlag(flag);
-
                 } else {
                     item = new client.inventory.Item(itemId, (byte) 0, quantity, (byte) 0);
-                    if ( ItemConstants.getInventoryType(itemId) != MapleInventoryType.USE)
-                        item.setFlag(flag);
                 }
 
                 if (item.getType() != MapleInventoryType.USE.getType()) {

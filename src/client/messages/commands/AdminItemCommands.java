@@ -245,18 +245,10 @@ public class AdminItemCommands {
                 c.getPlayer().dropMessage(5, itemId + "  不存在");
             } else {
                 IItem item;
-                byte flag = 0;
-                flag = (byte) (flag | ItemFlag.LOCK.getValue()); // ItemFlag 的值都 <= 0x10，位元或不會超出 byte
-
                 if (ItemConstants.getInventoryType(itemId) == MapleInventoryType.EQUIP) {
                     item = ii.randomizeStats((Equip) ii.getEquipById(itemId));
-                    item.setFlag(flag);
-
                 } else {
                     item = new client.inventory.Item(itemId, (byte) 0, quantity, (byte) 0);
-                    if (ItemConstants.getInventoryType(itemId) != MapleInventoryType.USE) {
-                        item.setFlag(flag);
-                    }
                 }
                 item.setOwner(c.getPlayer().getName());
                 item.setGMLog(c.getPlayer().getName());

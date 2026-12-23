@@ -265,8 +265,31 @@ export interface ScriptSaveResponse {
   bytes: number
   created: boolean
   modified: number
-  reloaded: 'portal' | null
+  reloaded: 'event' | null
   afterSave: string
+}
+
+/** GET / POST /api/generators/styles：造型腳本的生成進度與上次的結果 */
+export interface StyleGeneratorState {
+  script: string
+  running: boolean
+  done: number
+  total: number
+  result: StyleGeneratorResult | null
+  error: string | null
+}
+
+export interface StyleGeneratorResult {
+  /** 男生、女生、共用的數量 */
+  hairs: [number, number, number]
+  faces: [number, number, number]
+  /** 顏色不齊全的造型 */
+  fewColors: number
+  /** 檔案不完整而略過的造型 */
+  unusable: number
+  changed: boolean
+  backup: string | null
+  ms: number
 }
 
 /** 400 時 details.unencodable 的元素 */

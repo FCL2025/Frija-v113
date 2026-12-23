@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import scripting.PortalScriptManager;
 import scripting.ReactorScriptManager;
-import scripting.ScriptCache;
 import server.LiveSettings;
 import server.MapleShopFactory;
 import server.ShutdownServer;
@@ -96,11 +95,6 @@ final class ActionsApi {
             case "shops" -> MapleShopFactory.getInstance().clear();
             case "quests" -> MapleQuest.clearQuests();
             case "events" -> {
-                // Before the channels rebuild, as !reloadevents does: they
-                // compile through ScriptCache, and a stale entry left there
-                // would be handed straight back, so an edited event script
-                // never took effect through this button.
-                ScriptCache.clearKind("event");
                 // Per channel, and one failing must not stop the rest.
                 for (final ChannelServer cs : ChannelServer.getAllInstances()) {
                     try {

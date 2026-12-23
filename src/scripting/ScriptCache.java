@@ -20,9 +20,14 @@
  */
 package scripting;
 
-import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -36,7 +41,7 @@ import tools.StringUtil;
 
 /**
  * The one Nashorn engine and the compiled form of every script that has been
- * run since the last reload.
+ * run.
  *
  * <p>Talking to an NPC used to mean {@code new ScriptEngineManager()
  * .getEngineByName("nashorn")} - a whole fresh engine, ~33 ms and ~370 KB -
@@ -74,6 +79,11 @@ import tools.StringUtil;
  * by the number of scripts - 47 KB per cached script instead of 0.4 KB, 23 MB
  * across the tree's ~500 reachable scripts - and heap is the reason this item
  * exists.
+ *
+ * <p><b>A saved file is used at once.</b> Every use compares the time and size
+ * of the file with those of the compiled one, which costs one look at the disk,
+ * so nobody has to reload anything after an edit. An event script is the
+ * exception: it runs all the time, see {@code ChannelServer.applyEvents}.
  *
  * <p><b>What is not cached.</b> A script that cannot be found, cannot be read,
  * or will not compile is not remembered as anything. That keeps today's
@@ -117,11 +127,18 @@ public final class ScriptCache {
 
     /**
      * Path (as {@code Libs/scripts/npc/9000000.js}) to its compiled form.
-     * Filled in by whichever Maple-Handler-N thread first runs a script and
-     * emptied by the {@code !reload…} commands and by a save in the panel's
-     * script editor, both of which arrive on other threads.
+     * Filled in by whichever Maple-Handler-N thread first runs a script or
+     * finds it changed, and emptied by the {@code !reload…} commands, which
+     * arrive on other threads.
      */
-    private static final Map<String, CompiledScript> CACHE = new ConcurrentHashMap<>();
+    private static final Map<String, Entry> CACHE = new ConcurrentHashMap<>();
+
+    /** What tells one version of a file from the next. */
+    record Stamp(FileTime modified, long size) {
+    }
+
+    private record Entry(Stamp stamp, CompiledScript script) {
+    }
 
     private ScriptCache() {
     }
@@ -189,13 +206,15 @@ public final class ScriptCache {
      * already make.
      */
     public static CompiledScript compiled(final String path) {
-        final CompiledScript cached = CACHE.get(path);
-        if (cached != null) {
-            return cached;
-        }
-        final File file = new File(path);
-        if (!file.exists()) {
+        // Before the file is read: if it is saved in between, the next use reads it again
+        final Stamp stamp = stamp(path);
+        if (stamp == null) {
+            CACHE.remove(path);
             return null;
+        }
+        final Entry cached = CACHE.get(path);
+        if (cached != null && cached.stamp().equals(stamp)) {
+            return cached.script();
         }
         final String source = StringUtil.readFileAsString(path);
         // readFileAsString swallows the MalformedInputException and answers "",
@@ -203,7 +222,7 @@ public final class ScriptCache {
         // not BIG5. Compile it anyway - the caller must fail the way it always
         // did, with "No such function action" - but do not remember it, so that
         // re-saving the file as BIG5 takes effect at once.
-        final boolean unreadable = source.isEmpty() && file.length() > 0;
+        final boolean unreadable = source.isEmpty() && stamp.size() > 0;
         final CompiledScript script;
         try {
             script = ((Compilable) requireEngine()).compile(PROLOGUE + source);
@@ -213,9 +232,24 @@ public final class ScriptCache {
             return null;
         }
         if (!unreadable) {
-            CACHE.put(path, script);
+            CACHE.put(path, new Entry(stamp, script));
         }
         return script;
+    }
+
+    /** Of the file as it is now, null if there is none. */
+    static Stamp stamp(final String path) {
+        try {
+            final BasicFileAttributes a = Files.readAttributes(Path.of(path), BasicFileAttributes.class);
+            return a.isRegularFile() ? new Stamp(a.lastModifiedTime(), a.size()) : null;
+        } catch (final IOException | InvalidPathException e) {
+            return null;
+        }
+    }
+
+    /** Whether {@code scope} runs the file as it is now. */
+    static boolean isCurrent(final String path, final ScriptScope scope) {
+        return scope.script() != null && scope.script() == compiled(path);
     }
 
     /** A fresh private Global with {@code mozilla_compat.js} already in it. */
@@ -241,6 +275,7 @@ public final class ScriptCache {
         try {
             final ScriptScope scope = newScope();
             scope.run(script);
+            scope.setScript(script);
             return scope;
         } catch (final Throwable t) {
             // A script's own top-level code runs here, so this is a script bug,
@@ -250,16 +285,6 @@ public final class ScriptCache {
             FileoutputUtil.log(FileoutputUtil.ScriptEx_Log, "Error executing script. Path: " + path + "\nException " + t);
             return null;
         }
-    }
-
-    /** Forgets one script, by the same path {@link #load} is called with. */
-    public static boolean remove(final String path) {
-        return CACHE.remove(path) != null;
-    }
-
-    /** Forgets one script named the way the panel names it: kind + file name. */
-    public static boolean removeScript(final String kind, final String name) {
-        return remove(ROOT + kind + "/" + name);
     }
 
     /** Forgets every script under one of {@code npc quest reactor portal event}. */

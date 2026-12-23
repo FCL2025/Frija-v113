@@ -70,7 +70,8 @@ public class XMLWZFile implements MapleDataProvider {
         contents = read(root);
     }
 
-    private static Contents read(final File root) {
+    /** The directories {@code root} consists of, highest number first. */
+    public static List<File> parts(final File root) {
         final List<File> parts = new ArrayList<>();
         final String base = baseName(root.getName());
         final File[] siblings = base == null ? null : root.getAbsoluteFile().getParentFile().listFiles(File::isDirectory);
@@ -83,7 +84,11 @@ public class XMLWZFile implements MapleDataProvider {
         }
         parts.sort(Comparator.comparingInt(XMLWZFile::number).reversed());
         parts.add(root);
+        return parts;
+    }
 
+    private static Contents read(final File root) {
+        final List<File> parts = parts(root);
         final WZDirectoryEntry tree = new WZDirectoryEntry(root.getName(), 0, 0, null);
         for (final File part : parts) {
             fillMapleDataEntitys(part, tree);

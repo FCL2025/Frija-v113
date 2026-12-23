@@ -77,6 +77,8 @@ public final class ScriptScope implements Invocable {
     /** The Nashorn Global for this scope, seen as a {@code Bindings}. */
     private final Bindings globals;
     private final ScriptContext ctx;
+    /** What {@link ScriptCache#load} ran in here, to notice that the file has changed since. */
+    private CompiledScript script;
 
     ScriptScope(final ScriptEngine engine) {
         this.engine = engine;
@@ -90,6 +92,14 @@ public final class ScriptScope implements Invocable {
     /** Runs a compiled script in this scope. Its {@code var}s land here. */
     void run(final CompiledScript script) throws ScriptException {
         script.eval(ctx);
+    }
+
+    void setScript(final CompiledScript script) {
+        this.script = script;
+    }
+
+    CompiledScript script() {
+        return script;
     }
 
     /**

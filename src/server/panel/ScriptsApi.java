@@ -44,12 +44,9 @@ import tools.Encodings;
  * {@code encodingOk: false} and shows its UTF-8 reading, so saving it from
  * the editor is exactly the fix; nothing here does that on its own.
  *
- * <p>What a save does to the running server depends on the kind. Every kind
- * is compiled once and kept in {@link ScriptCache}, so every save drops that
- * script from there - without it the file on disk would change and the server
- * would go on running the bytecode it compiled the first time. On top of that,
- * portal scripts also have the {@link PortalScript} objects built from them
- * cached process-wide, and those are dropped here too; an event script is a
+ * <p>What a save does to the running server depends on the kind. Most are
+ * noticed by {@link ScriptCache} and {@link PortalScriptManager} the next time
+ * they are used, also if another editor saved them. An event script is a
  * running object per channel, so saving one rebuilds just that event on every
  * channel that loads it ({@code ChannelServer.applyEvents}) - its old copy is
  * stopped, the new one compiled and its {@code init()} run, and every other
@@ -66,7 +63,7 @@ final class ScriptsApi {
 
     static final Path ROOT = Path.of("Libs", "scripts");
     /** The administrator's own scripts: any file name, in one level of folders. */
-    private static final String CUSTOM = "custom";
+    static final String CUSTOM = "custom";
     static final List<String> KINDS = List.of("npc", "portal", "quest", "reactor", "event", CUSTOM);
     private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_\\-.]+\\.js");
     /** What Windows allows in a name, without a dot or a space at either end. */
@@ -292,13 +289,13 @@ final class ScriptsApi {
     /** What the UI tells the user a save will mean for the running server. */
     private static String afterSave(final String kind) {
         return switch (kind) {
-            case "portal" -> "存檔後會自動清掉這支腳本的編譯快取與傳送點快取，下次踩到就是新版。";
+            case "portal" -> "存檔後立刻生效，下次踩到就是新版。用其他編輯器存檔也一樣。";
             case "event" -> "存檔後會在每個有載入它的頻道上停掉舊版、編譯並啟動新版；其他事件照常執行。已經在進行中的副本用舊版跑完。";
-            default -> "存檔後會自動清掉這支腳本的編譯快取，下次跟它互動的玩家就會讀到新檔；正卡在對話中的玩家請用 @解卡 或重登。";
+            default -> "存檔後立刻生效，下次開啟就是新版。用其他編輯器存檔也一樣。正在進行的對話會用舊版跑完。";
         };
     }
 
-    private static Map<String, Object> write(final String kind, final String name, final Map<String, Object> body)
+    static Map<String, Object> write(final String kind, final String name, final Map<String, Object> body)
             throws IOException {
         final Object raw = body.get("content");
         if (!(raw instanceof String content)) {
@@ -329,16 +326,8 @@ final class ScriptsApi {
         Files.write(tmp, bytes);
         Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 
-        // Always: the compiled form of this one script is now stale. Portal
-        // scripts additionally have a PortalScript object built from them, and
-        // clearScripts() drops both halves for every portal at once, which
-        // is why the response still only reports "portal" as reloaded.
-        ScriptCache.removeScript(kind, name);
         String reloaded = null;
-        if (kind.equals("portal")) {
-            PortalScriptManager.getInstance().clearScripts();
-            reloaded = "portal";
-        } else if (kind.equals("event")) {
+        if (kind.equals("event")) {
             // An event is a running object per channel, not something looked
             // up per use, so clearing the cache alone changes nothing until
             // the channel rebuilds it. Rebuild exactly this one, wherever

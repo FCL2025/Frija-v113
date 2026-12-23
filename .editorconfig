@@ -43,6 +43,13 @@ end_of_line = crlf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+# Templates of the script generator. They are UTF-8, the generator writes BIG5.
+[Libs/templates/**.js]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
 # Settings.ini is UTF-8 **with BOM** (loaded as UTF-8 by server.ServerProperties).
 # editorconfig has no way to require a BOM, so `charset = utf-8` is
 # deliberately omitted below to avoid implying "no BOM" - do not strip the

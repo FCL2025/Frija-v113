@@ -205,7 +205,7 @@ function NoticeCard() {
 const RELOADS: { target: ReloadTarget; label: string; hint: string }[] = [
   { target: 'ops', label: '封包代碼', hint: '重新讀 Libs/opcode/recv.ini 與 send.ini' },
   { target: 'drops', label: '掉寶', hint: '清掉怪物與反應物的掉寶快取，下次打怪重讀資料庫' },
-  { target: 'portal', label: '傳送點', hint: '清掉傳送點腳本快取' },
+  { target: 'portal', label: '傳送點', hint: '清掉傳送點腳本快取（改腳本不需要按，存檔就會生效）' },
   { target: 'shops', label: '商店', hint: '清掉 NPC 商店快取，下次開店重讀資料庫' },
   { target: 'quests', label: '任務', hint: '清掉任務資料快取' },
   { target: 'events', label: '事件腳本', hint: '每個頻道重新編譯 tms.Events 的全部腳本（約 2 秒）；已在進行中的副本用舊版跑完' },

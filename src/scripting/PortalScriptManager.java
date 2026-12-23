@@ -21,7 +21,7 @@
 package scripting;
 
 import java.util.Map;
-import java.util.Optional;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 import javax.script.CompiledScript;
@@ -37,22 +37,24 @@ public class PortalScriptManager {
     private static final PortalScriptManager instance = new PortalScriptManager();
     /**
      * One entry per portal script name, evaluated on demand by whichever
-     * Maple-Handler-N thread first walks into that portal, and dropped by
-     * {@code !reloadportal} or by saving a portal script in the panel from a
-     * Panel-Worker-N thread.
+     * Maple-Handler-N thread first walks into that portal, and again as soon as
+     * the file has changed. {@code !reloadportal} drops them all.
      *
-     * <p>The value is an {@link Optional} because a name with no file behind it
-     * - or one whose script failed to compile - is cached as a miss, which the
-     * old code said with a null value that a ConcurrentHashMap will not take.
-     * That negative has to keep working: without it every step into such a
-     * portal would read and recompile a script file.
+     * <p>A name with no file behind it - or one whose script failed to compile
+     * - is kept as an entry without a script. That negative has to keep
+     * working: without it every step into such a portal would read and
+     * recompile a script file.
      *
      * <p>Unlike NPC and quest scripts, a portal script has no per-player state
      * to keep apart - one {@link PortalScript} is shared by everyone who steps
      * on the portal, as it always was - so there is one {@link ScriptScope} per
      * name here rather than one per entry.
      */
-    private final Map<String, Optional<PortalScript>> scripts = new ConcurrentHashMap<>();
+    private final Map<String, Entry> scripts = new ConcurrentHashMap<>();
+
+    /** Both are null if there is no file. */
+    private record Entry(ScriptCache.Stamp stamp, PortalScript script) {
+    }
 
     static {
         // Asked for here on purpose, and left to throw. Without it a missing
@@ -67,15 +69,16 @@ public class PortalScriptManager {
     }
 
     private final PortalScript getPortalScript(final String scriptName) {
-        final Optional<PortalScript> cached = scripts.get(scriptName);
-        if (cached != null) {
-            return cached.orElse(null);
+        final String scriptPath = "Libs/scripts/portal/" + scriptName + ".js";
+        final ScriptCache.Stamp stamp = ScriptCache.stamp(scriptPath);
+        final Entry cached = scripts.get(scriptName);
+        if (cached != null && Objects.equals(cached.stamp(), stamp)) {
+            return cached.script();
         }
 
-        final String scriptPath = "Libs/scripts/portal/" + scriptName + ".js";
         final CompiledScript compiled = ScriptCache.compiled(scriptPath);
         if (compiled == null) {
-            scripts.put(scriptName, Optional.<PortalScript>empty());
+            scripts.put(scriptName, new Entry(stamp, null));
             return null;
         }
         PortalScript script = null;
@@ -92,7 +95,7 @@ public class PortalScriptManager {
         // and the script's own top-level code runs in there. Two threads
         // entering the same portal at once evaluate it twice and the second one
         // wins; both callers get a working script.
-        scripts.put(scriptName, Optional.ofNullable(script));
+        scripts.put(scriptName, new Entry(stamp, script));
         return script;
     }
 
@@ -115,8 +118,7 @@ public class PortalScriptManager {
 
     /**
      * Drops both halves: the {@link PortalScript} objects here and the compiled
-     * scripts behind them. Without the second one a portal script edited on
-     * disk would be re-evaluated from the stale bytecode and never change.
+     * scripts behind them.
      */
     public final void clearScripts() {
         scripts.clear();

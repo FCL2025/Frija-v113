@@ -46,6 +46,7 @@ import type {
   ScriptKindInfo,
   ScriptSaveResponse,
   ScriptSearchResponse,
+  StyleGeneratorState,
   ServerMessageResponse,
   SettingsResponse,
   ShopDetail,
@@ -286,6 +287,25 @@ export function useSaveScript() {
       void qc.invalidateQueries({ queryKey: scriptKeys.list(v.kind) })
       void qc.invalidateQueries({ queryKey: scriptKeys.kinds })
     },
+  })
+}
+
+const styleGeneratorKey = ['generators', 'styles'] as const
+
+/** 生成中每半秒問一次進度 */
+export function useStyleGenerator() {
+  return useQuery({
+    queryKey: styleGeneratorKey,
+    queryFn: () => apiFetch<StyleGeneratorState>('/api/generators/styles'),
+    refetchInterval: (q) => (q.state.data?.running ? 500 : false),
+  })
+}
+
+export function useGenerateStyles() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => apiSend<StyleGeneratorState>('POST', '/api/generators/styles'),
+    onSuccess: (state) => qc.setQueryData(styleGeneratorKey, state),
   })
 }
 

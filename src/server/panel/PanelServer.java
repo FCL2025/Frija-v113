@@ -218,6 +218,7 @@ public final class PanelServer {
         ActionsApi.register(router);
         SettingsApi.register(router);
         ScriptsApi.register(router);
+        GeneratorsApi.register(router);
         AccountsApi.register(router);
         DataApi.register(router);
         GachaponApi.register(router);

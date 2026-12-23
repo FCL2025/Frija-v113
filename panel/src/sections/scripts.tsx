@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import CodeMirror, { EditorView, type ReactCodeMirrorRef } from '@uiw/react-codemirror'
 import { javascript } from '@codemirror/lang-javascript'
-import { AlertTriangle, FileCode2, LoaderCircle, Plus, Save, Search, X } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { AlertTriangle, FileCode2, LoaderCircle, Plus, Save, Search, WandSparkles, X } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
+import { ScriptGeneratorDialog } from '@/components/script-generator-dialog'
 import { QueryError } from '@/components/query-error'
 import { StatusBadge } from '@/components/status-badge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -15,7 +17,7 @@ import { Label } from '@/components/ui/label'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ApiError, errorMessage } from '@/lib/api'
 import { formatBytes, formatDateTime, formatNumber } from '@/lib/format'
-import { useSaveScript, useScriptFile, useScriptKinds, useScriptList, useScriptSearch } from '@/lib/queries'
+import { scriptKeys, useSaveScript, useScriptFile, useScriptKinds, useScriptList, useScriptSearch } from '@/lib/queries'
 import { useTheme } from '@/lib/theme'
 import type { ScriptKind, UnencodableChar } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -39,6 +41,10 @@ export function ScriptsSection() {
   const [search, setSearch] = useState('')
   const [dirty, setDirty] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [generating, setGenerating] = useState(false)
+  // 生成後檔案換了內容，要重新掛上編輯器，否則會把舊內容存回去
+  const [revision, setRevision] = useState(0)
+  const qc = useQueryClient()
 
   const confirmDiscard = useCallback(() => {
     return !dirty || window.confirm('目前的修改尚未存檔，確定要放棄？')
@@ -48,6 +54,15 @@ export function ScriptsSection() {
     if (selected && (selected.kind !== next.kind || selected.name !== next.name) && !confirmDiscard()) return
     setSelected(next)
   }
+
+  const onGenerated = useCallback(
+    (name: string) => {
+      qc.removeQueries({ queryKey: scriptKeys.file('custom', name) })
+      void qc.invalidateQueries({ queryKey: scriptKeys.list('custom') })
+      setRevision((n) => n + 1)
+    },
+    [qc],
+  )
 
   // 有未存檔修改時，關閉分頁前提醒
   useEffect(() => {
@@ -64,6 +79,12 @@ export function ScriptsSection() {
       <PageHeader
         title="腳本"
         description="Libs/scripts/ 下的 Nashorn 腳本。檔案是 BIG5，這裡的編輯以 UTF-8 進行、存檔時轉回 BIG5。"
+        actions={
+          <Button size="sm" variant="outline" onClick={() => setGenerating(true)}>
+            <WandSparkles data-icon="inline-start" />
+            腳本生成
+          </Button>
+        }
       />
       <QueryError error={kinds.error} />
 
@@ -115,7 +136,7 @@ export function ScriptsSection() {
         <div className="min-w-0">
           {selected ? (
             <Editor
-              key={`${selected.kind}/${selected.name}`}
+              key={`${selected.kind}/${selected.name}/${revision}`}
               kind={selected.kind}
               name={selected.name}
               jumpToLine={selected.line}
@@ -133,6 +154,17 @@ export function ScriptsSection() {
           )}
         </div>
       </div>
+      <ScriptGeneratorDialog
+        open={generating}
+        onClose={() => setGenerating(false)}
+        editing={dirty && selected?.kind === 'custom' ? selected.name : null}
+        onGenerated={onGenerated}
+        onOpenScript={(name) => {
+          setGenerating(false)
+          setKind('custom')
+          open({ kind: 'custom', name })
+        }}
+      />
       <CreateDialog
         open={creating}
         onClose={() => setCreating(false)}

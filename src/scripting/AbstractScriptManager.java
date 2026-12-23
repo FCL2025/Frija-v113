@@ -58,6 +58,11 @@ public abstract class AbstractScriptManager {
 
             if (c != null) {
                 scope = c.getScriptScope(path);
+                // Reactors keep theirs until the player logs out. A conversation
+                // instead ends in the version it was started with.
+                if (scope != null && !npc && !ScriptCache.isCurrent(path, scope)) {
+                    scope = null;
+                }
             }
             if (scope == null) {
                 scope = ScriptCache.load(path);

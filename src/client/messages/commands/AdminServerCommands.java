@@ -707,11 +707,6 @@ public class AdminServerCommands {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
-            // Before the channels rebuild their EventScriptManagers, not
-            // after: they compile through ScriptCache, so a stale entry left
-            // here would be handed straight back to the new managers and the
-            // edited file would never take effect.
-            ScriptCache.clearKind("event");
             for (ChannelServer instance : ChannelServer.getAllInstances()) {
                 instance.reloadEvents();
             }
@@ -719,17 +714,12 @@ public class AdminServerCommands {
         }
     }
 
-    @CommandInfo(category = CommandCategory.SERVER, value = "重新讀取任務資料和任務腳本。")
+    @CommandInfo(category = CommandCategory.SERVER, value = "重新讀取任務資料。")
     public static class ReloadQuests extends CommandExecute {
 
         @Override
         public int execute(MapleClient c, String[] splitted) {
             MapleQuest.clearQuests();
-            // The WZ quest data and the quest scripts are two different
-            // things, but nobody typing this means only one of them, and
-            // before the scripts were cached the file was re-read on every
-            // conversation anyway.
-            ScriptCache.clearKind("quest");
             return 1;
         }
     }
@@ -779,17 +769,14 @@ public class AdminServerCommands {
 
     /**
      * Drops every compiled script, so the next player to run one re-reads the
-     * file. This is what {@code !reloadportal} and {@code !reloadevents} do for
-     * their own kind; NPC, quest and reactor scripts have no reload of their
-     * own because they never needed one - until they were cached, every
-     * conversation read the file off disk.
+     * file. An edit doesn't need this, {@link ScriptCache} notices it by itself.
      *
      * <p>It does not touch a live conversation: those are per-MapleClient
      * scopes owned by the handler thread of the player they belong to, so a
      * player who is mid-dialogue finishes it in the old script and gets the
      * new one on the next one (or at once, with {@code @解卡}).
      */
-    @CommandInfo(category = CommandCategory.SERVER, value = "清除所有腳本的快取，下次執行時重新讀取檔案。")
+    @CommandInfo(category = CommandCategory.SERVER, value = "清除所有腳本的快取。修改腳本後不需要使用，存檔就會生效。")
     public static class ReloadScripts extends CommandExecute {
 
         @Override

@@ -489,6 +489,11 @@ try {
     rmSync(custom, { recursive: true, force: true })
   }
 
+  // --- 腳本生成（只開對話框，生成會改到正式的腳本） ---------------------
+  check('腳本生成：開對話框', await clickButton('腳本生成')); await sleep(1000)
+  check('腳本生成：造型', (await text()).includes('custom/07_造型/造型.js'))
+  await shot('29-script-generator')
+
   // --- 深色模式與登出 -----------------------------------------------------
   await ev(`document.querySelector('button[aria-label*="深色"]')?.click()`); await sleep(500)
   await go('dashboard', 1500); await shot('14-dashboard-dark')

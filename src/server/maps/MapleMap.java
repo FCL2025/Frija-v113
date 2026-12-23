@@ -36,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.Lock;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -66,6 +67,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import server.EquipEffects;
 import server.MapleItemInformationProvider;
 import server.MaplePortal;
 import server.MapleStatEffect;
@@ -136,7 +138,11 @@ public final class MapleMap {
     // other player's - and written far less often than it is read.
     private final List<Integer> dced = new CopyOnWriteArrayList<>();
     private ScheduledFuture<?> squadSchedule;
-    private long speedRunStart = 0, lastSpawnTime = 0, lastHurtTime = 0;
+    private long speedRunStart = 0, lastHurtTime = 0;
+    /** 0 = never respawns. Two tasks can want to respawn, see {@link #claimRespawn}. */
+    private final AtomicLong lastSpawnTime = new AtomicLong();
+    private int fieldType = 0;
+    private boolean instance = false;
     private MapleNodes nodes;
     private MapleSquadType squad;
     // Insertion-ordered because getUpdateEnvironment() puts it on the wire in
@@ -2497,7 +2503,7 @@ public final class MapleMap {
         monsterSpawn.addAll(newSpawn);
 
         if (first && spawnSize > 0) {
-            lastSpawnTime = System.currentTimeMillis();
+            lastSpawnTime.set(System.currentTimeMillis());
             if (MapConstants.isForceRespawn(mapid)) {
                 createMobInterval = 15000;
             }
@@ -2746,7 +2752,7 @@ public final class MapleMap {
     }
 
     public void respawn(final boolean force) {
-        lastSpawnTime = System.currentTimeMillis();
+        lastSpawnTime.set(System.currentTimeMillis());
         if (force) { //cpq quick hack
             final int numShouldSpawn = monsterSpawn.size() - spawnedMonstersOnMap.get();
 
@@ -2780,6 +2786,69 @@ public final class MapleMap {
                 }
             }
         }
+    }
+
+    /**
+     * Respawns if it is time to, with an effect of {@link EquipEffects}.
+     *
+     * @param period how often this is called, in milliseconds
+     */
+    public void respawn(final EquipEffects.Effect effect, final int period) {
+        if (!claimRespawn(effect.interval(createMobInterval), period)) {
+            return;
+        }
+        int missing = effect.monsters(maxRegularSpawn) - spawnedMonstersOnMap.get();
+        if (missing <= 0) {
+            return;
+        }
+        final List<Spawns> spawns = new ArrayList<>(monsterSpawn);
+        Collections.shuffle(spawns);
+        for (final Spawns spawn : spawns) {
+            if (spawn.shouldSpawn()) {
+                spawn.spawnMonster(this);
+                if (--missing <= 0) {
+                    return;
+                }
+            }
+        }
+        // A spawn point normally holds one or two monsters, which can be less than the
+        // effect asks for. Bosses and monsters with a time of their own never get more.
+        spawns.removeIf(spawn -> spawn.getMobTime() != 0 || spawn.getCarnivalId() > -1
+                || spawn.getMonster().getStats().isBoss());
+        while (missing > 0 && !spawns.isEmpty()) {
+            for (final Spawns spawn : spawns) {
+                spawn.spawnMonster(this);
+                if (--missing <= 0) {
+                    return;
+                }
+            }
+        }
+    }
+
+    /** Whether it is time to respawn. Only one caller gets true for the same time. */
+    private boolean claimRespawn(final int interval, final int period) {
+        final long last = lastSpawnTime.get();
+        final long now = System.currentTimeMillis();
+        final long due = last + interval;
+        if (last <= 0 || !isSpawns || now < due) {
+            return false;
+        }
+        // Counting from when it was due keeps the average exact
+        return lastSpawnTime.compareAndSet(last, now - due < period ? due : now);
+    }
+
+    public final void setFieldType(final int fieldType) {
+        this.fieldType = fieldType;
+    }
+
+    /** For a copy of a map that belongs to an event. */
+    public final void setInstance() {
+        this.instance = true;
+    }
+
+    /** Whether this is an ordinary field, not a dungeon, an event or another special map. */
+    public final boolean isField() {
+        return !instance && MapConstants.isField(mapid, fieldType, timeLimit, fieldLimit);
     }
 
     private static interface DelayedPacketCreation {
@@ -3228,7 +3297,8 @@ public final class MapleMap {
     }
 
     public final boolean canSpawn() {
-        return lastSpawnTime > 0 && isSpawns && lastSpawnTime + createMobInterval < System.currentTimeMillis();
+        final long last = lastSpawnTime.get();
+        return last > 0 && isSpawns && last + createMobInterval < System.currentTimeMillis();
     }
 
     public final boolean canHurt() {

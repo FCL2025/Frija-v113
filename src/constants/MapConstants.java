@@ -23,6 +23,7 @@ package constants;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import server.maps.FieldLimitType;
 import server.maps.MapleMapObjectType;
 
 /**
@@ -51,6 +52,23 @@ public class MapConstants {
      */
     public static boolean isEventMap(final int mapid) {
         return mapid >= 109010000 && mapid < 109050000 || mapid > 109050001 && mapid < 109090000;
+    }
+
+    /**
+     * 一般野外地圖：裝備的生怪效果（{@code server.EquipEffects}）只在這裡生效。
+     *
+     * <p>副本、組隊任務、Boss 房、轉職考驗和活動地圖在 WZ 裡都禁止換頻道
+     * （{@code fieldLimit} 的 {@link FieldLimitType#ChannelSwitch}）、有時間限制，
+     * 或有自己的 {@code fieldType}。不能用 {@code forcedReturn} 判斷：廢棄礦坑、
+     * 試煉洞窟、寺院通道這些練功地圖也有設。{@code town} 也不行，菇菇山就有設。
+     *
+     * <p>下面的編號是 WZ 沒有標示清楚的：108 轉職考驗、109 活動、180 GM 地圖、
+     * 682 萬聖節鬼屋，以及 9 開頭的副本、武陵道場、金字塔和怪物擂台。
+     */
+    public static boolean isField(final int mapid, final int fieldType, final int timeLimit, final int fieldLimit) {
+        final int area = mapid / 1000000;
+        return mapid < 900000000 && area != 108 && area != 109 && area != 180 && area != 682
+                && fieldType == 0 && timeLimit <= 0 && !FieldLimitType.ChannelSwitch.check(fieldLimit);
     }
 
     public static final List<MapleMapObjectType> rangedMapobjectTypes = Collections.unmodifiableList(Arrays.asList(

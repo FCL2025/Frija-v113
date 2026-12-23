@@ -424,6 +424,9 @@ export interface BanList {
 /* Phase 5：掉寶 / 商店 / 商城                                               */
 /* ---------------------------------------------------------------------- */
 
+/** `equips` 是 `items` 裡的裝備 */
+export type NameKind = 'items' | 'equips' | 'mobs' | 'npcs'
+
 export interface NameHit {
   id: number
   name: string
@@ -519,6 +522,17 @@ export interface CashItemRow {
 }
 
 export type CashItemPatch = Partial<Omit<CashItemRow, 'serial' | 'resolvedItemId' | 'itemName' | 'effectivePrice'>>
+
+export interface EquipEffectRow {
+  itemid: number
+  itemName: string | null
+  /** 生怪倍率，1–5，一位小數；1 = 沒有效果 */
+  mob_count: number
+  /** 生怪速率，同上；間隔 = 9 秒 / 速率 */
+  spawn_speed: number
+}
+
+export type EquipEffectPatch = Pick<EquipEffectRow, 'mob_count' | 'spawn_speed'>
 
 export interface WriteResponse {
   ok: boolean

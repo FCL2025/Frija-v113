@@ -24529,6 +24529,21 @@ CREATE TABLE `dueypackages` (
 -- --------------------------------------------------------
 
 --
+-- 資料表結構 `equip_effects`
+--
+-- 裝備的特殊效果（server.EquipEffects），在管理面板的「裝備效果」頁編輯。
+-- mob_count 生怪倍率、spawn_speed 生怪速率，1.0 = 沒有效果，最高 5.0。
+
+CREATE TABLE `equip_effects` (
+  `itemid` int NOT NULL,
+  `mob_count` decimal(3,1) NOT NULL DEFAULT '1.0',
+  `spawn_speed` decimal(3,1) NOT NULL DEFAULT '1.0',
+  PRIMARY KEY (`itemid`)
+) ENGINE=InnoDB DEFAULT CHARSET=big5;
+
+-- --------------------------------------------------------
+
+--
 -- 資料表結構 `famelog`
 --
 

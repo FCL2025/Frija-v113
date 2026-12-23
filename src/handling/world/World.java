@@ -15,6 +15,7 @@ import client.inventory.PetDataFactory;
 import handling.cashshop.CashShopServer;
 import handling.channel.ChannelServer;
 import handling.channel.PlayerStorage;
+import server.EquipEffects;
 import server.Timer;
 import server.maps.MapleMap;
 import server.maps.MapleMapItem;
@@ -103,6 +104,7 @@ public class World {
         Timer.WORLD.register(new Respawn(), 3000); //divisible by 9000 if possible.
         //3000 good or bad? ive no idea >_>
         //buffs can also be done, but eh
+        Timer.WORLD.register(new FieldRespawn(), FieldRespawn.PERIOD);
     }
 
     public static void handleMap(final MapleMap map, final int numTimes, final int size) {
@@ -116,7 +118,8 @@ public class World {
             }
         }
         if (map.characterSize() > 0) {
-            if (map.canSpawn()) {
+            // With an effect, FieldRespawn does it
+            if (map.canSpawn() && EquipEffects.of(map) == null) {
                 map.respawn(false);
             }
             boolean hurt = map.canHurt();

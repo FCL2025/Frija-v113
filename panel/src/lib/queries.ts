@@ -18,12 +18,15 @@ import type {
   CommandDoc,
   DropPatch,
   DropsResponse,
+  EquipEffectPatch,
+  EquipEffectRow,
   GlobalDropPatch,
   GlobalDropRow,
   KickResponse,
   LogFileInfo,
   LogTailResponse,
   NameHit,
+  NameKind,
   Paged,
   PingResponse,
   PlayerInfo,
@@ -415,15 +418,16 @@ export function useRemoveBan(kind: 'ip' | 'mac') {
 /* ---------------------------------------------------------------------- */
 
 export const dataKeys = {
-  names: (kind: 'items' | 'mobs' | 'npcs', q: string) => ['names', kind, q] as const,
+  names: (kind: NameKind, q: string) => ['names', kind, q] as const,
   drops: (mob: number, item: number, page: number, size: number) => ['drops', mob, item, page, size] as const,
   globalDrops: ['drops', 'global'] as const,
   shops: ['shops'] as const,
   shop: (id: number) => ['shops', id] as const,
+  equipEffects: ['equip-effects'] as const,
   cash: (q: string, filter: string, page: number, size: number) => ['cashshop', q, filter, page, size] as const,
 }
 
-export function useNames(kind: 'items' | 'mobs' | 'npcs', q: string) {
+export function useNames(kind: NameKind, q: string) {
   const query = q.trim()
   return useQuery({
     queryKey: dataKeys.names(kind, query),
@@ -576,5 +580,28 @@ export function useDeleteCashItem() {
   return useMutation({
     mutationFn: (serial: number) => apiSend<WriteResponse>('DELETE', `/api/cashshop/${serial}`),
     onSettled: () => void qc.invalidateQueries({ queryKey: ['cashshop'] }),
+  })
+}
+
+export function useEquipEffects() {
+  return useQuery({ queryKey: dataKeys.equipEffects, queryFn: () => apiFetch<EquipEffectRow[]>('/api/equip-effects') })
+}
+
+export function useSaveEquipEffect() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { itemid: number; create: boolean; patch: EquipEffectPatch }) =>
+      v.create
+        ? apiSend<WriteResponse>('POST', '/api/equip-effects', { ...v.patch, itemid: v.itemid })
+        : apiSend<WriteResponse>('PUT', `/api/equip-effects/${v.itemid}`, v.patch),
+    onSettled: () => void qc.invalidateQueries({ queryKey: dataKeys.equipEffects }),
+  })
+}
+
+export function useDeleteEquipEffect() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (itemid: number) => apiSend<WriteResponse>('DELETE', `/api/equip-effects/${itemid}`),
+    onSettled: () => void qc.invalidateQueries({ queryKey: dataKeys.equipEffects }),
   })
 }

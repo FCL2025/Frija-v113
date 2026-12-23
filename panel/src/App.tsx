@@ -31,6 +31,7 @@ const AccountsSection = lazy(() => import('@/sections/accounts').then((m) => ({ 
 const DropsSection = lazy(() => import('@/sections/drops').then((m) => ({ default: m.DropsSection })))
 const ShopsSection = lazy(() => import('@/sections/shops').then((m) => ({ default: m.ShopsSection })))
 const CashShopSection = lazy(() => import('@/sections/cash-shop').then((m) => ({ default: m.CashShopSection })))
+const EquipEffectsSection = lazy(() => import('@/sections/equip-effects').then((m) => ({ default: m.EquipEffectsSection })))
 
 export default function App() {
   const token = useSyncExternalStore(subscribeToken, getToken)
@@ -166,6 +167,11 @@ function Shell({ onLogout }: { onLogout?: () => void }) {
             {section === 'cashshop' && (
               <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">載入中…</div>}>
                 <CashShopSection />
+              </Suspense>
+            )}
+            {section === 'equipeffects' && (
+              <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">載入中…</div>}>
+                <EquipEffectsSection />
               </Suspense>
             )}
             {section === 'scripts' && (

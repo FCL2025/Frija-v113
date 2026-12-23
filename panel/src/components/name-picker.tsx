@@ -2,11 +2,11 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { LoaderCircle, Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { useNames } from '@/lib/queries'
-import type { NameHit } from '@/lib/types'
+import type { NameHit, NameKind } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export interface NamePickerProps {
-  kind: 'items' | 'mobs' | 'npcs'
+  kind: NameKind
   /** 目前選到的 id（0 = 未選） */
   value: number
   /** 已知名稱（顯示用；沒有就只顯示 id） */

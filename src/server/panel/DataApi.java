@@ -1,10 +1,13 @@
 package server.panel;
 
+import constants.ItemConstants;
 import database.DatabaseConnection;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -12,13 +15,14 @@ import java.util.List;
 import java.util.Map;
 import server.CashItemFactory;
 import server.CashItemInfo;
+import server.EquipEffects;
 import server.MapleShopFactory;
 import server.life.MapleMonsterInformationProvider;
 
 /**
  * Editors for the game-data tables that used to be hand-written SQL:
  * {@code drop_data}, {@code drop_data_global}, {@code shops} +
- * {@code shopitems}, and {@code cashshop_modified_items}.
+ * {@code shopitems}, {@code cashshop_modified_items} and {@code equip_effects}.
  *
  * <p>Each table has an in-memory cache in the game that a write here would
  * otherwise leave stale, so every write ends by clearing the matching one:
@@ -46,6 +50,7 @@ final class DataApi {
 
     static void register(final Router r) {
         r.get("/api/names/items", req -> Names.search(Names.items(), req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
+        r.get("/api/names/equips", req -> Names.search(Names.equips(), req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
         r.get("/api/names/mobs", req -> Names.search(Names.mobs(), req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
         r.get("/api/names/npcs", req -> Names.search(Names.npcs(), req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
 
@@ -74,6 +79,11 @@ final class DataApi {
         r.post("/api/cashshop", req -> insertCashItem(req.bodyObject()));
         r.put("/api/cashshop/{serial}", req -> updateCashItem(id(req.param("serial")), req.bodyObject()));
         r.delete("/api/cashshop/{serial}", req -> deleteRow("cashshop_modified_items", "serial", id(req.param("serial")), DataApi::reloadCash));
+
+        r.get("/api/equip-effects", req -> equipEffects());
+        r.post("/api/equip-effects", req -> insertEquipEffect(req.bodyObject()));
+        r.put("/api/equip-effects/{itemid}", req -> updateEquipEffect(id(req.param("itemid")), req.bodyObject()));
+        r.delete("/api/equip-effects/{itemid}", req -> deleteEquipEffect(id(req.param("itemid"))));
     }
 
     private static int id(final String s) {
@@ -486,6 +496,76 @@ final class DataApi {
         update("cashshop_modified_items", "serial", serial, v);
         reloadCash();
         return Json.obj("ok", true, "serial", serial, "reloaded", "cashshop");
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* equip_effects                                                        */
+    /* ------------------------------------------------------------------ */
+
+    private static List<Object> equipEffects() throws SQLException {
+        final List<Object> out = new ArrayList<>();
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT * FROM equip_effects ORDER BY itemid");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                final int item = rs.getInt("itemid");
+                out.add(Json.obj("itemid", item, "itemName", Names.item(item),
+                        "mob_count", rs.getDouble("mob_count"), "spawn_speed", rs.getDouble("spawn_speed")));
+            }
+        }
+        return out;
+    }
+
+    private static Map<String, Object> insertEquipEffect(final Map<String, Object> body) throws SQLException {
+        final Map<String, Object> v = ints(body, List.of("itemid"), true);
+        final int item = (Integer) v.get("itemid");
+        if (!ItemConstants.isEquip(item) || Names.item(item) == null) {
+            throw new Router.HttpError(400, "找不到這件裝備：" + item);
+        }
+        v.putAll(effectRates(body));
+        try {
+            insert("equip_effects", v);
+        } catch (final SQLIntegrityConstraintViolationException e) {
+            throw new Router.HttpError(409, "這件裝備已經設定過效果，請直接編輯");
+        }
+        EquipEffects.load();
+        return Json.obj("ok", true, "id", item);
+    }
+
+    private static Map<String, Object> updateEquipEffect(final int item, final Map<String, Object> body) throws SQLException {
+        update("equip_effects", "itemid", item, effectRates(body));
+        EquipEffects.load();
+        return Json.obj("ok", true, "id", item);
+    }
+
+    private static Map<String, Object> deleteEquipEffect(final int item) throws SQLException {
+        final Map<String, Object> result = deleteRow("equip_effects", "itemid", item, () -> { });
+        EquipEffects.load();
+        return result;
+    }
+
+    static Map<String, Object> effectRates(final Map<String, Object> body) {
+        final Map<String, Object> v = new LinkedHashMap<>();
+        boolean any = false;
+        for (final Map.Entry<String, String> column : Map.of("mob_count", "生怪倍率", "spawn_speed", "生怪速率").entrySet()) {
+            final BigDecimal rate;
+            final int tenths;
+            try {
+                rate = new BigDecimal(String.valueOf(body.get(column.getKey())).trim());
+                tenths = EquipEffects.tenths(rate);
+            } catch (final ArithmeticException | NumberFormatException e) {
+                throw new Router.HttpError(400, column.getValue() + "必須是數字，最多一位小數");
+            }
+            if (tenths < EquipEffects.NONE || tenths > EquipEffects.MAX) {
+                throw new Router.HttpError(400, column.getValue() + "範圍 1.0–5.0");
+            }
+            any |= tenths > EquipEffects.NONE;
+            v.put(column.getKey(), rate);
+        }
+        if (!any) {
+            throw new Router.HttpError(400, "生怪倍率和生怪速率至少要有一個大於 1");
+        }
+        return v;
     }
 
     /* ------------------------------------------------------------------ */

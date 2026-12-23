@@ -157,7 +157,9 @@ try {
   check('倍率表單預填線上值', expVal === String(exp0), `value=${expVal}`)
   check('GM 自動隱身開關', await ev(`document.getElementById('gm-auto-hide')?.getAttribute('role') === 'switch'`))
   check('新角色欄位全開開關', await ev(`document.getElementById('new-char-full-slots')?.getAttribute('role') === 'switch'`))
+  await go('launcher')
   check('傷害上限表單', Number(await ev(`document.getElementById('max-damage')?.value`)) >= 1)
+  await go('game')
   await shot('06-game')
 
   await setInput(`document.getElementById('rate-exp')`, String(exp0 + 1)); await sleep(100)
@@ -289,7 +291,7 @@ try {
 
   // --- 掉寶與商店 ---------------------------------------------------------
   t = await go('data', 2500)
-  check('掉寶：分頁載入', /掉寶與商店/.test(t) && /全域掉寶/.test(t))
+  check('掉寶：分頁載入', /全域掉寶/.test(t))
   // 用名稱搜尋框選一隻怪：打字 → 等下拉 → 點第一個
   await setInput(`[...document.querySelectorAll('input[role=combobox]')][0]`, '嫩寶'); await sleep(1200)
   const picked = await ev(`(() => { const o = document.querySelector('[role=listbox] [role=option]'); if (!o) return null; const name = o.textContent; o.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); return name })()`); await sleep(1500)
@@ -313,16 +315,39 @@ try {
   }
   check('全域掉寶：切換分頁', await clickTab('全域掉寶')); await sleep(1500)
   check('全域掉寶：列表', /新增全域掉寶/.test(await text()))
-  check('商店：切換分頁', await clickTab('商店')); await sleep(1500)
+  await go('shops', 2000)
   await ev(`document.querySelector('ul button')?.click()`); await sleep(1500)
   t = await text()
   check('商店：品項表格', /加入道具/.test(t) && /position/.test(t))
   await shot('19-shops')
-  check('商城：切換分頁', await clickTab('商城')); await sleep(1500)
+  await go('cashshop', 2000)
   await setInput(`[...document.querySelectorAll('input')].find((x) => x.placeholder.includes('SN'))`, '潛水鏡'); await sleep(1500)
   t = await text()
   check('商城：搜尋結果', /潛水鏡/.test(t) && /共 \d+ 筆/.test(t))
   await shot('20-cashshop')
+
+  // --- 裝備效果 -----------------------------------------------------------
+  t = await go('equipeffects', 2000)
+  check('裝備效果：分頁載入', /新增裝備/.test(t) && /生怪速率/.test(t))
+  const effects = await api('/api/equip-effects')
+  const equip = (await api('/api/names/equips?q=帽&limit=200')).find((h) => !effects.some((e) => e.itemid === h.id))
+  check('裝備效果：開新增對話框', await clickButton('新增裝備')); await sleep(800)
+  await setInput(`document.querySelector('[role=dialog] input[role=combobox]')`, String(equip.id)); await sleep(1200)
+  await ev(`document.querySelector('[role=dialog] [role=listbox] [role=option]')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`); await sleep(400)
+  await setInput(`document.getElementById('effect-count')`, '1.25'); await sleep(200)
+  check('裝備效果：兩位小數被擋下', /最多一位小數/.test(await text()) && await ev(`document.querySelector('[role=dialog] button[type=submit]').disabled`))
+  await setInput(`document.getElementById('effect-count')`, '1.5')
+  await setInput(`document.getElementById('effect-speed')`, '1.2'); await sleep(200)
+  t = await text()
+  check('裝備效果：預覽數量與秒數', /→ 38 隻/.test(t) && /→ 每 7.5 秒/.test(t))
+  await shot('21-equip-effect-dialog')
+  check('裝備效果：存檔', await clickButton('存檔並生效')); await sleep(1500)
+  const saved = (await api('/api/equip-effects')).find((e) => e.itemid === equip.id)
+  check('裝備效果：新增成功', saved?.mob_count === 1.5 && saved?.spawn_speed === 1.2 && (await text()).includes('每 7.5 秒'), equip.name)
+  await shot('22-equip-effects')
+  await ev(`window.confirm = () => true`)
+  await ev(`[...document.querySelectorAll('tr')].find((r) => r.textContent.includes('${equip.id}'))?.querySelector('button[title="刪除"]')?.click()`); await sleep(1200)
+  check('裝備效果：刪除並還原', (await api('/api/equip-effects')).length === effects.length)
 
   // --- 深色模式與登出 -----------------------------------------------------
   await ev(`document.querySelector('button[aria-label*="深色"]')?.click()`); await sleep(500)

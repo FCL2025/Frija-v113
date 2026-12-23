@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { LoaderCircle, Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
+import { useDebounced } from '@/hooks/use-debounced'
 import { useNames } from '@/lib/queries'
 import type { NameHit, NameKind } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -127,13 +128,4 @@ export function NamePicker({ kind, value, valueName, onChange, placeholder, clas
       )}
     </div>
   )
-}
-
-function useDebounced(value: string, ms: number) {
-  const [v, setV] = useState(value)
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms)
-    return () => clearTimeout(t)
-  }, [value, ms])
-  return v
 }

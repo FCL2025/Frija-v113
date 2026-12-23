@@ -31,7 +31,7 @@ function end(mode, type, selection) {
     } else if (status == 7) {
 	if (qm.getQuestStatus(21720) == 0) {
 	    qm.forceCompleteQuest();
-	    qm.teachSkill(21001003, qm.getPlayer().getSkillLevel(21001003), 20);
+	    qm.teachSkill(21001003, qm.getPlayer().getLearnedSkillLevel(21001003), 20);
 	    qm.gainExp(3900);
 	}
 	qm.aranTutInstructionalBubble("Effect/BasicEff.img/AranGetSkill");

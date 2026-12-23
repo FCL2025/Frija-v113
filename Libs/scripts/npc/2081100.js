@@ -109,7 +109,7 @@ function action(mode, type, selection) {
                 cm.gainItem(4031348, -1);
                 cm.changeJob(2112);
                 for (var i = 0; i < skills.length; i++) {
-                    cm.teachSkill(skills[i], cm.getPlayer().getSkillLevel(skills[i]));
+                    cm.teachSkill(skills[i], cm.getPlayer().getLearnedSkillLevel(skills[i]));
                 }
                 cm.teachSkill(21120001, 0, 10);
                 cm.teachSkill(21120002, 0, 10);

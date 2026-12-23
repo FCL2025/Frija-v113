@@ -261,6 +261,7 @@ public enum SendPacketOpcode implements WritableIntValueHolder {
     DAMAGE_CAP,
     DAMAGE_SKIN,
     CLIENT_OPTIONS,
+    EQUIP_SKILLS,
     CS_ITEM_ROWS;
     /**
      * Volatile because {@code !reloadops} rewrites these from a command thread

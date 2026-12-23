@@ -1,6 +1,8 @@
 package server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
@@ -42,5 +44,17 @@ class EquipEffectsTest {
         assertEquals(20, EquipEffects.tenths(new BigDecimal("2")));
         assertEquals(15, EquipEffects.tenths(new BigDecimal("1.50")));
         assertThrows(ArithmeticException.class, () -> EquipEffects.tenths(new BigDecimal("1.25")));
+    }
+
+    @Test
+    @DisplayName("only skills that can be put on a key can be given")
+    void usableSkills() {
+        for (final int id : new int[]{1002, 4111006, 2301002, 1121000, 21001001, 9001001}) {
+            assertNull(EquipEffects.unusable(id), String.valueOf(id));
+        }
+        // Passive, a step of a combo, Mu Lung, pyramid, hide
+        for (final int id : new int[]{1000000, 4100000, 1120003, 21000002, 21120010, 1009, 1020, 9001004}) {
+            assertNotNull(EquipEffects.unusable(id), String.valueOf(id));
+        }
     }
 }

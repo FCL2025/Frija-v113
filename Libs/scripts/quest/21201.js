@@ -15,7 +15,7 @@ function end(mode, type, selection) {
         qm.changeJob(2110);
         qm.gainItem(1142130, 1);
         for (var i = 0; i < skills.length; i++) {
-            qm.teachSkill(skills[i], qm.getPlayer().getSkillLevel(skills[i]));
+            qm.teachSkill(skills[i], qm.getPlayer().getLearnedSkillLevel(skills[i]));
         }
 		qm.forceCompleteQuest();
 		qm.dispose();

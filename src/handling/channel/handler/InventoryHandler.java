@@ -807,7 +807,7 @@ public class InventoryHandler {
         }
         if (mountid > 0) {
             mountid += (JobConstants.isAran(c.getPlayer().getJob()) ? 20000000 : (JobConstants.isEvan(c.getPlayer().getJob()) ? 20010000 : (JobConstants.isKOC(c.getPlayer().getJob()) ? 10000000 : (JobConstants.isResist(c.getPlayer().getJob()) ? 30000000 : 0))));
-            if (c.getPlayer().getSkillLevel(mountid) > 0) {
+            if (c.getPlayer().getLearnedSkillLevel(SkillFactory.getSkill(mountid)) > 0) {
                 c.getPlayer().dropMessage(5, "You already have this skill.");
             } else if (expiration_days > 0) {
                 MapleInventoryManipulator.removeFromSlot(c, MapleInventoryType.USE, slot, (byte) 1, false);
@@ -1465,9 +1465,9 @@ ISkill skillSPFrom = SkillFactory.getSkill(skill2);
 if (skillSPTo.isBeginnerSkill() || skillSPFrom.isBeginnerSkill()) {
     return CashUse.of(used);
 }
-if ((c.getPlayer().getSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c.getPlayer().getSkillLevel(skillSPFrom) > 0) {
-    c.getPlayer().changeSkillLevel(skillSPFrom, (byte) (c.getPlayer().getSkillLevel(skillSPFrom) - 1), c.getPlayer().getMasterLevel(skillSPFrom));
-    c.getPlayer().changeSkillLevel(skillSPTo, (byte) (c.getPlayer().getSkillLevel(skillSPTo) + 1), c.getPlayer().getMasterLevel(skillSPTo));
+if ((c.getPlayer().getLearnedSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c.getPlayer().getLearnedSkillLevel(skillSPFrom) > 0) {
+    c.getPlayer().changeSkillLevel(skillSPFrom, (byte) (c.getPlayer().getLearnedSkillLevel(skillSPFrom) - 1), c.getPlayer().getMasterLevel(skillSPFrom));
+    c.getPlayer().changeSkillLevel(skillSPTo, (byte) (c.getPlayer().getLearnedSkillLevel(skillSPTo) + 1), c.getPlayer().getMasterLevel(skillSPTo));
     used = true;
 }
         return CashUse.of(used);
@@ -2669,12 +2669,12 @@ if ((c.getPlayer().getSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c
             }
             if (Math.floor(CurrentLoopedSkillId / 10000) == chr.getJob()) {
                 final ISkill CurrSkillData = SkillFactory.getSkill(CurrentLoopedSkillId);
-                if (chr.getSkillLevel(CurrSkillData) >= ReqSkillLevel && chr.getMasterLevel(CurrSkillData) < MasterLevel) {
+                if (chr.getLearnedSkillLevel(CurrSkillData) >= ReqSkillLevel && chr.getMasterLevel(CurrSkillData) < MasterLevel) {
                     canuse = true;
                     if (Randomizer.nextInt(99) <= SuccessRate && SuccessRate != 0) {
                         success = true;
                         final ISkill skill2 = CurrSkillData;
-                        chr.changeSkillLevel(skill2, chr.getSkillLevel(skill2), (byte) MasterLevel);
+                        chr.changeSkillLevel(skill2, chr.getLearnedSkillLevel(skill2), (byte) MasterLevel);
                     } else {
                         success = false;
                     }

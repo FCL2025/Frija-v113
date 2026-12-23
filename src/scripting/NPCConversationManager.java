@@ -597,7 +597,7 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
     public boolean hasSkill(int skillid) {
         ISkill theSkill = SkillFactory.getSkill(skillid);
         if (theSkill != null) {
-            return c.getPlayer().getSkillLevel(theSkill) > 0;
+            return c.getPlayer().getLearnedSkillLevel(theSkill) > 0;
         }
         return false;
     }

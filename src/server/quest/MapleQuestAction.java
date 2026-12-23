@@ -208,7 +208,7 @@ public class MapleQuestAction {
                     for (MapleData applicableJob : sEntry.getChildByPath("job")) {
                         if (skillObject.isBeginnerSkill() || c.getJob() == MapleDataTool.getInt(applicableJob)) {
                             c.changeSkillLevel(skillObject,
-                                    (byte) Math.max(skillLevel, c.getSkillLevel(skillObject)),
+                                    (byte) Math.max(skillLevel, c.getLearnedSkillLevel(skillObject)),
                                     (byte) Math.max(masterLevel, c.getMasterLevel(skillObject)));
                             break;
                         }
@@ -452,7 +452,7 @@ public class MapleQuestAction {
                     for (MapleData applicableJob : sEntry.getChildByPath("job")) {
                         if (skillObject.isBeginnerSkill() || c.getJob() == MapleDataTool.getInt(applicableJob)) {
                             c.changeSkillLevel(skillObject,
-                                    (byte) Math.max(skillLevel, c.getSkillLevel(skillObject)),
+                                    (byte) Math.max(skillLevel, c.getLearnedSkillLevel(skillObject)),
                                     (byte) Math.max(masterLevel, c.getMasterLevel(skillObject)));
                             break;
                         }

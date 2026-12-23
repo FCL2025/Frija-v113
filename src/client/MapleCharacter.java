@@ -44,12 +44,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
@@ -86,6 +89,7 @@ import handling.world.guild.MapleGuildCharacter;
 import java.lang.ref.WeakReference;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import server.DamageSkin;
+import server.EquipEffects;
 import server.Timer;
 import tools.MockIOSession;
 import scripting.EventInstanceManager;
@@ -241,6 +245,12 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
     // 換 ConcurrentHashMap 後 get(null) 會丟 NPE，故 getSkillLevel/getMasterLevel 補了 null 判斷，
     // 行為與 LinkedHashMap.get(null) 回 null 完全一致。
     Map<ISkill, SkillEntry> skills = new ConcurrentHashMap<>();
+    /**
+     * Skills of the worn equipment (skill id to level), only those above the learned level. Kept apart from
+     * {@link #skills}, because they must never be saved or sent to another channel. Replaced, never changed.
+     */
+    private volatile Map<Integer, Byte> equipSkills = Map.of();
+    private final Object equipSkillLock = new Object();
     // E4b：buff 登錄表（原本的 effects 欄位）與管理它的方法搬到 PlayerBuffs；這裡只留同簽章的轉呼叫。
     private final PlayerBuffs playerBuffs = new PlayerBuffs(this);
     // 共用：別人進地圖時在他的 handler thread 上走訪（sendSpawnData）、MapleMap.removePlayer 也走訪，
@@ -1556,7 +1566,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             if (skills != null) {
                 for (int i : skills) {
                     final ISkill skil = SkillFactory.getSkill(i);
-                    if (skil != null && !skil.isInvisible() && skil.isFourthJob() && getSkillLevel(skil) <= 0 && getMasterLevel(skil) <= 0 && skil.getMasterLevel() > 0) {
+                    if (skil != null && !skil.isInvisible() && skil.isFourthJob() && getLearnedSkillLevel(skil) <= 0 && getMasterLevel(skil) <= 0 && skil.getMasterLevel() > 0) {
                         changeSkillLevel(skil, (byte) 0, (byte) skil.getMasterLevel()); //usually 10 master
                     }
                 }
@@ -1612,7 +1622,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         if (skill == null || (!JobConstants.isApplicableSkill(skill.getId()) && !JobConstants.isApplicableSkill_(skill.getId()))) {
             return;
         }
-        client.send(CharacterPacket.updateSkill(skill.getId(), newLevel, newMasterlevel));
+        sendSkill(skill.getId(), newLevel, newMasterlevel);
         if (newLevel == 0 && newMasterlevel == 0) {
             if (skills.containsKey(skill)) {
                 skills.remove(skill);
@@ -1622,6 +1632,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         } else {
             skills.put(skill, new SkillEntry(newLevel, newMasterlevel, expiration));
         }
+        refreshEquipSkills();
         if (JobConstants.isRecoveryIncSkill(skill.getId())) {
             stats.relocHeal();
         } else if (JobConstants.isElementAmp_Skill(skill.getId())) {
@@ -1652,10 +1663,11 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             } else {
                 skills.put(skill, entry);
             }
-            changed.put(skill, entry);
+            changed.put(skill, withEquipSkill(skill.getId(), entry));
         }
         if (!changed.isEmpty()) {
             client.send(CharacterPacket.updateSkills(changed));
+            refreshEquipSkills();
             stats.recalcLocalStats();
             stats.relocHeal();
             checkBerserk();
@@ -1719,7 +1731,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         if (skill == null) {
             return;
         }
-        client.send(CharacterPacket.updateSkill(skill.getId(), newLevel, newMasterlevel));
+        sendSkill(skill.getId(), newLevel, newMasterlevel);
         if (newLevel == 0 && newMasterlevel == 0) {
             if (skills.containsKey(skill)) {
                 skills.remove(skill);
@@ -2106,7 +2118,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             pendingExpiration = null;
             if (pendingSkills != null) {
                 for (Integer z : pendingSkills) {
-                    client.send(CharacterPacket.updateSkill(z, 0, 0));
+                    sendSkill(z, (byte) 0, (byte) 0);
                     client.send(ChatPacket.serverNotice(5, "[" + SkillFactory.getSkillName(z) + "] skill has expired and will not be available for use."));
                 }
             } //not real msg
@@ -2329,11 +2341,78 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         if (skill == null) {
             return 0;
         }
-        final SkillEntry ret = skills.get(skill);
-        if (ret == null || ret.skillevel <= 0) {
+        final int level = Math.max(getLearnedSkillLevel(skill), equipSkills.getOrDefault(skill.getId(), (byte) 0));
+        if (level <= 0) {
             return 0;
         }
-        return (byte) Math.min(skill.getMaxLevel(), ret.skillevel + (skill.isBeginnerSkill() ? 0 : stats.incAllskill));
+        return (byte) Math.min(skill.getMaxLevel(), level + (skill.isBeginnerSkill() ? 0 : stats.incAllskill));
+    }
+
+    /**
+     * The level without the skills of the equipment. Whatever stores a level again or asks what the character
+     * has learned must use this one, otherwise the skill of an equipment stays forever.
+     */
+    public byte getLearnedSkillLevel(final ISkill skill) {
+        final SkillEntry entry = skill == null ? null : skills.get(skill);
+        return entry == null || entry.skillevel <= 0 ? 0 : entry.skillevel;
+    }
+
+    /** For scripts. */
+    public byte getLearnedSkillLevel(final int skill) {
+        return getLearnedSkillLevel(SkillFactory.getSkill(skill));
+    }
+
+    /** What the client has to show for a learned entry: the equipment can give a higher level. */
+    private SkillEntry withEquipSkill(final int skill, final SkillEntry learned) {
+        final byte level = equipSkills.getOrDefault(skill, (byte) 0);
+        return level <= learned.skillevel ? learned
+                : new SkillEntry(level, (byte) Math.max(level, learned.masterlevel), learned.expiration);
+    }
+
+    private void sendSkill(final int skill, final byte level, final byte masterLevel) {
+        final SkillEntry shown = withEquipSkill(skill, new SkillEntry(level, masterLevel, -1L));
+        client.send(CharacterPacket.updateSkill(skill, shown.skillevel, shown.masterlevel));
+    }
+
+    /**
+     * Gives and takes the skills of the worn equipment ({@link EquipEffects}). Has to run after every change of
+     * the equipment, of the learned skills or of the settings, and does nothing if the skills are the same.
+     */
+    public void refreshEquipSkills() {
+        if (clone) {
+            return;
+        }
+        final List<Integer> lost = new ArrayList<>();
+        synchronized (equipSkillLock) {
+            final Map<Integer, Byte> fresh = new HashMap<>(EquipEffects.skills(this));
+            fresh.entrySet().removeIf(e -> e.getValue() <= getLearnedSkillLevel(SkillFactory.getSkill(e.getKey())));
+            final Map<Integer, Byte> old = equipSkills;
+            if (fresh.equals(old)) {
+                return;
+            }
+            equipSkills = Map.copyOf(fresh);
+
+            final Map<ISkill, SkillEntry> changed = new LinkedHashMap<>();
+            final Set<Integer> ids = new TreeSet<>(old.keySet());
+            ids.addAll(fresh.keySet());
+            for (final int id : ids) {
+                final ISkill skill = SkillFactory.getSkill(id);
+                if (skill == null || Objects.equals(old.get(id), fresh.get(id))) {
+                    continue;
+                }
+                // -1 makes the client forget the skill, 0 would leave hidden skills in its window
+                changed.put(skill, withEquipSkill(id, skills.getOrDefault(skill, new SkillEntry((byte) -1, (byte) 0, -1L))));
+                if (getSkillLevel(skill) == 0) {
+                    lost.add(id);
+                }
+            }
+            // First the list: the client builds its skill window again when the levels arrive
+            client.send(CharacterPacket.equipSkills(fresh.keySet()));
+            client.send(CharacterPacket.updateSkills(changed));
+        }
+        for (final int id : lost) {
+            dispelSkill(id);
+        }
     }
 
     public byte getMasterLevel(final int skill) {
@@ -2816,6 +2895,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
 
     public final void equipChanged() {
         map.broadcastMessage(this, CharacterPacket.updateCharLook(this), false);
+        refreshEquipSkills();
         stats.recalcLocalStats();
         if (getMessenger() != null) {
             Messenger.updateMessenger(getMessenger().getId(), getName(), client.getChannel());

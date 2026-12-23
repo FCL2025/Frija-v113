@@ -50,6 +50,7 @@ import type {
   ShopItemPatch,
   ShopSummary,
   ShutdownResponse,
+  SkillHit,
   StatusResponse,
   WriteResponse,
 } from '@/lib/types'
@@ -439,6 +440,17 @@ export function useNames(kind: NameKind, q: string) {
     enabled: query.length > 0,
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
+  })
+}
+
+/** 技能的名稱、等級上限，以及能不能給裝備使用 */
+export function useSkills(q: string) {
+  const query = q.trim()
+  return useQuery({
+    queryKey: ['names', 'skills', query] as const,
+    queryFn: () => apiFetch<SkillHit[]>(`/api/names/skills?q=${encodeURIComponent(query)}&limit=30`),
+    enabled: query.length > 0,
+    staleTime: 5 * 60_000,
   })
 }
 

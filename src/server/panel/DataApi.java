@@ -1,5 +1,7 @@
 package server.panel;
 
+import client.ISkill;
+import client.SkillFactory;
 import constants.ItemConstants;
 import database.DatabaseConnection;
 import java.math.BigDecimal;
@@ -51,6 +53,7 @@ final class DataApi {
     static void register(final Router r) {
         r.get("/api/names/items", req -> Names.search(Names.items(), req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
         r.get("/api/names/equips", req -> Names.search(Names.equips(), req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
+        r.get("/api/names/skills", req -> skills(req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
         r.get("/api/names/mobs", req -> Names.search(Names.mobs(), req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
         r.get("/api/names/npcs", req -> Names.search(Names.npcs(), req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
 
@@ -502,6 +505,32 @@ final class DataApi {
     /* equip_effects                                                        */
     /* ------------------------------------------------------------------ */
 
+    /**
+     * Skills by name or code. With a code, {@code problem} says why an equipment can't give the skill; a search by
+     * name only finds those it can.
+     */
+    private static List<Object> skills(final String q, final int limit) {
+        final List<Object> out = new ArrayList<>();
+        final boolean byCode = q.trim().matches("[0-9]+");
+        for (final Map.Entry<Integer, String> e : Names.find(Names.skills(), q)) {
+            if (out.size() >= limit) {
+                break;
+            }
+            final ISkill skill = SkillFactory.getSkill(e.getKey());
+            final String problem = EquipEffects.skillProblem(e.getKey());
+            if (skill != null && (byCode || problem == null)) {
+                out.add(Json.obj("id", e.getKey(), "name", e.getValue(), "maxLevel", (int) skill.getMaxLevel(),
+                        "weapon", Names.weapon(skill.getWeapon()), "problem", problem));
+            }
+        }
+        return out;
+    }
+
+    private static void reloadEquipEffects() throws SQLException {
+        EquipEffects.load();
+        EquipEffects.refreshPlayers();
+    }
+
     private static List<Object> equipEffects() throws SQLException {
         final List<Object> out = new ArrayList<>();
         try (Connection con = DatabaseConnection.getConnection();
@@ -511,7 +540,9 @@ final class DataApi {
                 final int item = rs.getInt("itemid");
                 out.add(Json.obj("itemid", item, "itemName", Names.item(item),
                         "mob_count", rs.getDouble("mob_count"), "spawn_speed", rs.getDouble("spawn_speed"),
-                        "pet_loot_range", rs.getInt("pet_loot_range")));
+                        "pet_loot_range", rs.getInt("pet_loot_range"),
+                        "skillid", rs.getInt("skillid"), "skill_level", rs.getInt("skill_level"),
+                        "skillName", Names.skills().get(rs.getInt("skillid"))));
             }
         }
         return out;
@@ -529,19 +560,19 @@ final class DataApi {
         } catch (final SQLIntegrityConstraintViolationException e) {
             throw new Router.HttpError(409, "這件裝備已經設定過效果，請直接編輯");
         }
-        EquipEffects.load();
+        reloadEquipEffects();
         return Json.obj("ok", true, "id", item);
     }
 
     private static Map<String, Object> updateEquipEffect(final int item, final Map<String, Object> body) throws SQLException {
         update("equip_effects", "itemid", item, effectRates(body));
-        EquipEffects.load();
+        reloadEquipEffects();
         return Json.obj("ok", true, "id", item);
     }
 
     private static Map<String, Object> deleteEquipEffect(final int item) throws SQLException {
         final Map<String, Object> result = deleteRow("equip_effects", "itemid", item, () -> { });
-        EquipEffects.load();
+        reloadEquipEffects();
         return result;
     }
 
@@ -568,8 +599,24 @@ final class DataApi {
             throw new Router.HttpError(400, "寵物吸取範圍 " + EquipEffects.MIN_PET_RANGE + "–" + EquipEffects.MAX_PET_RANGE + "，0 = 關閉");
         }
         v.put("pet_loot_range", range);
-        if (!any && range == 0) {
-            throw new Router.HttpError(400, "至少要有一種效果：生怪倍率或生怪速率大於 1，或開啟寵物吸取");
+        final Map<String, Object> skill = ints(body, List.of("skillid", "skill_level"), true);
+        final int skillId = (Integer) skill.get("skillid");
+        if (skillId == 0) {
+            skill.put("skill_level", 0);
+        } else {
+            final String problem = EquipEffects.skillProblem(skillId);
+            if (problem != null) {
+                throw new Router.HttpError(400, problem + "：" + skillId);
+            }
+            final int max = SkillFactory.getSkill(skillId).getMaxLevel();
+            final int level = (Integer) skill.get("skill_level");
+            if (level < 1 || level > max) {
+                throw new Router.HttpError(400, "技能等級範圍 1–" + max);
+            }
+        }
+        v.putAll(skill);
+        if (!any && range == 0 && skillId == 0) {
+            throw new Router.HttpError(400, "至少要有一種效果：生怪倍率或生怪速率大於 1、開啟寵物吸取，或附加技能");
         }
         return v;
     }

@@ -52,7 +52,7 @@ function end(mode, type, selection) {
     } else if (status == 3) {
 	if (qm.getQuestStatus(21703) == 1) {
 	    qm.forceCompleteQuest();
-	    qm.teachSkill(21000000, qm.getPlayer().getSkillLevel(21000000), 10);   // Combo Ability Skill
+	    qm.teachSkill(21000000, qm.getPlayer().getLearnedSkillLevel(21000000), 10);   // Combo Ability Skill
 	    qm.gainExp(2800);
 	}
 	qm.sendNextS("我想起了技能#b連擊能力#k！ 我還想跟著有點癡呆的老頭子訓練有沒有效果呢，沒想到真的有效！)", 2);

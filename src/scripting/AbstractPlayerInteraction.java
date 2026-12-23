@@ -819,8 +819,8 @@ public abstract class AbstractPlayerInteraction {
 
     public final void teachSkill(final int id, byte level) {
         final ISkill skil = SkillFactory.getSkill(id);
-        if (getPlayer().getSkillLevel(skil) > level) {
-            level = getPlayer().getSkillLevel(skil);
+        if (getPlayer().getLearnedSkillLevel(skil) > level) {
+            level = getPlayer().getLearnedSkillLevel(skil);
         }
         getPlayer().changeSkillLevel(skil, level, skil.getMaxLevel());
     }

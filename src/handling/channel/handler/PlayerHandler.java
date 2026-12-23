@@ -510,7 +510,8 @@ public class PlayerHandler {
 
         if (chr.getSkillLevel(skill) <= 0 || chr.getSkillLevel(skill) != skillLevel) {
             if (!JobConstants.isMulungSkill(skillid) && !JobConstants.isPyramidSkill(skillid)) {
-                c.getSession().close();
+                // Not an offence: the equipment that gave the skill can have been taken off just before
+                c.send(CharacterPacket.enableActions());
                 return;
             }
             if (JobConstants.isMulungSkill(skillid)) {

@@ -37,7 +37,7 @@ public class Skill implements ISkill {
     private final List<MapleStatEffect> effects = new ArrayList<>();
     private Element element;
     private byte level;
-    private int id, animationTime, requiredSkill, masterLevel;
+    private int id, animationTime, requiredSkill, masterLevel, weapon;
     private boolean action, invisible, chargeskill, timeLimited;
 
     public Skill(final int id) {
@@ -73,6 +73,7 @@ public class Skill implements ISkill {
         ret.invisible = MapleDataTool.getInt("invisible", data, 0) > 0;
         ret.timeLimited = MapleDataTool.getInt("timeLimited", data, 0) > 0;
         ret.masterLevel = MapleDataTool.getInt("masterLevel", data, 0);
+        ret.weapon = MapleDataTool.getInt("weapon", data, 0);
         final MapleData effect = data.getChildByPath("effect");
         if (skillType != -1) {
             if (skillType == 2) {
@@ -329,6 +330,11 @@ public class Skill implements ISkill {
     public boolean isBeginnerSkill() {
         int jobId = id / 10000;
         return jobId == 0 || jobId == 1000 || jobId == 2000 || jobId == 2001 || jobId == 3000;
+    }
+
+    @Override
+    public int getWeapon() {
+        return weapon;
     }
 
     /** By id: players keep their skills in a map with the skill as its key, also after {@link SkillFactory#reload()}. */

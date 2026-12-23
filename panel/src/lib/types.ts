@@ -432,6 +432,14 @@ export interface NameHit {
   name: string
 }
 
+export interface SkillHit extends NameHit {
+  maxLevel: number
+  /** 施放時要拿的武器，null = 沒有限制 */
+  weapon: string | null
+  /** 不能當作裝備技能的原因，null = 可以使用 */
+  problem: string | null
+}
+
 export interface DropRow {
   id: number
   dropperid: number
@@ -532,9 +540,13 @@ export interface EquipEffectRow {
   spawn_speed: number
   /** 寵物吸取範圍（像素），0 = 關閉 */
   pet_loot_range: number
+  /** 穿著時獲得的技能，0 = 沒有 */
+  skillid: number
+  skill_level: number
+  skillName: string | null
 }
 
-export type EquipEffectPatch = Pick<EquipEffectRow, 'mob_count' | 'spawn_speed' | 'pet_loot_range'>
+export type EquipEffectPatch = Pick<EquipEffectRow, 'mob_count' | 'spawn_speed' | 'pet_loot_range' | 'skillid' | 'skill_level'>
 
 export interface GachaponPrize {
   itemid: number

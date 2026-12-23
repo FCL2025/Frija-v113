@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { LoaderCircle, Pencil, Plus, Save, Trash2 } from 'lucide-react'
 import { ItemLabel } from '@/components/data-fields'
+import { SkillField } from '@/components/skill-field'
 import { DataTable } from '@/components/data-table'
 import { NamePicker } from '@/components/name-picker'
 import { PageHeader } from '@/components/page-header'
@@ -14,7 +15,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { errorMessage } from '@/lib/api'
 import { useDeleteEquipEffect, useEquipEffects, useSaveEquipEffect } from '@/lib/queries'
-import type { EquipEffectRow, NameHit } from '@/lib/types'
+import type { EquipEffectRow, NameHit, SkillHit } from '@/lib/types'
 
 // 範圍與後端的 server.EquipEffects 相同
 const MIN_RATE = 1
@@ -78,6 +79,20 @@ export function EquipEffectsSection() {
         cell: ({ row }) => (row.original.pet_loot_range > 0 ? `${row.original.pet_loot_range} 像素` : <span className="text-muted-foreground">—</span>),
       },
       {
+        accessorKey: 'skillid',
+        header: '附加技能',
+        cell: ({ row }) =>
+          row.original.skillid > 0 ? (
+            <span>
+              {row.original.skillName || <span className="text-muted-foreground">（未知技能）</span>}
+              <span className="ml-1 font-mono text-xs text-muted-foreground">{row.original.skillid}</span>
+              <span className="ml-2 text-xs text-muted-foreground">Lv. {row.original.skill_level}</span>
+            </span>
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          ),
+      },
+      {
         id: 'actions',
         header: '',
         enableSorting: false,
@@ -106,7 +121,7 @@ export function EquipEffectsSection() {
     <div className="flex flex-col gap-4">
       <PageHeader
         title="裝備效果"
-        description="玩家穿上這些裝備時，所在的野外地圖會生出更多怪物或生得更快，寵物也能從遠處撿東西"
+        description="玩家穿上這些裝備時，所在的野外地圖會生出更多怪物或生得更快，寵物能從遠處撿東西，也能獲得額外的技能"
         actions={
           <Button size="sm" onClick={() => setEditing('new')}>
             <Plus data-icon="inline-start" />
@@ -136,6 +151,10 @@ export function EquipEffectsSection() {
           <li>生怪效果只在一般野外地圖生效。副本、組隊任務、Boss 房、金字塔、武陵道場、迷你地城、轉職考驗和活動地圖都不生效。</li>
           <li>Boss 不會變多，有固定重生時間的怪物也照原本的時間出現。</li>
           <li>寵物吸取只對穿戴的人有效，所有地圖都能用，要先叫出寵物。只會撿自己打倒的怪物掉的東西，不會撿玩家丟的或別人的。</li>
+          <li>附加技能只在穿著時擁有，脫下後技能和它的效果都會消失，不會存進角色。</li>
+          <li>附加技能會出現在技能視窗的「初心者」分頁，玩家把它拖到自己要的快捷鍵。脫下後按鍵設定會保留，重新穿上就能直接用。</li>
+          <li>玩家原本就會這個技能時，使用等級較高的一邊；好幾件裝備給同一個技能時，取等級最高的一件。</li>
+          <li>別的職業的技能需要搭配新版登入器才會顯示。</li>
         </ul>
       </div>
       <EffectDialog row={editing} existing={list.data ?? []} onClose={() => setEditing(null)} />
@@ -159,6 +178,11 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
   const [speed, setSpeed] = useState('1')
   const [pet, setPet] = useState(false)
   const [range, setRange] = useState('400')
+  const [skill, setSkill] = useState(false)
+  const [code, setCode] = useState('')
+  // null = 最高等級，換了技能也跟著變
+  const [level, setLevel] = useState<string | null>(null)
+  const [found, setFound] = useState<SkillHit | null>(null)
   useEffect(() => {
     if (row === null) return
     setItem(row === 'new' ? null : { id: row.itemid, name: row.itemName ?? '' })
@@ -166,6 +190,9 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
     setSpeed(row === 'new' ? '1' : String(row.spawn_speed))
     setPet(row !== 'new' && row.pet_loot_range > 0)
     setRange(row === 'new' || row.pet_loot_range === 0 ? '400' : String(row.pet_loot_range))
+    setSkill(row !== 'new' && row.skillid > 0)
+    setCode(row === 'new' || row.skillid === 0 ? '' : String(row.skillid))
+    setLevel(row === 'new' || row.skillid === 0 ? null : String(row.skill_level))
     save.reset()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [row])
@@ -176,18 +203,29 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
   const duplicate = create && item !== null && existing.some((e) => e.itemid === item.id)
   const pixels = /^\d+$/.test(range.trim()) ? Number(range) : 0
   const rangeOk = !pet || (pixels >= MIN_PET_RANGE && pixels <= MAX_PET_RANGE)
-  const noEffect = countTenths === 10 && speedTenths === 10 && !pet
-  const valid = item !== null && !duplicate && countTenths !== null && speedTenths !== null && rangeOk && !noEffect
+  // 打開另一件裝備時，查到的可能還是上一個代碼的技能
+  const hit = found !== null && found.id === Number(code) ? found : null
+  const skillLevel = hit === null ? 0 : level === null ? hit.maxLevel : /^\d+$/.test(level.trim()) ? Number(level) : 0
+  const skillOk = !skill || (hit !== null && hit.problem === null && skillLevel >= 1 && skillLevel <= hit.maxLevel)
+  const noEffect = countTenths === 10 && speedTenths === 10 && !pet && !skill
+  const valid = item !== null && !duplicate && countTenths !== null && speedTenths !== null && rangeOk && skillOk && !noEffect
 
   function submit(e: FormEvent) {
     e.preventDefault()
     if (!valid) return
-    save.mutate({ itemid: item.id, create, patch: { mob_count: countTenths / 10, spawn_speed: speedTenths / 10, pet_loot_range: pet ? pixels : 0 } }, { onSuccess: onClose })
+    const patch = {
+      mob_count: countTenths / 10,
+      spawn_speed: speedTenths / 10,
+      pet_loot_range: pet ? pixels : 0,
+      skillid: skill && hit ? hit.id : 0,
+      skill_level: skill ? skillLevel : 0,
+    }
+    save.mutate({ itemid: item.id, create, patch }, { onSuccess: onClose })
   }
 
   return (
     <Dialog open={row !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
         <form onSubmit={submit} className="flex flex-col gap-5">
           <DialogHeader>
             <DialogTitle>{create ? '新增裝備效果' : '編輯裝備效果'}</DialogTitle>
@@ -202,55 +240,78 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
             )}
             {duplicate && <p className="text-xs text-red-600 dark:text-red-400">這件裝備已經設定過，請在清單中按編輯。</p>}
           </div>
-          <RateField
-            id="effect-count"
-            label="生怪倍率"
-            value={count}
-            onChange={setCount}
-            result={countTenths === null ? null : `原本 ${SAMPLE_MONSTERS} 隻的地圖 → ${monsters(countTenths)} 隻（四捨五入）`}
-          />
-          <RateField
-            id="effect-speed"
-            label="生怪速率"
-            value={speed}
-            onChange={setSpeed}
-            result={speedTenths === null ? null : `原本每 ${BASE_SECONDS} 秒重生一次 → 每 ${seconds(speedTenths)} 秒`}
-          />
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="effect-pet">寵物吸取</Label>
-              <Switch id="effect-pet" checked={pet} onCheckedChange={setPet} />
+          <div className="grid items-start gap-x-8 gap-y-5 sm:grid-cols-2">
+            <RateField
+              id="effect-count"
+              label="生怪倍率"
+              value={count}
+              onChange={setCount}
+              result={countTenths === null ? null : `原本 ${SAMPLE_MONSTERS} 隻的地圖 → ${monsters(countTenths)} 隻（四捨五入）`}
+            />
+            <RateField
+              id="effect-speed"
+              label="生怪速率"
+              value={speed}
+              onChange={setSpeed}
+              result={speedTenths === null ? null : `原本每 ${BASE_SECONDS} 秒重生一次 → 每 ${seconds(speedTenths)} 秒`}
+            />
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="effect-pet">寵物吸取</Label>
+                <Switch id="effect-pet" checked={pet} onCheckedChange={setPet} />
+              </div>
+              {pet ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Input
+                      id="effect-pet-range"
+                      type="number"
+                      inputMode="numeric"
+                      min={MIN_PET_RANGE}
+                      max={MAX_PET_RANGE}
+                      required
+                      value={range}
+                      onChange={(e) => setRange(e.target.value)}
+                      aria-label="寵物吸取範圍"
+                      aria-invalid={!rangeOk}
+                      className="w-24 text-right tabular-nums"
+                    />
+                    <span className="mr-2 text-sm text-muted-foreground">像素</span>
+                    {PET_PRESETS.map((p) => (
+                      <Button key={p.value} type="button" size="sm" variant={pixels === p.value ? 'default' : 'outline'} onClick={() => setRange(String(p.value))}>
+                        {p.label}
+                      </Button>
+                    ))}
+                  </div>
+                  <p className={rangeOk ? 'text-xs text-muted-foreground' : 'text-xs text-red-600 dark:text-red-400'}>
+                    {rangeOk ? '以角色為中心的半徑，範圍內的掉落物會一次全部撿起來。' : `請輸入 ${MIN_PET_RANGE} 到 ${MAX_PET_RANGE}`}
+                  </p>
+                </>
+              ) : (
+                <p className="text-xs text-muted-foreground">關閉時，寵物照原本的方式走過去撿。</p>
+              )}
             </div>
-            {pet ? (
-              <>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Input
-                    id="effect-pet-range"
-                    type="number"
-                    inputMode="numeric"
-                    min={MIN_PET_RANGE}
-                    max={MAX_PET_RANGE}
-                    required
-                    value={range}
-                    onChange={(e) => setRange(e.target.value)}
-                    aria-label="寵物吸取範圍"
-                    aria-invalid={!rangeOk}
-                    className="w-24 text-right tabular-nums"
-                  />
-                  <span className="mr-2 text-sm text-muted-foreground">像素</span>
-                  {PET_PRESETS.map((p) => (
-                    <Button key={p.value} type="button" size="sm" variant={pixels === p.value ? 'default' : 'outline'} onClick={() => setRange(String(p.value))}>
-                      {p.label}
-                    </Button>
-                  ))}
-                </div>
-                <p className={rangeOk ? 'text-xs text-muted-foreground' : 'text-xs text-red-600 dark:text-red-400'}>
-                  {rangeOk ? '以角色為中心的半徑，範圍內的掉落物會一次全部撿起來。' : `請輸入 ${MIN_PET_RANGE} 到 ${MAX_PET_RANGE}`}
-                </p>
-              </>
-            ) : (
-              <p className="text-xs text-muted-foreground">關閉時，寵物照原本的方式走過去撿。</p>
-            )}
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="effect-skill">附加技能</Label>
+                <Switch id="effect-skill" checked={skill} onCheckedChange={setSkill} />
+              </div>
+              {skill ? (
+                <SkillField
+                  code={code}
+                  onCodeChange={(v) => {
+                    setCode(v)
+                    setLevel(null)
+                  }}
+                  level={level}
+                  onLevelChange={setLevel}
+                  hit={hit}
+                  onHit={setFound}
+                />
+              ) : (
+                <p className="text-xs text-muted-foreground">開啟後，玩家穿著這件裝備時可以使用指定的技能。</p>
+              )}
+            </div>
           </div>
           {save.isError && (
             <Alert variant="destructive">

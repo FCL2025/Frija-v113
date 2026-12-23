@@ -203,6 +203,9 @@ public class InterServerHandler {
         player.updatePartyMemberHP();
         player.startFairySchedule(false);
         player.baseSkills(); //fix people who've lost skills.
+        // The launcher still has the list of the character played before
+        c.send(CharacterPacket.equipSkills(List.of()));
+        player.refreshEquipSkills();
 
         c.send(CharacterPacket.getKeymap(player.getKeyLayout()));
 

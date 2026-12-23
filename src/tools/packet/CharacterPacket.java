@@ -22,6 +22,7 @@ package tools.packet;
 
 import java.awt.Point;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -117,6 +118,22 @@ public class CharacterPacket {
 
         mplew.writeShort(SendPacketOpcode.CLIENT_OPTIONS.getValue());
         mplew.writeInt(flags);
+
+        return mplew.getPacket();
+    }
+
+    /**
+     * 裝備給的技能代碼。v113 沒有這個封包，原本的客戶端會忽略它；Frija-TMSLauncher（Hook/EquipSkill.cpp）
+     * 會把其他職業的技能列在技能視窗的初心者分頁，並關閉這些技能的加點按鈕。等級另外用 {@link #updateSkills} 送。
+     */
+    public static final MaplePacket equipSkills(final Collection<Integer> skills) {
+        final MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
+
+        mplew.writeShort(SendPacketOpcode.EQUIP_SKILLS.getValue());
+        mplew.writeShort(skills.size());
+        for (final int skill : skills) {
+            mplew.writeInt(skill);
+        }
 
         return mplew.getPacket();
     }

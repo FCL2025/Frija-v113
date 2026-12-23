@@ -1,5 +1,6 @@
 package server.panel;
 
+import client.SkillFactory;
 import constants.ItemConstants;
 import java.io.File;
 import java.util.ArrayList;
@@ -32,6 +33,7 @@ public final class Names {
     private static volatile Map<Integer, String> items;
     private static volatile Map<Integer, String> mobs;
     private static volatile Map<Integer, String> npcs;
+    private static volatile Map<Integer, String> skills;
     private static volatile Map<Integer, String> maps;
     private static volatile Map<Integer, String> mapTitles;
 
@@ -43,6 +45,7 @@ public final class Names {
         items = null;
         mobs = null;
         npcs = null;
+        skills = null;
         maps = null;
         mapTitles = null;
     }
@@ -95,6 +98,46 @@ public final class Names {
             }
         }
         return m;
+    }
+
+    static Map<Integer, String> skills() {
+        Map<Integer, String> m = skills;
+        if (m == null) {
+            synchronized (Names.class) {
+                m = skills;
+                if (m == null) {
+                    // The file also has the names of the skill books, their codes are the jobs
+                    final Map<Integer, String> fresh = new LinkedHashMap<>(readStrings("Skill.img"));
+                    fresh.keySet().removeIf(id -> SkillFactory.getSkill(id) == null);
+                    skills = m = Collections.unmodifiableMap(fresh);
+                }
+            }
+        }
+        return m;
+    }
+
+    /** A type of weapon as in {@code item id / 10000 % 100}, null if it isn't one a skill asks for. */
+    static String weapon(final int type) {
+        return switch (type) {
+            case 30 -> "單手劍";
+            case 31 -> "單手斧";
+            case 32 -> "單手棍";
+            case 33 -> "短劍";
+            case 34 -> "雙刀";
+            case 37 -> "短杖";
+            case 38 -> "長杖";
+            case 40 -> "雙手劍";
+            case 41 -> "雙手斧";
+            case 42 -> "雙手棍";
+            case 43 -> "槍";
+            case 44 -> "矛";
+            case 45 -> "弓";
+            case 46 -> "弩";
+            case 47 -> "拳套";
+            case 48 -> "指虎";
+            case 49 -> "火槍";
+            default -> null;
+        };
     }
 
     static Map<Integer, String> maps() {

@@ -925,8 +925,8 @@ public class PlayerStats {
                             for (Integer z : ins.get(lvlz + i)) {
                                 if (Math.random() < 0.1) { //10% chance dood
                                     final ISkill skil = SkillFactory.getSkill(z.intValue());
-                                    if (skil != null && skil.canBeLearnedBy(chr.getJob()) && chr.getSkillLevel(skil) < chr.getMasterLevel(skil)) { //dont go over masterlevel :D
-                                        chr.changeSkillLevel(skil, (byte) (chr.getSkillLevel(skil) + 1), chr.getMasterLevel(skil));
+                                    if (skil != null && skil.canBeLearnedBy(chr.getJob()) && chr.getLearnedSkillLevel(skil) < chr.getMasterLevel(skil)) { //dont go over masterlevel :D
+                                        chr.changeSkillLevel(skil, (byte) (chr.getLearnedSkillLevel(skil) + 1), chr.getMasterLevel(skil));
                                     }
                                 }
                             }

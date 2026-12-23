@@ -184,9 +184,9 @@ public class StatsHandling {
             case 1000:
             case 1001:
             case 1002: {
-                final int snailsLevel = chr.getSkillLevel(SkillFactory.getSkill(1000));
-                final int recoveryLevel = chr.getSkillLevel(SkillFactory.getSkill(1001));
-                final int nimbleFeetLevel = chr.getSkillLevel(SkillFactory.getSkill(1002));
+                final int snailsLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(1000));
+                final int recoveryLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(1001));
+                final int nimbleFeetLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(1002));
                 remainingSp = Math.min((chr.getLevel() - 1), 6) - snailsLevel - recoveryLevel - nimbleFeetLevel;
                 isBeginnerSkill = true;
                 break;
@@ -194,9 +194,9 @@ public class StatsHandling {
             case 10001000:
             case 10001001:
             case 10001002: {
-                final int snailsLevel = chr.getSkillLevel(SkillFactory.getSkill(10001000));
-                final int recoveryLevel = chr.getSkillLevel(SkillFactory.getSkill(10001001));
-                final int nimbleFeetLevel = chr.getSkillLevel(SkillFactory.getSkill(10001002));
+                final int snailsLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(10001000));
+                final int recoveryLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(10001001));
+                final int nimbleFeetLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(10001002));
                 remainingSp = Math.min((chr.getLevel() - 1), 6) - snailsLevel - recoveryLevel - nimbleFeetLevel;
                 isBeginnerSkill = true;
                 break;
@@ -204,9 +204,9 @@ public class StatsHandling {
             case 20001000:
             case 20001001:
             case 20001002: {
-                final int snailsLevel = chr.getSkillLevel(SkillFactory.getSkill(20001000));
-                final int recoveryLevel = chr.getSkillLevel(SkillFactory.getSkill(20001001));
-                final int nimbleFeetLevel = chr.getSkillLevel(SkillFactory.getSkill(20001002));
+                final int snailsLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(20001000));
+                final int recoveryLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(20001001));
+                final int nimbleFeetLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(20001002));
                 remainingSp = Math.min((chr.getLevel() - 1), 6) - snailsLevel - recoveryLevel - nimbleFeetLevel;
                 isBeginnerSkill = true;
                 break;
@@ -214,9 +214,9 @@ public class StatsHandling {
             case 20011000:
             case 20011001:
             case 20011002: {
-                final int snailsLevel = chr.getSkillLevel(SkillFactory.getSkill(20011000));
-                final int recoveryLevel = chr.getSkillLevel(SkillFactory.getSkill(20011001));
-                final int nimbleFeetLevel = chr.getSkillLevel(SkillFactory.getSkill(20011002));
+                final int snailsLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(20011000));
+                final int recoveryLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(20011001));
+                final int nimbleFeetLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(20011002));
                 remainingSp = Math.min((chr.getLevel() - 1), 6) - snailsLevel - recoveryLevel - nimbleFeetLevel;
                 isBeginnerSkill = true;
                 break;
@@ -224,9 +224,9 @@ public class StatsHandling {
             case 30001000:
             case 30001001:
             case 30000002: {
-                final int snailsLevel = chr.getSkillLevel(SkillFactory.getSkill(30001000));
-                final int recoveryLevel = chr.getSkillLevel(SkillFactory.getSkill(30001001));
-                final int nimbleFeetLevel = chr.getSkillLevel(SkillFactory.getSkill(30000002));
+                final int snailsLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(30001000));
+                final int recoveryLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(30001001));
+                final int nimbleFeetLevel = chr.getLearnedSkillLevel(SkillFactory.getSkill(30000002));
                 remainingSp = Math.min((chr.getLevel() - 1), 9) - snailsLevel - recoveryLevel - nimbleFeetLevel;
                 isBeginnerSkill = true; //resist can max ALL THREE
                 break;
@@ -239,17 +239,19 @@ public class StatsHandling {
         final ISkill skill = SkillFactory.getSkill(skillid);
 
         if (skill.hasRequiredSkill()) {
-            if (chr.getSkillLevel(SkillFactory.getSkill(skill.getRequiredSkillId())) < skill.getRequiredSkillLevel()) {
+            if (chr.getLearnedSkillLevel(SkillFactory.getSkill(skill.getRequiredSkillId())) < skill.getRequiredSkillLevel()) {
                 // 刻意保留：記錄「加點到前置技能不足的技能」這個自動封鎖檢查存在，
                 // 但被關掉了，現在只是安靜地 return。
 //                AutobanManager.getInstance().addPoints(c, 1000, 0, "Trying to learn a skill without the required skill (" + skillid + ")");
+                // The client also counts a required skill that the equipment gives, and waits for an answer
+                c.send(CharacterPacket.enableActions());
                 return;
             }
         }
         final int maxlevel = skill.isFourthJob() ? chr.getMasterLevel(skill) : skill.getMaxLevel();
-        final int curLevel = chr.getSkillLevel(skill);
+        final int curLevel = chr.getLearnedSkillLevel(skill);
 
-        if (skill.isInvisible() && chr.getSkillLevel(skill) == 0) {
+        if (skill.isInvisible() && chr.getLearnedSkillLevel(skill) == 0) {
             if ((skill.isFourthJob() && chr.getMasterLevel(skill) == 0) || (!skill.isFourthJob() && maxlevel < 10 && !isBeginnerSkill)) {
                 // 刻意保留：記錄「加點到隱藏技能」這個自動封鎖檢查存在，但被關掉了，
                 // 現在只是安靜地 return。

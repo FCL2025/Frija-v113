@@ -58,4 +58,7 @@ public interface ISkill {
     public int getRequiredSkillId();
 
     public String getName();
+
+    /** The type of weapon it needs ({@code item id / 10000 % 100}), 0 = any. */
+    int getWeapon();
 }

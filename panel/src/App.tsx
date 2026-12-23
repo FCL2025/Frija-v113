@@ -32,6 +32,7 @@ const DropsSection = lazy(() => import('@/sections/drops').then((m) => ({ defaul
 const ShopsSection = lazy(() => import('@/sections/shops').then((m) => ({ default: m.ShopsSection })))
 const CashShopSection = lazy(() => import('@/sections/cash-shop').then((m) => ({ default: m.CashShopSection })))
 const EquipEffectsSection = lazy(() => import('@/sections/equip-effects').then((m) => ({ default: m.EquipEffectsSection })))
+const MakerSection = lazy(() => import('@/sections/maker').then((m) => ({ default: m.MakerSection })))
 const GachaponSection = lazy(() => import('@/sections/gachapon').then((m) => ({ default: m.GachaponSection })))
 
 export default function App() {
@@ -178,6 +179,11 @@ function Shell({ onLogout }: { onLogout?: () => void }) {
             {section === 'gachapon' && (
               <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">載入中…</div>}>
                 <GachaponSection />
+              </Suspense>
+            )}
+            {section === 'maker' && (
+              <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">載入中…</div>}>
+                <MakerSection />
               </Suspense>
             )}
             {section === 'scripts' && (

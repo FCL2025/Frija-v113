@@ -44,7 +44,7 @@ public final class WzReload {
             new Step("任務", Set.of("Quest"), () -> MapleQuest.clearQuests()),
             new Step("購物商城", Set.of("Character", "Item", "Etc"), () -> CashItemFactory.reload()),
             new Step("轉蛋機", Set.of("Character", "Item"), () -> Gachapon.initialize()),
-            new Step("道具製作", Set.of("Etc"), () -> ItemMakerFactory.reload()),
+            new Step("強化合成", Set.of("Character", "Item", "Etc"), () -> MakerRecipes.reload()),
             new Step("禁用名稱", Set.of("Etc"), () -> LoginInformationProvider.reload()),
             new Step("反應物", Set.of("Reactor"), () -> MapleReactorFactory.clear()),
             new Step("地圖", Set.of("Map", "String"), () -> MapleMapFactory.reload()),

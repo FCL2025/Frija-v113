@@ -39,6 +39,8 @@ public class MapleQuest {
     private boolean autoStart = false;
     private boolean autoPreComplete = false;
     private boolean repeatable = false, customend = false;
+    /** The record a quest starts with, such as "000". Other quests compare it (infoNumber, infoex). */
+    private String startInfo;
     private int viewMedalItem = 0, selectedSkillID = 0;
     protected String name = "";
     // clearQuests()/initQuests() (from !reloadquests) reassign these from
@@ -122,6 +124,7 @@ public class MapleQuest {
         // read acts
         final MapleData startActData = basedata2.getChildByPath("0");
         if (startActData != null) {
+            ret.startInfo = MapleDataTool.getString("info", startActData, null);
             final List<MapleData> startC = startActData.getChildren();
             for (MapleData startAct : startC) {
                 ret.startActs.add(new MapleQuestAction(MapleQuestActionType.getByWZName(startAct.getName()), startAct, ret));
@@ -275,7 +278,7 @@ public class MapleQuest {
                 a.runStart(c, null);
             }
             if (!customend) {
-                forceStart(c, npc, null);
+                forceStart(c, npc, startInfo);
             } else {
                 NPCScriptManager.getInstance().endQuest(c.getClient(), npc, getId(), true);
             }

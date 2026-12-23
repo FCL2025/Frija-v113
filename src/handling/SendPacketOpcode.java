@@ -145,6 +145,7 @@ public enum SendPacketOpcode implements WritableIntValueHolder {
     PET_FLAG_CHANGE,
     COOLDOWN,
     PLAYER_HINT,
+    MAKER_RESULT,
     SUMMON_HINT,
     SUMMON_HINT_MSG,
     CYGNUS_INTRO_DISABLE_UI,
@@ -260,6 +261,7 @@ public enum SendPacketOpcode implements WritableIntValueHolder {
     // Not in v113, only Frija-TMSLauncher knows it
     DAMAGE_CAP,
     DAMAGE_SKIN,
+    MAKER_RECIPES,
     CLIENT_OPTIONS,
     EQUIP_SKILLS,
     CS_ITEM_ROWS;

@@ -221,6 +221,7 @@ public final class PanelServer {
         AccountsApi.register(router);
         DataApi.register(router);
         GachaponApi.register(router);
+        MakerApi.register(router);
         CommandsApi.register(router);
         server.createContext("/api", router);
         server.createContext("/", new StaticHandler());

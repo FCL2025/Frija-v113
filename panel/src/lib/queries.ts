@@ -23,6 +23,8 @@ import type {
   GachaponMachine,
   GachaponPatch,
   GachaponSummary,
+  MakerRecipe,
+  MakerRecipePatch,
   GlobalDropPatch,
   GlobalDropRow,
   KickResponse,
@@ -667,5 +669,35 @@ export function useDeleteGachapon() {
   return useMutation({
     mutationFn: (npcid: number) => apiSend<WriteResponse>('DELETE', `/api/gachapon/${npcid}`),
     onSettled: () => qc.invalidateQueries({ queryKey: gachaponKeys.list }),
+  })
+}
+
+/* ---------------------------------------------------------------------- */
+/* 強化合成                                                                 */
+/* ---------------------------------------------------------------------- */
+
+export const makerKeys = { list: ['maker', 'list'] as const }
+
+/** 所有配方只在開啟頁面時讀一次，之後只更新存檔的那一個 */
+export function useMakerRecipes() {
+  return useQuery({ queryKey: makerKeys.list, queryFn: () => apiFetch<MakerRecipe[]>('/api/maker'), staleTime: 60_000 })
+}
+
+export function useSaveMakerRecipe() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { itemid: number; patch: MakerRecipePatch }) => apiSend<MakerRecipe>('PUT', `/api/maker/${v.itemid}`, v.patch),
+    onSuccess: (recipe) =>
+      qc.setQueryData<MakerRecipe[]>(makerKeys.list, (rows) =>
+        rows && [...rows.filter((r) => r.itemid !== recipe.itemid), recipe].sort((a, b) => a.itemid - b.itemid),
+      ),
+  })
+}
+
+export function useDeleteMakerRecipe() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (itemid: number) => apiSend<WriteResponse>('DELETE', `/api/maker/${itemid}`),
+    onSettled: () => qc.invalidateQueries({ queryKey: makerKeys.list }),
   })
 }

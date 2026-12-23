@@ -258,38 +258,6 @@ public class ItemConstants {
         return id % 10000;
     }
 
-    public static boolean isGem(final int id) {
-        return id >= 4250000 && id <= 4251402;
-    }
-
-    public static boolean isOtherGem(final int id) {
-        switch (id) {
-            case 4001174:
-            case 4001175:
-            case 4001176:
-            case 4001177:
-            case 4001178:
-            case 4001179:
-            case 4001180:
-            case 4001181:
-            case 4001182:
-            case 4001183:
-            case 4001184:
-            case 4001185:
-            case 4001186:
-            case 4031980:
-            case 2041058:
-            case 2040727:
-            case 1032062:
-            case 4032334:
-            case 4032312:
-            case 1142156:
-            case 1142157:
-                return true; //mostly quest items
-        }
-        return false;
-    }
-
     public static byte gachaponRareItem(final int id) {
         switch (id) {
             case 2340000: // White Scroll

@@ -194,6 +194,7 @@ public class Start {
         }
         EquipEffects.initialize();
         Gachapon.initialize();
+        MakerRecipes.initialize();
         World.registerRespawn();
         LoginServer.setOn();
         phase("購物商城伺服器");

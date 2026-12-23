@@ -582,6 +582,47 @@ export type GachaponPatch = Pick<GachaponSummary, 'name' | 'enabled' | 'ticket' 
   prizes: Pick<GachaponPrize, 'itemid' | 'quantity' | 'chance' | 'announce'>[]
 }
 
+export interface MakerItem {
+  itemid: number
+  itemName: string | null
+  count: number
+}
+
+/** GET /api/maker 的一列 */
+export interface MakerRecipe {
+  itemid: number
+  itemName: string | null
+  /** 遊戲原本（Etc.wz/ItemMake.img）就有的配方 */
+  original: boolean
+  changed: boolean
+  enabled: boolean
+  /** 存檔的設定為什麼沒有生效 */
+  problem: string | null
+  /** 1 劍士、2 法師、4 弓箭手、8 盜賊、16 海盜，可以相加；0 = 所有職業 */
+  jobs: number
+  req_level: number
+  skill_level: number
+  meso: number
+  quantity: number
+  /** 最多能放幾顆強化寶石 */
+  tuc: number
+  /** 0 = 沒有 */
+  catalyst: number
+  catalystName: string | null
+  equip: boolean
+  /** 保留原本的特殊條件（conditionText） */
+  conditions: boolean
+  conditionText: string[]
+  materials: MakerItem[]
+  /** 有的話隨機給其中一個 */
+  rewards: (MakerItem & { weight: number })[]
+}
+
+export type MakerRecipePatch = Pick<MakerRecipe, 'enabled' | 'jobs' | 'req_level' | 'skill_level' | 'meso' | 'quantity' | 'tuc' | 'catalyst' | 'conditions'> & {
+  materials: Pick<MakerItem, 'itemid' | 'count'>[]
+  rewards: { itemid: number; count: number; weight: number }[]
+}
+
 export interface WriteResponse {
   ok: boolean
   id?: number

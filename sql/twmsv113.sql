@@ -25945,6 +25945,34 @@ INSERT INTO `gachapon_prizes` (`npcid`, `itemid`, `chance`, `announce`) VALUES
 -- --------------------------------------------------------
 
 --
+-- 資料表結構 `maker_recipes`
+--
+-- 強化合成（server.MakerRecipes），在管理面板的「強化合成」頁編輯。只放和 Etc.wz/ItemMake.img
+-- 不同的配方，沒有列在這裡的都照 WZ。
+-- enabled = 0 時不能製作。jobs：1 劍士、2 法師、4 弓箭手、8 盜賊、16 海盜，可以相加，0 = 所有職業。
+-- conditions = 1 時保留 WZ 裡需要持有的道具、穿戴的裝備和任務。
+-- materials 是「道具:數量」，rewards 是「道具:數量:權重」，用逗號分開。有 rewards 時會隨機給其中一個。
+--
+
+CREATE TABLE `maker_recipes` (
+  `itemid` int NOT NULL,
+  `enabled` tinyint NOT NULL DEFAULT '1',
+  `jobs` tinyint NOT NULL DEFAULT '0',
+  `req_level` smallint NOT NULL DEFAULT '0',
+  `skill_level` tinyint NOT NULL DEFAULT '1',
+  `meso` int NOT NULL DEFAULT '0',
+  `quantity` int NOT NULL DEFAULT '1',
+  `tuc` tinyint NOT NULL DEFAULT '0',
+  `catalyst` int NOT NULL DEFAULT '0',
+  `conditions` tinyint NOT NULL DEFAULT '1',
+  `materials` varchar(255) NOT NULL DEFAULT '',
+  `rewards` varchar(1000) NOT NULL DEFAULT '',
+  PRIMARY KEY (`itemid`)
+) ENGINE=InnoDB DEFAULT CHARSET=big5;
+
+-- --------------------------------------------------------
+
+--
 -- 資料表結構 `gifts`
 --
 

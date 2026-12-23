@@ -4,6 +4,7 @@ import java.awt.Point;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import client.inventory.MapleInventoryIdentifier;
 import constants.ItemConstants;
@@ -450,7 +451,21 @@ public class MapleInventoryManipulator {
         return Math.abs(Randomizer.rand(min, max));
     }
 
-    public static boolean checkSpace(final MapleClient c, final int itemid, int quantity, final String owner) {
+    public static boolean checkSpace(final MapleClient c, final int itemid, final int quantity, final String owner) {
+        return checkSpace(c, itemid, quantity, stack -> owner != null && owner.equals(stack.getOwner()));
+    }
+
+    /**
+     * Whether {@link #addFromDrop} has room for this very item. Unlike the other
+     * one it knows that items with different expiration don't stack.
+     */
+    public static boolean checkSpace(final MapleClient c, final IItem item) {
+        return checkSpace(c, item.getItemId(), item.getQuantity(),
+                stack -> item.getOwner().equals(stack.getOwner()) && item.getExpiration() == stack.getExpiration());
+    }
+
+    /** @param stacks whether the item can be added to one that is already there */
+    private static boolean checkSpace(final MapleClient c, final int itemid, int quantity, final Predicate<IItem> stacks) {
         final MapleItemInformationProvider ii = MapleItemInformationProvider.getInstance();
         if (ii.isPickupRestricted(itemid) && c.getPlayer().haveItem(itemid, 1, true, false)) {
             c.send(CharacterPacket.enableActions());
@@ -470,7 +485,7 @@ public class MapleInventoryManipulator {
                 if (existing.size() > 0) { // first update all existing slots to slotMax
                     for (IItem eItem : existing) {
                         final short oldQ = eItem.getQuantity();
-                        if (oldQ < slotMax && owner != null && owner.equals(eItem.getOwner())) {
+                        if (oldQ < slotMax && stacks.test(eItem)) {
                             final short newQ = (short) Math.min(oldQ + quantity, slotMax);
                             quantity -= (newQ - oldQ);
                         }

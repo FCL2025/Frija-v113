@@ -338,6 +338,7 @@ public final class PacketHandlerRegistry {
         put(RecvPacketOpcode.PET_FOOD, (slea, c, cs) -> PetHandler.petFood(slea, c, c.getPlayer()));
         put(RecvPacketOpcode.PET_LOOT, (slea, c, cs) -> InventoryHandler.pickup_Pet(slea, c, c.getPlayer()));
         put(RecvPacketOpcode.PET_AUTO_POT, (slea, c, cs) -> PetHandler.pet_AutoPotion(slea, c, c.getPlayer()));
+        put(RecvPacketOpcode.PET_IGNORE_LIST, (slea, c, cs) -> PetHandler.petIgnoreList(slea, c.getPlayer()));
         put(RecvPacketOpcode.MONSTER_CARNIVAL, (slea, c, cs) -> MonsterCarnivalHandler.monsterCarnival(slea, c));
         put(RecvPacketOpcode.DUEY_ACTION, (slea, c, cs) -> DueyHandler.dueyOperation(slea, c));
         put(RecvPacketOpcode.USE_HIRED_MERCHANT, (slea, c, cs) -> HiredMerchantHandler.useHiredMerchant(slea, c));

@@ -26,7 +26,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import database.DatabaseConnection;
 import server.MapleItemInformationProvider;
 import server.movement.StaticLifeMovement;
@@ -42,7 +44,7 @@ public class MaplePet {
         ITEM_PICKUP(0x01, 5190000, 5191000),
         EXPAND_PICKUP(0x02, 5190002, 5191002), //idk
         AUTO_PICKUP(0x04, 5190003, 5191003), //idk
-        UNPICKABLE(0x08, 5190005, -1), //not coded
+        UNPICKABLE(0x08, 5190005, -1), // has a list of items to leave, see getIgnoredItems
         LEFTOVER_PICKUP(0x10, 5190004, 5191004), //idk
         HP_CHARGE(0x20, 5190001, 5191001),
         MP_CHARGE(0x40, 5190006, -1),
@@ -85,12 +87,18 @@ public class MaplePet {
         }
     }
 
+    /** Stands for mesos in {@link #getIgnoredItems}. */
+    public static final int IGNORED_MESO = Integer.MAX_VALUE;
+    /** The window of the client has no room for more. */
+    public static final int MAX_IGNORED = 10;
+
     private String name;
     private int Fh = 0, stance = 0, uniqueid, petitemid, secondsLeft = 0;
     private Point pos;
     private byte fullness = 100, level = 1, summoned = 0;
     private short inventorypos = 0, closeness = 0, flags = 0;
     private boolean changed = false;
+    private volatile List<Integer> ignoredItems = List.of();
 
     private MaplePet(final int petitemid, final int uniqueid) {
         this.petitemid = petitemid;
@@ -120,6 +128,7 @@ public class MaplePet {
                 ret.setFullness(rs.getByte("fullness"));
                 ret.setSecondsLeft(rs.getInt("seconds"));
                 ret.setFlags(rs.getShort("flags"));
+                ret.setIgnoredItems(parseIgnored(rs.getString("ignored_items")));
                 ret.changed = false;
 
                 return ret;
@@ -138,14 +147,15 @@ public class MaplePet {
             return;
         }
         try (Connection con = DatabaseConnection.getConnection();
-                PreparedStatement ps = con.prepareStatement("UPDATE pets SET name = ?, level = ?, closeness = ?, fullness = ?, seconds = ?, flags = ? WHERE petid = ?")) {
+                PreparedStatement ps = con.prepareStatement("UPDATE pets SET name = ?, level = ?, closeness = ?, fullness = ?, seconds = ?, flags = ?, ignored_items = ? WHERE petid = ?")) {
             ps.setString(1, name); // Set name
             ps.setByte(2, level); // Set Level
             ps.setShort(3, closeness); // Set Closeness
             ps.setByte(4, fullness); // Set Fullness
             ps.setInt(5, secondsLeft);
             ps.setShort(6, flags);
-            ps.setInt(7, uniqueid); // Set ID
+            ps.setString(7, formatIgnored(ignoredItems));
+            ps.setInt(8, uniqueid); // Set ID
             ps.executeUpdate(); // Execute statement
             changed = false;
         } catch (final SQLException ex) {
@@ -256,6 +266,40 @@ public class MaplePet {
     public final void setFlags(final int fffh) {
         this.flags = (short) fffh;
         this.changed = true;
+    }
+
+    /** What the player doesn't want this pet to pick up, item ids and {@link #IGNORED_MESO}. */
+    public List<Integer> getIgnoredItems() {
+        return ignoredItems;
+    }
+
+    public final void setIgnoredItems(final List<Integer> items) {
+        this.ignoredItems = List.copyOf(items);
+        this.changed = true;
+    }
+
+    /** Whether this pet has learned to leave items and has to leave this one. */
+    public boolean ignores(final int item) {
+        return PetFlag.UNPICKABLE.check(flags) && ignoredItems.contains(item);
+    }
+
+    /** The column {@code ignored_items}. It can be edited by hand, so anything that is no id is skipped. */
+    static List<Integer> parseIgnored(final String column) {
+        final List<Integer> items = new ArrayList<>();
+        for (final String part : column == null ? new String[0] : column.split(",")) {
+            try {
+                if (items.size() < MAX_IGNORED) {
+                    items.add(Integer.valueOf(part.trim()));
+                }
+            } catch (final NumberFormatException e) {
+                // Empty, or not an id
+            }
+        }
+        return items;
+    }
+
+    static String formatIgnored(final List<Integer> items) {
+        return items.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
     public final int getFh() {

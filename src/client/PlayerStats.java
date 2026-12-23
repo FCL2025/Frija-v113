@@ -72,7 +72,7 @@ public class PlayerStats {
     private byte passive_mastery, passive_sharpeye_rate;
     private int localstr, localdex, localluk, localint_;
     private int magic, watk, hands, accuracy;
-    public boolean equippedWelcomeBackRing, equippedFairy, hasMeso, hasItem, hasVac, hasClone, hasPartyBonus, Berserk = false, isRecalc = false;
+    public boolean equippedWelcomeBackRing, equippedFairy, hasClone, hasPartyBonus, Berserk = false, isRecalc = false;
     public int equipmentBonusExp, expMod, dropMod, cashMod, levelBonus;
     public double expBuff, dropBuff, mesoBuff, cashBuff;
     //restore/recovery are separate variables because i dont know jack shit what it even does
@@ -323,12 +323,6 @@ public class PlayerStats {
                 case 1122017:
                     equippedFairy = true;
                     break;
-                case 1812000:
-                    hasMeso = true;
-                    break;
-                case 1812001:
-                    hasItem = true;
-                    break;
                 default:
                     for (int eb_bonus : ItemConstants.Equipments_Bonus) {
                         if (equip.getItemId() == eb_bonus) {
@@ -561,10 +555,7 @@ public class PlayerStats {
         mpRestore = 0;
         equippedWelcomeBackRing = false;
         equippedFairy = false;
-        hasMeso = false;
-        hasItem = false;
         hasPartyBonus = false;
-        hasVac = false;
         hasClone = false;
     }
 
@@ -656,9 +647,6 @@ public class PlayerStats {
     private void applyEtcItemFlags(final MapleCharacter chra) {
         for (IItem item : chra.getInventory(MapleInventoryType.ETC)) { //omfg;
             switch (item.getItemId()) {
-                case 4030003:
-                    hasVac = true;
-                    break;
                 case 4030004:
                     hasClone = true;
                     break;

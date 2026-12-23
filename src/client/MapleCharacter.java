@@ -2877,7 +2877,9 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             for (final MaplePet pet : pets) {
                 if (pet.getSummoned()) {
                     client.send(PetPacket.showPet(this, pet, false, false));
-                    client.send(PetPacket.petComplete(this, pet));
+                    if (client.getPlayer() == this) {
+                        client.send(PetPacket.petIgnoreList(id, getPetIndex(pet), pet.getUniqueId(), pet.getIgnoredItems()));
+                    }
                 }
             }
             for (final WeakReference<MapleCharacter> chr : playerClones.getClones()) {
@@ -2922,6 +2924,24 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether the pets have to leave an item, or {@link MaplePet#IGNORED_MESO}.
+     * The same rule as the client (0x00510CB0 in v113): the list of any pet
+     * counts for all of them, but only while the first pet has the skill.
+     */
+    public boolean petsIgnore(final int item) {
+        final MaplePet first = getPet(0);
+        if (first == null || !MaplePet.PetFlag.UNPICKABLE.check(first.getFlags())) {
+            return false;
+        }
+        for (final MaplePet pet : pets) {
+            if (pet.getSummoned() && pet.ignores(item)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void removePetCS(MaplePet pet) {
@@ -4160,7 +4180,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
                         
                         if (broadcast) {
                             getMap().broadcastMessage(this, PetPacket.showPet(this, pet, false, false), true);
-                            client.send(PetPacket.petComplete(this, pet));
+                            client.send(PetPacket.petIgnoreList(id, getPetIndex(pet), pet.getUniqueId(), pet.getIgnoredItems()));
                             client.send(PetPacket.petStatUpdate(this));
                         }
                     }

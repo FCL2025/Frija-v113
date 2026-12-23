@@ -20,6 +20,7 @@
  */
 package handling.channel.handler;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import client.inventory.IItem;
@@ -32,16 +33,11 @@ import constants.GameConstants;
 import constants.ItemConstants;
 import client.inventory.PetCommand;
 import client.inventory.PetDataFactory;
-import handling.world.MaplePartyCharacter;
-import java.util.LinkedList;
-import java.util.concurrent.locks.Lock;
 import server.Randomizer;
 import server.MapleInventoryManipulator;
 import server.MapleItemInformationProvider;
-import server.life.MapleMonster;
 import server.movement.LifeMovementFragment;
 import server.maps.FieldLimitType;
-import server.maps.MapleMapItem;
 import tools.packet.CharacterPacket;
 import tools.packet.PetPacket;
 import tools.data.input.SeekableLittleEndianAccessor;
@@ -194,6 +190,28 @@ public class PetHandler {
         c.send(CharacterPacket.enableActions());
     }
 
+    /**
+     * The player has changed the list of what a pet must not pick up. The client
+     * follows it by itself; the server needs it for {@code handling.world.PetLoot}
+     * and to give it back with the next {@link PetPacket#petIgnoreList}, because
+     * the client forgets it on every map.
+     */
+    public static void petIgnoreList(final SeekableLittleEndianAccessor slea, final MapleCharacter chr) {
+        if (chr == null || slea.available() < 9) {
+            return;
+        }
+        final byte index = chr.getPetIndex((int) slea.readLong());
+        final int count = slea.readByte() & 0xFF;
+        if (index < 0 || count > MaplePet.MAX_IGNORED || slea.available() < count * 4L) {
+            return;
+        }
+        final List<Integer> items = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            items.add(slea.readInt());
+        }
+        chr.getPet(index).setIgnoredItems(items);
+    }
+
     public static final void movePet(final SeekableLittleEndianAccessor slea, final MapleCharacter chr) {
         final int petId = slea.readInt();
         slea.skip(8);
@@ -206,65 +224,6 @@ public class PetHandler {
             }
             chr.getPet(slot).updatePosition(res);
             chr.getMap().broadcastMessage(chr, PetPacket.movePet(chr.getId(), petId, slot, res), false);
-            if (chr.getPlayerShop() != null || chr.getConversation() > 0 || chr.getTrade() != null) { //hack
-                return;
-            }
-            if (chr.getStat().hasVac && (chr.getStat().hasMeso || chr.getStat().hasItem)) {
-                List<MapleMapItem> objects = chr.getMap().getAllItems();
-                for (MapleMapItem mapitem : objects) {
-                    final Lock lock = mapitem.getLock();
-                    lock.lock();
-                    try {
-                        if (mapitem.isPickedUp()) {
-                            continue;
-                        }
-                        if (mapitem.getOwner() != chr.getId() && mapitem.isPlayerDrop()) {
-                            continue;
-                        }
-                        if (mapitem.getOwner() != chr.getId() && ((!mapitem.isPlayerDrop() && mapitem.getDropType() == 0) || (mapitem.isPlayerDrop() && chr.getMap().getEverlast()))) {
-                            continue;
-                        }
-                        if (!mapitem.isPlayerDrop() && mapitem.getDropType() == 1 && mapitem.getOwner() != chr.getId() && (chr.getParty() == null || chr.getParty().getMemberById(mapitem.getOwner()) == null)) {
-                            continue;
-                        }
-                        if (mapitem.getMeso() > 0 && chr.getStat().hasMeso) {
-                            if (chr.getParty() != null && mapitem.getOwner() != chr.getId()) {
-                                final List<MapleCharacter> toGive = new LinkedList<>();
-
-                                for (MaplePartyCharacter mem : chr.getParty().getMembers()) {
-                                    MapleCharacter m = chr.getMap().getCharacterById(mem.getId());
-                                    if (m != null) {
-                                        toGive.add(m);
-                                    }
-                                }
-                                for (final MapleCharacter m : toGive) {
-                                    m.gainMeso(mapitem.getMeso() / toGive.size() + (m.getStat().hasPartyBonus ? (int) (mapitem.getMeso() / 20.0) : 0), true, true);
-                                }
-                            } else {
-                                chr.gainMeso(mapitem.getMeso(), true, true);
-                            }
-                            InventoryHandler.removeItem_Pet(chr, mapitem, slot);
-                        } else if (chr.getStat().hasItem && MapleItemInformationProvider.getInstance().isPickupBlocked(mapitem.getItem().getItemId())) {
-                            if (InventoryHandler.useItem(chr.getClient(), mapitem.getItemId())) {
-                                InventoryHandler.removeItem_Pet(chr, mapitem, slot);
-                            } else if (MapleInventoryManipulator.checkSpace(chr.getClient(), mapitem.getItem().getItemId(), mapitem.getItem().getQuantity(), mapitem.getItem().getOwner())) {
-                                if (mapitem.getItem().getQuantity() >= 50 && ItemConstants.isUpgradeScroll(mapitem.getItem().getItemId())) {
-
-                                    chr.getClient().setMonitored(true); //hack check
-
-                                }
-
-                                if (MapleInventoryManipulator.addFromDrop(chr.getClient(), mapitem.getItem(), true, mapitem.getDropper() instanceof MapleMonster)) {
-
-                                    InventoryHandler.removeItem_Pet(chr, mapitem, slot);
-                                }
-                            }
-                        }
-                    } finally {
-                        lock.unlock();
-                    }
-                }
-            }
         }
     }
 }

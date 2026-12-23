@@ -55,16 +55,24 @@ public class PetPacket {
         return mplew.getPacket();
     }
     
-    public static MaplePacket petComplete(MapleCharacter chr, MaplePet pet) {
-        MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
+    /**
+     * What the pet must not pick up. The client (0x0070A174 in v113) starts with
+     * an empty list whenever a pet appears, so its owner needs this after every
+     * {@link #showPet}. The opcode keeps its old name, because the players can
+     * have an {@code opcode/send.ini} of their own.
+     */
+    public static MaplePacket petIgnoreList(final int cid, final byte index, final int petId, final List<Integer> items) {
+        final MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
 
         mplew.writeShort(SendPacketOpcode.COMPLETE_PET.getValue());
-        mplew.writeInt(chr.getId());
-        mplew.write(chr.getPetIndex(pet));
-        mplew.writeInt(pet.getUniqueId());
-        mplew.write(0);
-        mplew.writeInt(0);
-        
+        mplew.writeInt(cid);
+        mplew.write(index);
+        mplew.writeLong(petId);
+        mplew.write(items.size());
+        for (final int item : items) {
+            mplew.writeInt(item);
+        }
+
         return mplew.getPacket();
     }
 

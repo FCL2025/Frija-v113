@@ -26556,6 +26556,8 @@ CREATE TABLE `nxcode` (
 --
 -- 資料表結構 `pets`
 --
+-- `ignored_items` 是玩家設定寵物不要撿取的道具代碼，以逗號分隔，2147483647 代表楓幣。
+--
 
 CREATE TABLE `pets` (
   `petid` int unsigned NOT NULL AUTO_INCREMENT,
@@ -26565,6 +26567,7 @@ CREATE TABLE `pets` (
   `fullness` int unsigned NOT NULL,
   `seconds` int NOT NULL DEFAULT '0',
   `flags` smallint NOT NULL DEFAULT '0',
+  `ignored_items` varchar(120) NOT NULL DEFAULT '',
   PRIMARY KEY (`petid`)
 ) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=big5 ROW_FORMAT=DYNAMIC;
 

@@ -144,6 +144,7 @@ public enum RecvPacketOpcode implements WritableIntValueHolder {
     PET_COMMAND,
     PET_LOOT,
     PET_AUTO_POT,
+    PET_IGNORE_LIST,
     MOVE_SUMMON,
     SUMMON_ATTACK,
     DAMAGE_SUMMON,

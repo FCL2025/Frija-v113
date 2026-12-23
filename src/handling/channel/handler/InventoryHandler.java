@@ -2366,8 +2366,8 @@ if ((c.getPlayer().getLearnedSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel(
                     for (final MapleCharacter m : toGive) {
                         m.gainMeso(mapitem.getMeso() / toGive.size() + (m.getStat().hasPartyBonus ? (int) (mapitem.getMeso() / 20.0) : 0), true, true);
                     }
-                } else {
-                    chr.gainMeso(mapitem.getMeso(), true, true);
+                } else if (!chr.gainMeso(mapitem.getMeso(), true, true, false)) {
+                    return; // More than a character can have, so it stays
                 }
                 removeItem(chr, mapitem, ob);
             } else {
@@ -2376,7 +2376,7 @@ if ((c.getPlayer().getLearnedSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel(
                     c.getPlayer().dropMessage(5, "This item cannot be picked up.");
                 } else if (useItem(c, mapitem.getItemId())) {
                     removeItem(c.getPlayer(), mapitem, ob);
-                } else if (MapleInventoryManipulator.checkSpace(c, mapitem.getItem().getItemId(), mapitem.getItem().getQuantity(), mapitem.getItem().getOwner())) {
+                } else if (MapleInventoryManipulator.checkSpace(c, mapitem.getItem())) {
                     if (mapitem.getItem().getQuantity() >= 50 && ItemConstants.isUpgradeScroll(mapitem.getItem().getItemId())) {
                         c.setMonitored(true); //hack check
                     }
@@ -2443,13 +2443,17 @@ if ((c.getPlayer().getLearnedSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel(
 
     /**
      * Lets a pet take a drop. The caller holds the lock of the drop and has
-     * checked that it is still there and that the player may have it.
+     * checked that it is still there and that the player may have it. A drop
+     * that the player doesn't get stays on the map.
      */
     private static void takeWithPet(final MapleClient c, final MapleCharacter chr, final MapleMapItem mapitem, final int petz) {
         if (mapitem.getMeso() > 0) {
             if (chr.getParty() != null && mapitem.getOwner() != chr.getId()) {
                 final List<MapleCharacter> toGive = new LinkedList<>();
                 final int splitMeso = mapitem.getMeso() * 40 / 100;
+                if (!chr.gainMeso(mapitem.getMeso() - splitMeso, true)) {
+                    return;
+                }
                 for (MaplePartyCharacter z : chr.getParty().getMembers()) {
                     MapleCharacter m = chr.getMap().getCharacterById(z.getId());
                     if (m != null && m.getId() != chr.getId()) {
@@ -2459,9 +2463,8 @@ if ((c.getPlayer().getLearnedSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel(
                 for (final MapleCharacter m : toGive) {
                     m.gainMeso(splitMeso / toGive.size() + (m.getStat().hasPartyBonus ? (int) (mapitem.getMeso() / 20.0) : 0), true);
                 }
-                chr.gainMeso(mapitem.getMeso() - splitMeso, true);
-            } else {
-                chr.gainMeso(mapitem.getMeso(), true);
+            } else if (!chr.gainMeso(mapitem.getMeso(), true)) {
+                return;
             }
             removeItem_Pet(chr, mapitem, petz);
         } else {
@@ -2469,12 +2472,13 @@ if ((c.getPlayer().getLearnedSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel(
                 c.send(CharacterPacket.enableActions());
             } else if (useItem(c, mapitem.getItemId())) {
                 removeItem_Pet(chr, mapitem, petz);
-            } else if (MapleInventoryManipulator.checkSpace(c, mapitem.getItemId(), mapitem.getItem().getQuantity(), mapitem.getItem().getOwner())) {
+            } else if (MapleInventoryManipulator.checkSpace(c, mapitem.getItem())) {
                 if (mapitem.getItem().getQuantity() >= 50 && mapitem.getItemId() == 2340000) {
                     c.setMonitored(true); //hack check
                 }
-                MapleInventoryManipulator.addFromDrop(c, mapitem.getItem(), true, mapitem.getDropper() instanceof MapleMonster);
-                removeItem_Pet(chr, mapitem, petz);
+                if (MapleInventoryManipulator.addFromDrop(c, mapitem.getItem(), true, mapitem.getDropper() instanceof MapleMonster)) {
+                    removeItem_Pet(chr, mapitem, petz);
+                }
             }
         }
     }
@@ -2483,8 +2487,9 @@ if ((c.getPlayer().getLearnedSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel(
      * What the {@code pet_loot_range} of {@code server.EquipEffects} does: a pet
      * takes a drop without going there. Only what the player's own kills have
      * dropped: anything thrown away would come straight back, and the drops of
-     * others are theirs. Says nothing if there is no room, as it is tried again
-     * all the time.
+     * others are theirs. What the player has put on the ignore list of the pets
+     * stays as well. Says nothing if there is no room, as it is tried again all
+     * the time.
      */
     public static void vacuumWithPet(final MapleClient c, final MapleCharacter chr, final MapleMapItem mapitem, final int petz) {
         if (mapitem.isPlayerDrop() || mapitem.getOwner() != chr.getId()
@@ -2497,7 +2502,14 @@ if ((c.getPlayer().getLearnedSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel(
             if (mapitem.isPickedUp()) {
                 return;
             }
-            if (mapitem.getMeso() <= 0) {
+            if (chr.petsIgnore(mapitem.getMeso() > 0 ? MaplePet.IGNORED_MESO : mapitem.getItemId())) {
+                return;
+            }
+            if (mapitem.getMeso() > 0) {
+                if (chr.getMeso() + mapitem.getMeso() < 0) { // Would be more than a character can have
+                    return;
+                }
+            } else {
                 final int id = mapitem.getItemId();
                 final MapleItemInformationProvider ii = MapleItemInformationProvider.getInstance();
                 if (ii.isPickupBlocked(id) || id / 10000 == 291 || ii.isPickupRestricted(id) && chr.haveItem(id, 1, true, true)) {

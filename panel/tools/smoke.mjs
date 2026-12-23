@@ -272,7 +272,9 @@ try {
       check('角色：儲存', await clickButton('儲存')); await sleep(1500)
       check('角色：寫入結果', (await text()).replace(/\s+/g, '').includes('已寫入fame'))
       await setInput(`document.getElementById('chr-fame')`, String(chr.fame)); await clickButton('儲存'); await sleep(1200)
-      check('角色：還原', (await api('/api/characters/' + chr.id)).fame === chr.fame)
+      const restored = await api('/api/characters/' + chr.id)
+      check('角色：還原', restored.fame === chr.fame)
+      check('角色：GM 等級沒有被改到', restored.gm === chr.gm, `${chr.gm} → ${restored.gm}`)
     } else {
       check('角色：線上角色拒絕編輯', /儲存會被拒絕/.test(t))
     }

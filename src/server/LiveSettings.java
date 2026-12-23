@@ -232,6 +232,9 @@ public final class LiveSettings {
                     ChannelServer.restartAutoSave();
                     return null;
                 });
+        // Read by package\Start.ps1, not by the server
+        live("tms.AutoUpdate", "執行 Start.bat 開服時自動更新到最新版（預設 true，每次開服時讀取）",
+                v -> bool("tms.AutoUpdate", v), v -> null);
     }
 
     private LiveSettings() {

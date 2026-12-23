@@ -105,3 +105,7 @@ tms.Debug =
 #那支腳本已經從上面的 tms.Events 拿掉。**不要把 autoSave 加回去**，
 #否則同一批角色會在短時間內被存兩次。
 tms.AutoSaveMinutes = 15
+
+#自動更新：執行 Start.bat 開服時，自動更新到最新版。你改過的檔案不會被蓋掉。
+#設為 false 時只提示有新版本，要更新時先關服，再執行 Update.bat。自己從原始碼建置的伺服器沒有這個功能。
+tms.AutoUpdate    = true

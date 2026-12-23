@@ -250,6 +250,8 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
      * {@link #skills}, because they must never be saved or sent to another channel. Replaced, never changed.
      */
     private volatile Map<Integer, Byte> equipSkills = Map.of();
+    /** What {@link EquipEffects#skills} said last, with the skills this character has learned better. */
+    private volatile Map<Integer, Byte> givenSkills = Map.of();
     private final Object equipSkillLock = new Object();
     // E4b：buff 登錄表（原本的 effects 欄位）與管理它的方法搬到 PlayerBuffs；這裡只留同簽章的轉呼叫。
     private final PlayerBuffs playerBuffs = new PlayerBuffs(this);
@@ -2375,8 +2377,9 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
     }
 
     /**
-     * Gives and takes the skills of the worn equipment ({@link EquipEffects}). Has to run after every change of
-     * the equipment, of the learned skills or of the settings, and does nothing if the skills are the same.
+     * Gives and takes the skills of the worn equipment and the carried items ({@link EquipEffects}). Has to run
+     * after every change of the equipment, of the learned skills or of the settings, and does nothing if the
+     * skills are the same. For the inventory and the storage, {@code handling.world.CarriedSkills} watches.
      */
     public void refreshEquipSkills() {
         if (clone) {
@@ -2384,7 +2387,8 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         }
         final List<Integer> lost = new ArrayList<>();
         synchronized (equipSkillLock) {
-            final Map<Integer, Byte> fresh = new HashMap<>(EquipEffects.skills(this));
+            final Map<Integer, Byte> fresh = EquipEffects.skills(this);
+            givenSkills = Map.copyOf(fresh);
             fresh.entrySet().removeIf(e -> e.getValue() <= getLearnedSkillLevel(SkillFactory.getSkill(e.getKey())));
             final Map<Integer, Byte> old = equipSkills;
             if (fresh.equals(old)) {
@@ -2413,6 +2417,11 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         for (final int id : lost) {
             dispelSkill(id);
         }
+    }
+
+    /** Whether the inventory or the storage changed what {@link #refreshEquipSkills} gives. */
+    public boolean isEquipSkillsOutdated() {
+        return !clone && !EquipEffects.skills(this).equals(givenSkills);
     }
 
     public byte getMasterLevel(final int skill) {

@@ -42,7 +42,7 @@ export const SECTIONS: readonly SectionMeta[] = [
   { id: 'data', label: '掉寶', icon: Database, group: '管理' },
   { id: 'shops', label: '商店', icon: Store, group: '管理' },
   { id: 'cashshop', label: '商城', icon: ShoppingBag, group: '管理' },
-  { id: 'equipeffects', label: '裝備效果', icon: Sparkles, group: '管理' },
+  { id: 'equipeffects', label: '道具效果', icon: Sparkles, group: '管理' },
   { id: 'gachapon', label: '轉蛋機', icon: Dices, group: '管理' },
   { id: 'maker', label: '強化合成', icon: Hammer, group: '管理' },
   { id: 'scripts', label: '腳本', icon: Code2, group: '管理' },

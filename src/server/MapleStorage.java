@@ -9,6 +9,8 @@ import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import constants.ItemConstants;
 import client.inventory.ItemLoader;
@@ -31,6 +33,8 @@ public class MapleStorage {
     private int id;
     private int accountId;
     private List<IItem> items;
+    /** For {@link EquipEffects}, whose timers look at the storage while the player uses it. */
+    private volatile Set<Integer> itemIds = Set.of();
     private int meso;
     private byte slots;
     private boolean changed = false;
@@ -104,6 +108,7 @@ public class MapleStorage {
                 for (Pair<IItem, MapleInventoryType> mit : ItemLoader.STORAGE.loadItems(false, id).values()) {
                     ret.items.add(mit.getLeft());
                 }
+                ret.updateItemIds();
             }
         } catch (SQLException ex) {
             // ERROR, and terse on purpose: this one only ever concatenated the
@@ -143,6 +148,7 @@ public class MapleStorage {
         }
         changed = true;
         IItem ret = items.remove(slot);
+        updateItemIds();
         MapleInventoryType type = ItemConstants.getInventoryType(ret.getItemId());
         typeItems.put(type, new ArrayList<>(filterItems(type)));
         return ret;
@@ -151,12 +157,22 @@ public class MapleStorage {
     public void store(IItem item) {
         changed = true;
         items.add(item);
+        updateItemIds();
         MapleInventoryType type = ItemConstants.getInventoryType(item.getItemId());
         typeItems.put(type, new ArrayList<>(filterItems(type)));
     }
 
     public List<IItem> getItems() {
         return Collections.unmodifiableList(items);
+    }
+
+    /** What is in the storage, readable on every thread. */
+    public Set<Integer> getItemIds() {
+        return itemIds;
+    }
+
+    private void updateItemIds() {
+        itemIds = items.stream().map(IItem::getItemId).collect(Collectors.toUnmodifiableSet());
     }
 
     private List<IItem> filterItems(MapleInventoryType type) {

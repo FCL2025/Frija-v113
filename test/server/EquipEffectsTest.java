@@ -1,11 +1,20 @@
 package server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import client.inventory.IItem;
+import client.inventory.Item;
+import client.inventory.MapleInventoryType;
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import server.EquipEffects.Effect;
@@ -44,6 +53,59 @@ class EquipEffectsTest {
         assertEquals(20, EquipEffects.tenths(new BigDecimal("2")));
         assertEquals(15, EquipEffects.tenths(new BigDecimal("1.50")));
         assertThrows(ArithmeticException.class, () -> EquipEffects.tenths(new BigDecimal("1.25")));
+    }
+
+    private static final int CAP = 1002140;
+    private static final int LEAF = 4001126;
+
+    /** The values that count with these items in the equipment, the inventory and the storage. */
+    private static Set<String> found(final EquipEffects.Items<String> items, final Map<MapleInventoryType, List<IItem>> inventory,
+            final Integer... storage) {
+        final Set<String> out = new TreeSet<>();
+        items.forEach(type -> inventory.getOrDefault(type, List.of()), Set.of(storage), out::add);
+        return out;
+    }
+
+    private static List<IItem> one(final int id) {
+        return List.of(new Item(id, (byte) 1, (short) 1));
+    }
+
+    @Test
+    @DisplayName("equipment counts while worn, and elsewhere only if it is set to")
+    void equipmentPlaces() {
+        final EquipEffects.Items<String> worn = new EquipEffects.Items<>();
+        worn.add(CAP, "cap", false, false);
+        assertFalse(worn.isEmpty());
+        assertFalse(worn.isCarried());
+        assertEquals(Set.of("cap"), found(worn, Map.of(MapleInventoryType.EQUIPPED, one(CAP))));
+        assertEquals(Set.of(), found(worn, Map.of(MapleInventoryType.EQUIP, one(CAP)), CAP));
+
+        final EquipEffects.Items<String> bag = new EquipEffects.Items<>();
+        bag.add(CAP, "cap", true, false);
+        assertTrue(bag.isCarried());
+        assertEquals(Set.of("cap"), found(bag, Map.of(MapleInventoryType.EQUIPPED, one(CAP))));
+        assertEquals(Set.of("cap"), found(bag, Map.of(MapleInventoryType.EQUIP, one(CAP))));
+        assertEquals(Set.of(), found(bag, Map.of(), CAP));
+    }
+
+    @Test
+    @DisplayName("other items count in the inventory, in the storage or in both")
+    void itemPlaces() {
+        final Map<MapleInventoryType, List<IItem>> inventory = Map.of(MapleInventoryType.ETC, one(LEAF));
+        final EquipEffects.Items<String> bag = new EquipEffects.Items<>();
+        bag.add(LEAF, "leaf", true, false);
+        assertEquals(Set.of("leaf"), found(bag, inventory));
+        assertEquals(Set.of(), found(bag, Map.of(), LEAF));
+
+        final EquipEffects.Items<String> storage = new EquipEffects.Items<>();
+        storage.add(LEAF, "leaf", false, true);
+        assertTrue(storage.isCarried());
+        assertEquals(Set.of(), found(storage, inventory));
+        assertEquals(Set.of("leaf"), found(storage, Map.of(), LEAF));
+
+        final EquipEffects.Items<String> none = new EquipEffects.Items<>();
+        none.add(LEAF, "leaf", false, false);
+        assertTrue(none.isEmpty());
     }
 
     @Test

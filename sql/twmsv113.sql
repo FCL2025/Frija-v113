@@ -24531,13 +24531,16 @@ CREATE TABLE `dueypackages` (
 --
 -- 資料表結構 `equip_effects`
 --
--- 裝備的特殊效果（server.EquipEffects），在管理面板的「裝備效果」頁編輯。
+-- 裝備與道具的特殊效果（server.EquipEffects），在管理面板的「道具效果」頁編輯。
+-- 裝備穿著時一定生效；in_bag 放在背包生效、in_storage 放在倉庫生效，其他道具至少要開一個。
 -- mob_count 生怪倍率、spawn_speed 生怪速率，1.0 = 沒有效果，最高 5.0。
 -- pet_loot_range 寵物吸取範圍（像素），0 = 沒有效果。
--- skillid 穿著時獲得的技能，skill_level 技能等級，0 = 沒有技能。
+-- skillid 生效時獲得的技能，skill_level 技能等級，0 = 沒有技能。
 
 CREATE TABLE `equip_effects` (
   `itemid` int NOT NULL,
+  `in_bag` tinyint(1) NOT NULL DEFAULT '0',
+  `in_storage` tinyint(1) NOT NULL DEFAULT '0',
   `mob_count` decimal(3,1) NOT NULL DEFAULT '1.0',
   `spawn_speed` decimal(3,1) NOT NULL DEFAULT '1.0',
   `pet_loot_range` int NOT NULL DEFAULT '0',

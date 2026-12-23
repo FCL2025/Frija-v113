@@ -1,7 +1,6 @@
 package server.panel;
 
 import client.SkillFactory;
-import constants.ItemConstants;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -65,13 +64,6 @@ public final class Names {
             }
         }
         return m;
-    }
-
-    /** The equipment among {@link #items()}. */
-    static Map<Integer, String> equips() {
-        final Map<Integer, String> out = new LinkedHashMap<>(items());
-        out.keySet().removeIf(id -> !ItemConstants.isEquip(id));
-        return out;
     }
 
     static Map<Integer, String> mobs() {

@@ -2,6 +2,7 @@ package server.panel;
 
 import client.ISkill;
 import client.SkillFactory;
+import client.inventory.MapleInventoryType;
 import constants.ItemConstants;
 import database.DatabaseConnection;
 import java.math.BigDecimal;
@@ -52,7 +53,6 @@ final class DataApi {
 
     static void register(final Router r) {
         r.get("/api/names/items", req -> Names.search(Names.items(), req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
-        r.get("/api/names/equips", req -> Names.search(Names.equips(), req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
         r.get("/api/names/skills", req -> skills(req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
         r.get("/api/names/mobs", req -> Names.search(Names.mobs(), req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
         r.get("/api/names/npcs", req -> Names.search(Names.npcs(), req.query("q", ""), req.queryInt("limit", 30, 1, 200)));
@@ -506,7 +506,7 @@ final class DataApi {
     /* ------------------------------------------------------------------ */
 
     /**
-     * Skills by name or code. With a code, {@code problem} says why an equipment can't give the skill; a search by
+     * Skills by name or code. With a code, {@code problem} says why an item can't give the skill; a search by
      * name only finds those it can.
      */
     private static List<Object> skills(final String q, final int limit) {
@@ -539,6 +539,7 @@ final class DataApi {
             while (rs.next()) {
                 final int item = rs.getInt("itemid");
                 out.add(Json.obj("itemid", item, "itemName", Names.item(item),
+                        "in_bag", rs.getBoolean("in_bag"), "in_storage", rs.getBoolean("in_storage"),
                         "mob_count", rs.getDouble("mob_count"), "spawn_speed", rs.getDouble("spawn_speed"),
                         "pet_loot_range", rs.getInt("pet_loot_range"),
                         "skillid", rs.getInt("skillid"), "skill_level", rs.getInt("skill_level"),
@@ -551,21 +552,24 @@ final class DataApi {
     private static Map<String, Object> insertEquipEffect(final Map<String, Object> body) throws SQLException {
         final Map<String, Object> v = ints(body, List.of("itemid"), true);
         final int item = (Integer) v.get("itemid");
-        if (!ItemConstants.isEquip(item) || Names.item(item) == null) {
-            throw new Router.HttpError(400, "找不到這件裝備：" + item);
+        if (ItemConstants.getInventoryType(item) == MapleInventoryType.UNDEFINED || Names.item(item) == null) {
+            throw new Router.HttpError(400, "找不到這個道具：" + item);
         }
+        v.putAll(effectPlaces(item, body));
         v.putAll(effectRates(body));
         try {
             insert("equip_effects", v);
         } catch (final SQLIntegrityConstraintViolationException e) {
-            throw new Router.HttpError(409, "這件裝備已經設定過效果，請直接編輯");
+            throw new Router.HttpError(409, "這個道具已經設定過效果，請直接編輯");
         }
         reloadEquipEffects();
         return Json.obj("ok", true, "id", item);
     }
 
     private static Map<String, Object> updateEquipEffect(final int item, final Map<String, Object> body) throws SQLException {
-        update("equip_effects", "itemid", item, effectRates(body));
+        final Map<String, Object> v = effectPlaces(item, body);
+        v.putAll(effectRates(body));
+        update("equip_effects", "itemid", item, v);
         reloadEquipEffects();
         return Json.obj("ok", true, "id", item);
     }
@@ -574,6 +578,24 @@ final class DataApi {
         final Map<String, Object> result = deleteRow("equip_effects", "itemid", item, () -> { });
         reloadEquipEffects();
         return result;
+    }
+
+    /** Where the item counts. Equipment does while it is worn, everything else needs at least one of the two. */
+    static Map<String, Object> effectPlaces(final int item, final Map<String, Object> body) {
+        final Map<String, Object> v = new LinkedHashMap<>();
+        for (final String column : List.of("in_bag", "in_storage")) {
+            if (!(body.get(column) instanceof Boolean on)) {
+                throw new Router.HttpError(400, column + " 必須是 true 或 false");
+            }
+            v.put(column, on);
+        }
+        if (ItemConstants.isPet(item) && (Boolean) v.get("in_storage")) {
+            throw new Router.HttpError(400, "寵物不能放進倉庫");
+        }
+        if (!ItemConstants.isEquip(item) && !v.containsValue(true)) {
+            throw new Router.HttpError(400, "至少要有一個生效位置：放在背包或放在倉庫");
+        }
+        return v;
     }
 
     static Map<String, Object> effectRates(final Map<String, Object> body) {

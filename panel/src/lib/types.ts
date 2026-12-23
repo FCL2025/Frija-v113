@@ -425,7 +425,7 @@ export interface BanList {
 /* ---------------------------------------------------------------------- */
 
 /** `equips` 是 `items` 裡的裝備 */
-export type NameKind = 'items' | 'equips' | 'mobs' | 'npcs'
+export type NameKind = 'items' | 'mobs' | 'npcs'
 
 export interface NameHit {
   id: number
@@ -534,19 +534,22 @@ export type CashItemPatch = Partial<Omit<CashItemRow, 'serial' | 'resolvedItemId
 export interface EquipEffectRow {
   itemid: number
   itemName: string | null
+  /** 放在背包生效、放在倉庫生效；裝備穿著時一定生效，其他道具至少要開一個 */
+  in_bag: boolean
+  in_storage: boolean
   /** 生怪倍率，1–5，一位小數；1 = 沒有效果 */
   mob_count: number
   /** 生怪速率，同上；間隔 = 9 秒 / 速率 */
   spawn_speed: number
   /** 寵物吸取範圍（像素），0 = 關閉 */
   pet_loot_range: number
-  /** 穿著時獲得的技能，0 = 沒有 */
+  /** 生效時獲得的技能，0 = 沒有 */
   skillid: number
   skill_level: number
   skillName: string | null
 }
 
-export type EquipEffectPatch = Pick<EquipEffectRow, 'mob_count' | 'spawn_speed' | 'pet_loot_range' | 'skillid' | 'skill_level'>
+export type EquipEffectPatch = Pick<EquipEffectRow, 'in_bag' | 'in_storage' | 'mob_count' | 'spawn_speed' | 'pet_loot_range' | 'skillid' | 'skill_level'>
 
 export interface GachaponPrize {
   itemid: number

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { LoaderCircle, Pencil, Plus, Save, Trash2 } from 'lucide-react'
 import { ItemLabel } from '@/components/data-fields'
@@ -8,14 +8,17 @@ import { NamePicker } from '@/components/name-picker'
 import { PageHeader } from '@/components/page-header'
 import { QueryError } from '@/components/query-error'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { errorMessage } from '@/lib/api'
 import { useDeleteEquipEffect, useEquipEffects, useSaveEquipEffect } from '@/lib/queries'
 import type { EquipEffectRow, NameHit, SkillHit } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 // 範圍與後端的 server.EquipEffects 相同
 const MIN_RATE = 1
@@ -41,6 +44,21 @@ function toTenths(value: string): number | null {
   return tenths >= MIN_RATE * 10 && tenths <= MAX_RATE * 10 ? tenths : null
 }
 
+// 和伺服器的 ItemConstants 相同
+const isEquip = (id: number) => Math.floor(id / 1000000) === 1
+const isPet = (id: number) => Math.floor(id / 10000) === 500
+
+type Filter = 'all' | 'equip' | 'item'
+
+const FILTERS: { value: Filter; label: string; match: (r: EquipEffectRow) => boolean }[] = [
+  { value: 'all', label: '全部', match: () => true },
+  { value: 'equip', label: '裝備', match: (r) => isEquip(r.itemid) },
+  { value: 'item', label: '其他道具', match: (r) => !isEquip(r.itemid) },
+]
+
+/** 效果在哪些位置生效，順序和編輯視窗相同 */
+const places = (r: EquipEffectRow) => [isEquip(r.itemid) && '穿著', r.in_bag && '背包', r.in_storage && '倉庫'].filter((p) => p !== false)
+
 const seconds = (tenths: number) => Number(((BASE_SECONDS * 10) / tenths).toFixed(1))
 // 先算整數再除，和伺服器一樣四捨五入
 const monsters = (tenths: number) => Math.floor((SAMPLE_MONSTERS * tenths + 5) / 10)
@@ -49,14 +67,31 @@ export function EquipEffectsSection() {
   const list = useEquipEffects()
   const del = useDeleteEquipEffect()
   const [editing, setEditing] = useState<EquipEffectRow | 'new' | null>(null)
+  const [filter, setFilter] = useState<Filter>('all')
+  const all = list.data ?? []
+  const rows = all.filter(FILTERS.find((f) => f.value === filter)!.match)
 
   const columns = useMemo<ColumnDef<EquipEffectRow, unknown>[]>(
     () => [
       {
         id: 'item',
-        header: '裝備',
+        header: '道具',
         accessorFn: (r) => r.itemName ?? '',
         cell: ({ row }) => <ItemLabel id={row.original.itemid} name={row.original.itemName} />,
+      },
+      {
+        id: 'places',
+        header: '生效位置',
+        accessorFn: (r) => places(r).join(' '),
+        cell: ({ row }) => (
+          <div className="flex gap-1">
+            {places(row.original).map((p) => (
+              <Badge key={p} variant="secondary">
+                {p}
+              </Badge>
+            ))}
+          </div>
+        ),
       },
       {
         accessorKey: 'mob_count',
@@ -106,7 +141,7 @@ export function EquipEffectsSection() {
               variant="ghost"
               title="刪除"
               disabled={del.isPending}
-              onClick={() => window.confirm(`移除「${row.original.itemName ?? row.original.itemid}」的效果？裝備本身不受影響。`) && del.mutate(row.original.itemid)}
+              onClick={() => window.confirm(`移除「${row.original.itemName ?? row.original.itemid}」的效果？道具本身不受影響。`) && del.mutate(row.original.itemid)}
             >
               <Trash2 />
             </Button>
@@ -120,12 +155,12 @@ export function EquipEffectsSection() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="裝備效果"
-        description="玩家穿上這些裝備時，所在的野外地圖會生出更多怪物或生得更快，寵物能從遠處撿東西，也能獲得額外的技能"
+        title="道具效果"
+        description="玩家穿著裝備，或把道具放在背包、倉庫時，所在的野外地圖會生出更多怪物或生得更快，寵物能從遠處撿東西，也能獲得額外的技能"
         actions={
           <Button size="sm" onClick={() => setEditing('new')}>
             <Plus data-icon="inline-start" />
-            新增裝備
+            新增道具
           </Button>
         }
       />
@@ -137,28 +172,60 @@ export function EquipEffectsSection() {
         </Alert>
       )}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <DataTable
-          columns={columns}
-          data={list.data ?? []}
-          getRowId={(r) => String(r.itemid)}
-          loading={list.isPending}
-          emptyMessage="還沒有設定任何裝備，按右上角的「新增裝備」開始"
-        />
-        <ul className="list-disc space-y-1.5 rounded-lg border py-3 pr-3 pl-7 text-xs text-muted-foreground">
-          <li>存檔後立刻生效，玩家不用重新登入或重新穿上。</li>
-          <li>生怪效果作用在整張地圖，同地圖的其他玩家也會受益。</li>
-          <li>同時有好幾件時不會相加，生怪倍率和生怪速率各取最高的一件。</li>
-          <li>生怪效果只在一般野外地圖生效。副本、組隊任務、Boss 房、金字塔、武陵道場、迷你地城、轉職考驗和活動地圖都不生效。</li>
-          <li>Boss 不會變多，有固定重生時間的怪物也照原本的時間出現。</li>
-          <li>寵物吸取只對穿戴的人有效，所有地圖都能用，要先叫出寵物。只會撿自己打倒的怪物掉的東西，不會撿玩家丟的或別人的。</li>
-          <li>附加技能只在穿著時擁有，脫下後技能和它的效果都會消失，不會存進角色。</li>
-          <li>附加技能會出現在技能視窗的「初心者」分頁，玩家把它拖到自己要的快捷鍵。脫下後按鍵設定會保留，重新穿上就能直接用。</li>
-          <li>玩家原本就會這個技能時，使用等級較高的一邊；好幾件裝備給同一個技能時，取等級最高的一件。</li>
-          <li>別的職業的技能需要搭配新版登入器才會顯示。</li>
-        </ul>
+        <div className="flex min-w-0 flex-col gap-3">
+          <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+            <TabsList>
+              {FILTERS.map((f) => (
+                <TabsTrigger key={f.value} value={f.value}>
+                  {f.label}
+                  <span className="text-xs text-muted-foreground tabular-nums">{all.filter(f.match).length}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <DataTable
+            columns={columns}
+            data={rows}
+            getRowId={(r) => String(r.itemid)}
+            loading={list.isPending}
+            emptyMessage={all.length === 0 ? '還沒有設定任何道具，按右上角的「新增道具」開始' : '這個分類還沒有設定'}
+          />
+        </div>
+        <div className="flex flex-col gap-4 rounded-lg border p-4 text-xs text-muted-foreground">
+          <Rules title="生效方式">
+            <li>存檔後立刻生效，玩家不用重新登入或重新穿上。</li>
+            <li>裝備穿著時一定生效；放在背包或倉庫是否生效，由每個道具各自的開關決定。</li>
+            <li>放在背包或倉庫時，數量多不會變強。取出、丟掉或用完後，效果就消失。</li>
+            <li>同時有好幾個道具時不會相加，每種效果各取最高的一個。</li>
+          </Rules>
+          <Rules title="生怪倍率與生怪速率">
+            <li>作用在整張地圖，同地圖的其他玩家也會受益。</li>
+            <li>只在一般野外地圖生效。副本、組隊任務、Boss 房、金字塔、武陵道場、迷你地城、轉職考驗和活動地圖都不生效。</li>
+            <li>Boss 不會變多，有固定重生時間的怪物也照原本的時間出現。</li>
+          </Rules>
+          <Rules title="寵物吸取">
+            <li>只對擁有道具的人有效，所有地圖都能用，要先叫出寵物。</li>
+            <li>只會撿自己打倒的怪物掉的東西，不會撿玩家丟的或別人的。</li>
+          </Rules>
+          <Rules title="附加技能">
+            <li>只在道具生效時擁有，之後技能和它的效果都會消失，不會存進角色。</li>
+            <li>技能會出現在技能視窗的「初心者」分頁，玩家把它拖到自己要的快捷鍵。按鍵設定會保留，道具再次生效就能直接用。</li>
+            <li>玩家原本就會這個技能時，使用等級較高的一邊。</li>
+            <li>別的職業的技能需要搭配新版登入器才會顯示。</li>
+          </Rules>
+        </div>
       </div>
       <EffectDialog row={editing} existing={list.data ?? []} onClose={() => setEditing(null)} />
     </div>
+  )
+}
+
+function Rules({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-1.5">
+      <h3 className="font-medium text-foreground">{title}</h3>
+      <ul className="list-disc space-y-1.5 pl-4">{children}</ul>
+    </section>
   )
 }
 
@@ -174,6 +241,8 @@ function Rate({ value, result }: { value: number; result?: string }) {
 function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' | null; existing: EquipEffectRow[]; onClose: () => void }) {
   const save = useSaveEquipEffect()
   const [item, setItem] = useState<NameHit | null>(null)
+  const [bag, setBag] = useState(false)
+  const [storage, setStorage] = useState(false)
   const [count, setCount] = useState('1')
   const [speed, setSpeed] = useState('1')
   const [pet, setPet] = useState(false)
@@ -186,6 +255,8 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
   useEffect(() => {
     if (row === null) return
     setItem(row === 'new' ? null : { id: row.itemid, name: row.itemName ?? '' })
+    setBag(row !== 'new' && row.in_bag)
+    setStorage(row !== 'new' && row.in_storage)
     setCount(row === 'new' ? '1' : String(row.mob_count))
     setSpeed(row === 'new' ? '1' : String(row.spawn_speed))
     setPet(row !== 'new' && row.pet_loot_range > 0)
@@ -197,7 +268,17 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [row])
 
+  // 裝備預設只有穿著時生效，其他道具預設放在背包就生效
+  function pickItem(hit: NameHit | null) {
+    setItem(hit)
+    setBag(hit !== null && !isEquip(hit.id))
+    setStorage(false)
+  }
+
   const create = row === 'new'
+  const equip = item !== null && isEquip(item.id)
+  const petItem = item !== null && isPet(item.id)
+  const noPlace = item !== null && !equip && !bag && !storage
   const countTenths = toTenths(count)
   const speedTenths = toTenths(speed)
   const duplicate = create && item !== null && existing.some((e) => e.itemid === item.id)
@@ -208,12 +289,14 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
   const skillLevel = hit === null ? 0 : level === null ? hit.maxLevel : /^\d+$/.test(level.trim()) ? Number(level) : 0
   const skillOk = !skill || (hit !== null && hit.problem === null && skillLevel >= 1 && skillLevel <= hit.maxLevel)
   const noEffect = countTenths === 10 && speedTenths === 10 && !pet && !skill
-  const valid = item !== null && !duplicate && countTenths !== null && speedTenths !== null && rangeOk && skillOk && !noEffect
+  const valid = item !== null && !duplicate && countTenths !== null && speedTenths !== null && rangeOk && skillOk && !noEffect && !noPlace
 
   function submit(e: FormEvent) {
     e.preventDefault()
     if (!valid) return
     const patch = {
+      in_bag: bag,
+      in_storage: storage,
       mob_count: countTenths / 10,
       spawn_speed: speedTenths / 10,
       pet_loot_range: pet ? pixels : 0,
@@ -228,17 +311,39 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
         <form onSubmit={submit} className="flex flex-col gap-5">
           <DialogHeader>
-            <DialogTitle>{create ? '新增裝備效果' : '編輯裝備效果'}</DialogTitle>
+            <DialogTitle>{create ? '新增道具效果' : '編輯道具效果'}</DialogTitle>
             <DialogDescription>倍率 1 代表不改變，最高 {MAX_RATE}，可以到小數點一位。</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
-            <Label>裝備</Label>
+            <Label>道具</Label>
             {create ? (
-              <NamePicker kind="equips" value={item?.id ?? 0} valueName={item?.name} onChange={setItem} placeholder="輸入裝備名稱或 id 搜尋" allowRawId={false} />
+              <NamePicker kind="items" value={item?.id ?? 0} valueName={item?.name} onChange={pickItem} placeholder="輸入裝備或道具的名稱、id 搜尋" allowRawId={false} />
             ) : (
               item && <ItemLabel id={item.id} name={item.name || null} />
             )}
-            {duplicate && <p className="text-xs text-red-600 dark:text-red-400">這件裝備已經設定過，請在清單中按編輯。</p>}
+            {duplicate && <p className="text-xs text-red-600 dark:text-red-400">這個道具已經設定過，請在清單中按編輯。</p>}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label>生效位置</Label>
+            {item === null ? (
+              <p className="text-xs text-muted-foreground">先選擇道具，再決定放在哪裡才生效。</p>
+            ) : (
+              <>
+                <div className={cn('grid gap-2', equip ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
+                  {equip && <PlaceTile id="effect-worn" label="穿著時" hint="裝備穿在身上時一定生效" checked disabled />}
+                  <PlaceTile id="effect-bag" label="放在背包" hint={equip ? '沒有穿上，放在背包裡也生效' : '放在背包裡就生效，不用使用它'} checked={bag} onChange={setBag} />
+                  <PlaceTile
+                    id="effect-storage"
+                    label="放在倉庫"
+                    hint={petItem ? '寵物不能放進倉庫' : '倉庫是帳號共用的，同帳號的每個角色都生效。不能交易的道具放不進倉庫'}
+                    checked={storage}
+                    onChange={setStorage}
+                    disabled={petItem}
+                  />
+                </div>
+                {noPlace && <p className="text-xs text-red-600 dark:text-red-400">請至少開啟一個生效位置</p>}
+              </>
+            )}
           </div>
           <div className="grid items-start gap-x-8 gap-y-5 sm:grid-cols-2">
             <RateField
@@ -309,7 +414,7 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
                   onHit={setFound}
                 />
               ) : (
-                <p className="text-xs text-muted-foreground">開啟後，玩家穿著這件裝備時可以使用指定的技能。</p>
+                <p className="text-xs text-muted-foreground">開啟後，道具生效時玩家可以使用指定的技能。</p>
               )}
             </div>
           </div>
@@ -329,6 +434,24 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** 一個生效位置；整塊都能按。 */
+function PlaceTile({ id, label, hint, checked, onChange, disabled }: { id: string; label: string; hint: string; checked: boolean; onChange?: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <label
+      htmlFor={id}
+      className={cn('flex items-start justify-between gap-3 rounded-lg border p-3 transition-colors', checked && 'border-primary/40 bg-muted/50', disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-muted/50')}
+    >
+      <span className="flex flex-col gap-1">
+        <span className="text-sm font-medium">{label}</span>
+        <span id={`${id}-hint`} className="text-xs text-muted-foreground">
+          {hint}
+        </span>
+      </span>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} disabled={disabled} aria-label={label} aria-describedby={`${id}-hint`} />
+    </label>
   )
 }
 

@@ -107,6 +107,7 @@ public class World {
         //buffs can also be done, but eh
         Timer.WORLD.register(new FieldRespawn(), FieldRespawn.PERIOD);
         Timer.WORLD.register(new PetLoot(), PetLoot.PERIOD);
+        Timer.WORLD.register(new CarriedSkills(), CarriedSkills.PERIOD);
     }
 
     public static void handleMap(final MapleMap map, final int numTimes, final int size) {

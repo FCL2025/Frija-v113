@@ -5,6 +5,7 @@ import client.MapleCharacter;
 import client.SkillFactory;
 import client.inventory.IItem;
 import client.inventory.MapleInventoryType;
+import constants.ItemConstants;
 import constants.JobConstants;
 import database.DatabaseConnection;
 import handling.channel.ChannelServer;
@@ -14,20 +15,30 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import server.maps.MapleMap;
 
 /**
- * Special effects of equipment, table {@code equip_effects}, edited on the
- * panel's 裝備效果 page: more monsters and a faster respawn on the map the
- * wearer is on, a pet that loots from further away ({@link PetLoot}), and a
- * skill while it is worn ({@link MapleCharacter#refreshEquipSkills}).
+ * Special effects of equipment and other items, table {@code equip_effects},
+ * edited on the panel's 道具效果 page: more monsters and a faster respawn on the
+ * map the owner is on, a pet that loots from further away ({@link PetLoot}), and
+ * a skill while they have it ({@link MapleCharacter#refreshEquipSkills}).
+ *
+ * <p>Equipment always counts while it is worn. {@code in_bag} and
+ * {@code in_storage} make an item count in the inventory and in the storage
+ * as well, which is the only way for everything that can't be worn. The storage
+ * belongs to the account, so there it counts for every character. How many of
+ * an item there are makes no difference.
  *
  * <p>The first two count for the whole map, and only on ordinary fields
  * ({@link MapleMap#isField()}). Several effects on one map don't add up: the
- * highest of each kind counts, whoever wears it. The range of the pet is only
- * for the wearer, on every map, and the highest counts as well. So does the
+ * highest of each kind counts, whoever has it. The range of the pet is only
+ * for the owner, on every map, and the highest counts as well. So does the
  * highest level of a skill.
  *
  * <p>Rates are kept in tenths, so 15 is 1.5 times. One decimal is all the panel
@@ -71,41 +82,103 @@ public final class EquipEffects {
     public record Skill(int id, int level) {
     }
 
-    /** Only equipment that changes the monsters: a map with an effect has its own respawn timing. */
-    private static volatile Map<Integer, Effect> effects = Map.of();
-    private static volatile Map<Integer, Integer> petRanges = Map.of();
-    private static volatile Map<Integer, Skill> skills = Map.of();
+    /** The items with one kind of effect, by the place where they count. Not changed after {@link #load}. */
+    static final class Items<T> {
+
+        private final Map<Integer, T> worn = new HashMap<>();
+        /** By tab, so that only the tabs that matter are searched. */
+        private final Map<MapleInventoryType, Map<Integer, T>> bag = new EnumMap<>(MapleInventoryType.class);
+        private final Map<Integer, T> stored = new HashMap<>();
+
+        void add(final int item, final T value, final boolean inBag, final boolean inStorage) {
+            if (ItemConstants.isEquip(item)) {
+                worn.put(item, value);
+            }
+            if (inBag) {
+                bag.computeIfAbsent(ItemConstants.getInventoryType(item), type -> new HashMap<>()).put(item, value);
+            }
+            if (inStorage) {
+                stored.put(item, value);
+            }
+        }
+
+        boolean isEmpty() {
+            return worn.isEmpty() && !isCarried();
+        }
+
+        /** Whether anything counts without being worn. */
+        boolean isCarried() {
+            return !bag.isEmpty() || !stored.isEmpty();
+        }
+
+        void forEach(final MapleCharacter chr, final Consumer<T> action) {
+            if (!isEmpty()) {
+                // The storage is missing if the database failed at login
+                final MapleStorage storage = chr.getStorage();
+                forEach(chr::getInventory, storage == null ? Set.of() : storage.getItemIds(), action);
+            }
+        }
+
+        void forEach(final Function<MapleInventoryType, ? extends Iterable<IItem>> inventory, final Set<Integer> storage,
+                final Consumer<T> action) {
+            if (!worn.isEmpty()) {
+                find(worn, inventory.apply(MapleInventoryType.EQUIPPED), action);
+            }
+            bag.forEach((type, items) -> find(items, inventory.apply(type), action));
+            stored.forEach((item, value) -> {
+                if (storage.contains(item)) {
+                    action.accept(value);
+                }
+            });
+        }
+
+        private static <T> void find(final Map<Integer, T> items, final Iterable<IItem> inventory, final Consumer<T> action) {
+            for (final IItem item : inventory) {
+                final T value = items.get(item.getItemId());
+                if (value != null) {
+                    action.accept(value);
+                }
+            }
+        }
+    }
+
+    /** Only items that change the monsters: a map with an effect has its own respawn timing. */
+    private static volatile Items<Effect> effects = new Items<>();
+    private static volatile Items<Integer> petRanges = new Items<>();
+    private static volatile Items<Skill> skills = new Items<>();
 
     private EquipEffects() {
     }
 
     /** Reads the table again. Takes effect at once, but the skills need {@link #refreshPlayers}. */
     public static void load() throws SQLException {
-        final Map<Integer, Effect> fresh = new HashMap<>();
-        final Map<Integer, Integer> ranges = new HashMap<>();
-        final Map<Integer, Skill> given = new HashMap<>();
+        final Items<Effect> fresh = new Items<>();
+        final Items<Integer> ranges = new Items<>();
+        final Items<Skill> given = new Items<>();
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("SELECT * FROM equip_effects");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 final int item = rs.getInt("itemid");
+                final boolean inBag = rs.getBoolean("in_bag");
+                final boolean inStorage = rs.getBoolean("in_storage");
                 final Effect effect = new Effect(clamp(rs.getBigDecimal("mob_count")), clamp(rs.getBigDecimal("spawn_speed")));
                 if (effect.mobCount() > NONE || effect.spawnSpeed() > NONE) {
-                    fresh.put(item, effect);
+                    fresh.add(item, effect, inBag, inStorage);
                 }
                 final int range = rs.getInt("pet_loot_range");
                 if (range > 0) {
-                    ranges.put(item, Math.min(range, MAX_PET_RANGE));
+                    ranges.add(item, Math.min(range, MAX_PET_RANGE), inBag, inStorage);
                 }
                 final Skill skill = new Skill(rs.getInt("skillid"), rs.getInt("skill_level"));
                 if (skill.id() > 0 && skill.level() > 0) {
-                    given.put(item, skill);
+                    given.add(item, skill, inBag, inStorage);
                 }
             }
         }
-        effects = Map.copyOf(fresh);
-        petRanges = Map.copyOf(ranges);
-        skills = Map.copyOf(given);
+        effects = fresh;
+        petRanges = ranges;
+        skills = given;
     }
 
     /** At startup: without the table the server runs, just without effects. */
@@ -113,7 +186,7 @@ public final class EquipEffects {
         try {
             load();
         } catch (final SQLException e) {
-            LOG.log(System.Logger.Level.ERROR, "讀取裝備效果失敗，這次啟動沒有裝備效果", e);
+            LOG.log(System.Logger.Level.ERROR, "讀取道具效果失敗，這次啟動沒有道具效果", e);
         }
     }
 
@@ -135,53 +208,55 @@ public final class EquipEffects {
         return !petRanges.isEmpty();
     }
 
-    /** How far the pets of this character loot by themselves, 0 = not at all. */
-    public static int petRange(final MapleCharacter chr) {
-        final Map<Integer, Integer> current = petRanges;
-        int best = 0;
-        for (final IItem item : chr.getInventory(MapleInventoryType.EQUIPPED)) {
-            best = Math.max(best, current.getOrDefault(item.getItemId(), 0));
-        }
-        return best;
+    /** Whether an item gives a skill without being worn, so that every change of the inventory matters. */
+    public static boolean hasCarriedSkills() {
+        return skills.isCarried();
     }
 
-    /** The skills of what the character wears, id to level. */
+    /** How far the pets of this character loot by themselves, 0 = not at all. */
+    public static int petRange(final MapleCharacter chr) {
+        final int[] best = {0};
+        petRanges.forEach(chr, range -> best[0] = Math.max(best[0], range));
+        return best[0];
+    }
+
+    /** The skills of what the character wears and has, id to level. */
     public static Map<Integer, Byte> skills(final MapleCharacter chr) {
-        final Map<Integer, Skill> current = skills;
         final Map<Integer, Byte> out = new HashMap<>();
-        if (current.isEmpty()) {
-            return out;
-        }
-        for (final IItem item : chr.getInventory(MapleInventoryType.EQUIPPED)) {
-            final Skill given = current.get(item.getItemId());
+        skills.forEach(chr, given -> {
             // The table can be edited by hand, and the WZ files can have changed since
-            if (given != null && skillProblem(given.id()) == null) {
+            if (skillProblem(given.id()) == null) {
                 final int level = Math.min(given.level(), SkillFactory.getSkill(given.id()).getMaxLevel());
                 out.merge(given.id(), (byte) level, (a, b) -> a > b ? a : b);
             }
-        }
+        });
         return out;
     }
 
-    /** After {@link #load}: every player gets or loses skills at once, each on the thread of their packets. */
+    /** After {@link #load}: every player gets or loses skills at once. */
     public static void refreshPlayers() {
         for (final ChannelServer channel : ChannelServer.getAllInstances()) {
             for (final MapleCharacter chr : channel.getPlayerStorage().getAllCharacters()) {
-                try {
-                    chr.getClient().getSession().execute(() -> {
-                        if (chr.getClient().getPlayer() == chr) {
-                            chr.refreshEquipSkills();
-                        }
-                    });
-                } catch (final RuntimeException e) {
-                    // The server is shutting down
-                    LOG.log(System.Logger.Level.DEBUG, "Unable to refresh the skills of " + chr.getName(), e);
-                }
+                refresh(chr);
             }
         }
     }
 
-    /** Why an equipment can't give this skill, for the panel. Null if it can. */
+    /** {@link MapleCharacter#refreshEquipSkills} on the thread of the player's packets. */
+    public static void refresh(final MapleCharacter chr) {
+        try {
+            chr.getClient().getSession().execute(() -> {
+                if (chr.getClient().getPlayer() == chr) {
+                    chr.refreshEquipSkills();
+                }
+            });
+        } catch (final RuntimeException e) {
+            // The server is shutting down
+            LOG.log(System.Logger.Level.DEBUG, "Unable to refresh the skills of " + chr.getName(), e);
+        }
+    }
+
+    /** Why an item can't give this skill, for the panel. Null if it can. */
     public static String skillProblem(final int id) {
         final ISkill skill = SkillFactory.getSkill(id);
         return skill == null || skill.getMaxLevel() <= 0 || !JobConstants.isApplicableSkill(id) ? "找不到這個技能代碼" : unusable(id);
@@ -216,22 +291,17 @@ public final class EquipEffects {
 
     /** What counts on the map now, null if nothing does. */
     public static Effect of(final MapleMap map) {
-        final Map<Integer, Effect> current = effects;
+        final Items<Effect> current = effects;
         if (current.isEmpty() || !map.isField()) {
             return null;
         }
-        Effect best = null;
+        final Effect[] best = {null};
         for (final MapleCharacter chr : map.getCharactersThreadsafe()) {
             if (chr.getEventInstance() != null) {
                 continue;
             }
-            for (final IItem item : chr.getInventory(MapleInventoryType.EQUIPPED)) {
-                final Effect effect = current.get(item.getItemId());
-                if (effect != null) {
-                    best = best == null ? effect : best.max(effect);
-                }
-            }
+            current.forEach(chr, effect -> best[0] = best[0] == null ? effect : best[0].max(effect));
         }
-        return best;
+        return best[0];
     }
 }

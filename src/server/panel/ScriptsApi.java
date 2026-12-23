@@ -65,8 +65,12 @@ import tools.Encodings;
 final class ScriptsApi {
 
     static final Path ROOT = Path.of("Libs", "scripts");
-    static final List<String> KINDS = List.of("npc", "portal", "quest", "reactor", "event");
+    /** The administrator's own scripts: any file name, in one level of folders. */
+    private static final String CUSTOM = "custom";
+    static final List<String> KINDS = List.of("npc", "portal", "quest", "reactor", "event", CUSTOM);
     private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_\\-.]+\\.js");
+    /** What Windows allows in a name, without a dot or a space at either end. */
+    private static final Pattern CUSTOM_PART = Pattern.compile("(?![. ])[^\\\\/:*?\"<>|\\p{Cntrl}]{1,60}(?<![. ])");
     private static final int MAX_SEARCH_HITS = 300;
     private static final int MAX_FILE_BYTES = 4 * 1024 * 1024;
 
@@ -78,9 +82,10 @@ final class ScriptsApi {
         r.get("/api/scripts/list/{kind}", req -> list(kind(req.param("kind"))));
         r.get("/api/scripts/search", req -> search(req.query("q", ""), req.query("kind", "")));
         r.get("/api/scripts/encoding", req -> encoding());
-        r.get("/api/scripts/file/{kind}/{name}", req -> read(kind(req.param("kind")), name(req.param("name"))));
-        r.put("/api/scripts/file/{kind}/{name}", req -> write(kind(req.param("kind")), name(req.param("name")),
-                req.bodyObject()));
+        r.get("/api/scripts/file/{kind}/{name}", ScriptsApi::read);
+        r.put("/api/scripts/file/{kind}/{name}", ScriptsApi::write);
+        r.get("/api/scripts/file/{kind}/{folder}/{name}", ScriptsApi::read);
+        r.put("/api/scripts/file/{kind}/{folder}/{name}", ScriptsApi::write);
     }
 
     private static String kind(final String kind) {
@@ -90,48 +95,63 @@ final class ScriptsApi {
         return kind;
     }
 
-    private static String name(final String name) {
-        if (name == null || !NAME.matcher(name).matches() || name.contains("..")) {
+    private static Map<String, Object> read(final Router.Request req) throws IOException {
+        final String kind = kind(req.param("kind"));
+        return read(kind, name(kind, req.param("folder"), req.param("name")));
+    }
+
+    private static Map<String, Object> write(final Router.Request req) throws IOException {
+        final String kind = kind(req.param("kind"));
+        return write(kind, name(kind, req.param("folder"), req.param("name")), req.bodyObject());
+    }
+
+    /** @return the path below the folder of the kind, with {@code /} */
+    static String name(final String kind, final String folder, final String name) {
+        final boolean ok = kind.equals(CUSTOM)
+                ? name.endsWith(".js") && name.length() > 3 && CUSTOM_PART.matcher(name).matches()
+                        && (folder == null || CUSTOM_PART.matcher(folder).matches())
+                : folder == null && NAME.matcher(name).matches() && !name.contains("..");
+        if (!ok) {
             throw new Router.HttpError(400, "不合法的腳本檔名");
         }
-        return name;
+        return folder == null ? name : folder + "/" + name;
+    }
+
+    /** Every script of a kind, by its path below the folder of the kind. */
+    private static List<Path> files(final String kind) throws IOException {
+        final Path dir = ROOT.resolve(kind);
+        if (!Files.isDirectory(dir)) {
+            return List.of();
+        }
+        try (Stream<Path> s = Files.walk(dir, kind.equals(CUSTOM) ? 2 : 1)) {
+            return s.filter(p -> p.getFileName().toString().endsWith(".js") && Files.isRegularFile(p)).toList();
+        }
+    }
+
+    private static String relative(final String kind, final Path file) {
+        return ROOT.resolve(kind).relativize(file).toString().replace('\\', '/');
     }
 
     private static List<Object> kinds() throws IOException {
         final List<Object> out = new ArrayList<>();
         for (final String k : KINDS) {
-            final Path dir = ROOT.resolve(k);
-            long count = 0;
-            if (Files.isDirectory(dir)) {
-                try (Stream<Path> s = Files.list(dir)) {
-                    count = s.filter(p -> p.getFileName().toString().endsWith(".js")).count();
-                }
-            }
-            out.add(Json.obj("kind", k, "count", count));
+            out.add(Json.obj("kind", k, "count", files(k).size()));
         }
         return out;
     }
 
     private static List<Object> list(final String kind) throws IOException {
-        final Path dir = ROOT.resolve(kind);
         final List<Object> out = new ArrayList<>();
-        if (!Files.isDirectory(dir)) {
-            return out;
-        }
-        try (Stream<Path> s = Files.list(dir)) {
-            s.filter(p -> p.getFileName().toString().endsWith(".js") && Files.isRegularFile(p))
-                    .sorted((a, b) -> compareNames(a.getFileName().toString(), b.getFileName().toString()))
-                    .forEach(p -> {
-                        try {
-                            out.add(Json.obj(
-                                    "name", p.getFileName().toString(),
-                                    "size", Files.size(p),
-                                    "modified", Files.getLastModifiedTime(p).toMillis()));
-                        } catch (final IOException e) {
-                            // Vanished between list and stat; leave it out.
-                        }
-                    });
-        }
+        files(kind).stream().sorted((a, b) -> compareNames(relative(kind, a), relative(kind, b))).forEach(p -> {
+            try {
+                out.add(Json.obj(
+                        "name", relative(kind, p),
+                        "size", Files.size(p),
+                        "modified", Files.getLastModifiedTime(p).toMillis()));
+            } catch (final IOException e) {
+                // Vanished between list and stat; leave it out.
+            }
+        });
         return out;
     }
 
@@ -170,15 +190,7 @@ final class ScriptsApi {
         boolean capped = false;
         outer:
         for (final String k : kinds) {
-            final Path dir = ROOT.resolve(k);
-            if (!Files.isDirectory(dir)) {
-                continue;
-            }
-            final List<Path> files;
-            try (Stream<Path> s = Files.list(dir)) {
-                files = s.filter(p -> p.getFileName().toString().endsWith(".js")).sorted().toList();
-            }
-            for (final Path p : files) {
+            for (final Path p : files(k).stream().sorted().toList()) {
                 final String text;
                 try {
                     text = dec.reset().decode(ByteBuffer.wrap(Files.readAllBytes(p))).toString();
@@ -192,7 +204,7 @@ final class ScriptsApi {
                 final String[] lines = text.split("\r?\n");
                 for (int i = 0; i < lines.length; i++) {
                     if (lines[i].toLowerCase(Locale.ROOT).contains(needle)) {
-                        hits.add(Json.obj("kind", k, "name", p.getFileName().toString(), "line", i + 1,
+                        hits.add(Json.obj("kind", k, "name", relative(k, p), "line", i + 1,
                                 "text", lines[i].length() > 200 ? lines[i].substring(0, 200) + "…" : lines[i]));
                         if (hits.size() >= MAX_SEARCH_HITS) {
                             capped = true;
@@ -307,11 +319,13 @@ final class ScriptsApi {
         final String normalised = content.replace("\r\n", "\n").replace("\n", "\r\n");
         final byte[] bytes = normalised.getBytes(Encodings.BIG5);
 
-        final Path dir = ROOT.resolve(kind);
-        Files.createDirectories(dir);
-        final Path file = dir.resolve(name);
+        final Path file = ROOT.resolve(kind).resolve(name);
         final boolean existed = Files.exists(file);
-        final Path tmp = dir.resolve(name + ".tmp");
+        if (existed && Boolean.TRUE.equals(body.get("create"))) {
+            throw new Router.HttpError(409, "已經有同名的腳本");
+        }
+        Files.createDirectories(file.getParent());
+        final Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         Files.write(tmp, bytes);
         Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 

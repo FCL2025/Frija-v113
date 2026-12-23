@@ -212,7 +212,7 @@ export interface ShutdownResponse {
 /* Phase 6：腳本                                                            */
 /* ---------------------------------------------------------------------- */
 
-export type ScriptKind = 'npc' | 'portal' | 'quest' | 'reactor' | 'event'
+export type ScriptKind = 'npc' | 'portal' | 'quest' | 'reactor' | 'event' | 'custom'
 
 /** GET /api/scripts/kinds 的單一元素 */
 export interface ScriptKindInfo {
@@ -530,9 +530,45 @@ export interface EquipEffectRow {
   mob_count: number
   /** 生怪速率，同上；間隔 = 9 秒 / 速率 */
   spawn_speed: number
+  /** 寵物吸取範圍（像素），0 = 關閉 */
+  pet_loot_range: number
 }
 
-export type EquipEffectPatch = Pick<EquipEffectRow, 'mob_count' | 'spawn_speed'>
+export type EquipEffectPatch = Pick<EquipEffectRow, 'mob_count' | 'spawn_speed' | 'pet_loot_range'>
+
+export interface GachaponPrize {
+  itemid: number
+  itemName: string | null
+  quantity: number
+  /** 百萬分之一；null = 平分剩下的機率 */
+  chance: number | null
+  announce: boolean
+  /** WZ 裡沒有這個道具，不會被抽到 */
+  missing: boolean
+}
+
+export interface GachaponSummary {
+  npcid: number
+  npcName: string | null
+  name: string
+  ticket: number
+  ticketName: string | null
+  ticket_count: number
+  /** 0 = 不限制 */
+  min_level: number
+  max_level: number
+  enabled: boolean
+  /** NPC 自己也有腳本，停用時會執行它 */
+  script: boolean
+  prizes: number
+}
+
+/** GET / PUT /api/gachapon/{npcid} */
+export type GachaponMachine = Omit<GachaponSummary, 'prizes'> & { prizes: GachaponPrize[] }
+
+export type GachaponPatch = Pick<GachaponSummary, 'name' | 'enabled' | 'ticket' | 'ticket_count' | 'min_level' | 'max_level'> & {
+  prizes: Pick<GachaponPrize, 'itemid' | 'quantity' | 'chance' | 'announce'>[]
+}
 
 export interface WriteResponse {
   ok: boolean

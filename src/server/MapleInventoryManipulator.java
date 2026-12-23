@@ -214,6 +214,15 @@ public class MapleInventoryManipulator {
         if (c.getPlayer().getInventory(MapleInventoryType.EQUIP).getNextFreeSlot() == -1 || c.getPlayer().getInventory(MapleInventoryType.USE).getNextFreeSlot() == -1 || c.getPlayer().getInventory(MapleInventoryType.ETC).getNextFreeSlot() == -1 || c.getPlayer().getInventory(MapleInventoryType.SETUP).getNextFreeSlot() == -1) {
             return null;
         }
+        return addGachaponPrize(c, itemId, quantity);
+    }
+
+    /**
+     * Like {@link #addbyId_Gachapon}, but only needs room in the tab of the item.
+     *
+     * @return the item as the player has it now, null if it could not be added
+     */
+    public static IItem addGachaponPrize(final MapleClient c, final int itemId, short quantity) {
         final MapleItemInformationProvider ii = MapleItemInformationProvider.getInstance();
         if (ii.isPickupRestricted(itemId) && c.getPlayer().haveItem(itemId, 1, true, false)) {
             c.send(InventoryPacket.getInventoryFull());
@@ -221,6 +230,11 @@ public class MapleInventoryManipulator {
             return null;
         }
         final MapleInventoryType type = ItemConstants.getInventoryType(itemId);
+        if (ItemConstants.isPet(itemId)) {
+            final MaplePet pet = MaplePet.createPet(itemId, MapleInventoryIdentifier.getInstance());
+            final byte slot = pet == null ? -1 : addId(c, itemId, (short) 1, "", pet, -1);
+            return slot < 0 ? null : c.getPlayer().getInventory(type).getItem(slot);
+        }
 
         if (!type.equals(MapleInventoryType.EQUIP)) {
             short slotMax = ii.getSlotMax(c, itemId);
@@ -238,7 +252,7 @@ public class MapleInventoryManipulator {
                             nItem = (Item) i.next();
                             short oldQ = nItem.getQuantity();
 
-                            if (oldQ < slotMax) {
+                            if (oldQ < slotMax && nItem.getExpiration() == -1) {
                                 recieved = true;
 
                                 short newQ = (short) Math.min(oldQ + quantity, slotMax);
@@ -256,7 +270,7 @@ public class MapleInventoryManipulator {
                     short newQ = (short) Math.min(quantity, slotMax);
                     if (newQ != 0) {
                         quantity -= newQ;
-                        nItem = new Item(itemId, (byte) 0, newQ, (byte) 0);
+                        nItem = new Item(itemId, (byte) 0, newQ, (byte) 0, getUniqueId(itemId, null));
                         final short newSlot = c.getPlayer().getInventory(type).addItem(nItem);
                         if (newSlot == -1 && recieved) {
                             return nItem;
@@ -291,6 +305,7 @@ public class MapleInventoryManipulator {
         } else {
             if (quantity == 1) {
                 final IItem item = ii.randomizeStats((Equip) ii.getEquipById(itemId));
+                item.setUniqueId(getUniqueId(itemId, null));
                 final short newSlot = c.getPlayer().getInventory(type).addItem(item);
 
                 if (newSlot == -1) {

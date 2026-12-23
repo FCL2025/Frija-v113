@@ -193,6 +193,7 @@ public class Start {
             LOG.log(System.Logger.Level.ERROR, "讀取速通紀錄失敗，排行榜可能不完整", e);
         }
         EquipEffects.initialize();
+        Gachapon.initialize();
         World.registerRespawn();
         LoginServer.setOn();
         phase("購物商城伺服器");

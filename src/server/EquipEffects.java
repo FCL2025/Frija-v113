@@ -17,11 +17,12 @@ import server.maps.MapleMap;
 /**
  * Special effects of equipment, table {@code equip_effects}, edited on the
  * panel's 裝備效果 page: more monsters and a faster respawn on the map the
- * wearer is on.
+ * wearer is on, and a pet that loots from further away ({@link PetLoot}).
  *
- * <p>They count for the whole map, and only on ordinary fields
+ * <p>The first two count for the whole map, and only on ordinary fields
  * ({@link MapleMap#isField()}). Several effects on one map don't add up: the
- * highest of each kind counts, whoever wears it.
+ * highest of each kind counts, whoever wears it. The range of the pet is only
+ * for the wearer, on every map, and the highest counts as well.
  *
  * <p>Rates are kept in tenths, so 15 is 1.5 times. One decimal is all the panel
  * offers, and integers round exactly.
@@ -34,6 +35,9 @@ public final class EquipEffects {
     public static final int NONE = 10;
     /** 5.0 times. */
     public static final int MAX = 50;
+    /** Range of the pet in pixels, 0 = no effect. */
+    public static final int MIN_PET_RANGE = 50;
+    public static final int MAX_PET_RANGE = 2000;
 
     /**
      * @param mobCount how many monsters the map holds, in tenths
@@ -57,22 +61,34 @@ public final class EquipEffects {
         }
     }
 
+    /** Only equipment that changes the monsters: a map with an effect has its own respawn timing. */
     private static volatile Map<Integer, Effect> effects = Map.of();
+    private static volatile Map<Integer, Integer> petRanges = Map.of();
 
     private EquipEffects() {
     }
 
-    /** Reads the table again. Takes effect at the next respawn. */
+    /** Reads the table again. Takes effect at once. */
     public static void load() throws SQLException {
         final Map<Integer, Effect> fresh = new HashMap<>();
+        final Map<Integer, Integer> ranges = new HashMap<>();
         try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT itemid, mob_count, spawn_speed FROM equip_effects");
+             PreparedStatement ps = con.prepareStatement("SELECT itemid, mob_count, spawn_speed, pet_loot_range FROM equip_effects");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                fresh.put(rs.getInt("itemid"), new Effect(clamp(rs.getBigDecimal("mob_count")), clamp(rs.getBigDecimal("spawn_speed"))));
+                final int item = rs.getInt("itemid");
+                final Effect effect = new Effect(clamp(rs.getBigDecimal("mob_count")), clamp(rs.getBigDecimal("spawn_speed")));
+                if (effect.mobCount() > NONE || effect.spawnSpeed() > NONE) {
+                    fresh.put(item, effect);
+                }
+                final int range = rs.getInt("pet_loot_range");
+                if (range > 0) {
+                    ranges.put(item, Math.min(range, MAX_PET_RANGE));
+                }
             }
         }
         effects = Map.copyOf(fresh);
+        petRanges = Map.copyOf(ranges);
     }
 
     /** At startup: without the table the server runs, just without effects. */
@@ -96,6 +112,20 @@ public final class EquipEffects {
 
     public static boolean isEmpty() {
         return effects.isEmpty();
+    }
+
+    public static boolean hasPetRanges() {
+        return !petRanges.isEmpty();
+    }
+
+    /** How far the pets of this character loot by themselves, 0 = not at all. */
+    public static int petRange(final MapleCharacter chr) {
+        final Map<Integer, Integer> current = petRanges;
+        int best = 0;
+        for (final IItem item : chr.getInventory(MapleInventoryType.EQUIPPED)) {
+            best = Math.max(best, current.getOrDefault(item.getItemId(), 0));
+        }
+        return best;
     }
 
     /** What counts on the map now, null if nothing does. */

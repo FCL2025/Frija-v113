@@ -71,6 +71,7 @@ import server.EquipEffects;
 import server.MapleItemInformationProvider;
 import server.MaplePortal;
 import server.MapleStatEffect;
+import server.MobPoints;
 import server.Randomizer;
 import server.MapleInventoryManipulator;
 import server.Timer;
@@ -501,8 +502,6 @@ public final class MapleMap {
         }
         final List<MonsterGlobalDropEntry> globalEntry = new ArrayList<>(mi.getGlobalDrop());
         Collections.shuffle(globalEntry);
-        final int cashz = ((mob.getStats().isBoss() && mob.getStats().getHPDisplayType() == 0 ? 20 : 1) * caServerrate);
-        final int cashModifier = (int) ((mob.getStats().isBoss() ? 0 : (mob.getMobExp() / 1000 + mob.getMobMaxHp() / 10000))); //no rate
         // Global Drops
         for (final MonsterGlobalDropEntry de : globalEntry) {
             if (Randomizer.nextInt(999999) < de.chance() && (de.continent() < 0 || (de.continent() < 10 && mapid / 100000000 == de.continent()) || (de.continent() < 100 && mapid / 10000000 == de.continent()) || (de.continent() < 1000 && mapid / 1000000 == de.continent()))) {
@@ -512,7 +511,7 @@ public final class MapleMap {
                     pos.x = (mobpos + ((d % 2 == 0) ? (25 * (d + 1) / 2) : -(25 * (d / 2))));
                 }
                 if (de.itemId() == 0) {
-                    chr.modifyCSPoints(1, (int) ((Randomizer.nextInt(cashz) + cashz + cashModifier) * (chr.getStat().cashBuff / 100.0) * chr.getCashMod()), true);
+                    MobPoints.drop(chr, de.Minimum(), de.Maximum(), caServerrate);
                 } else if (!gDropsDisabled) {
                     if (ItemConstants.getInventoryType(de.itemId()) == MapleInventoryType.EQUIP) {
                         idrop = ii.randomizeStats((Equip) ii.getEquipById(de.itemId()));

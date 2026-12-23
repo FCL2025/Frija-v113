@@ -4,6 +4,7 @@ import client.MapleCharacter;
 import database.DatabaseConnection;
 import handling.MapleServerHandler;
 import handling.channel.ChannelServer;
+import handling.channel.handler.NPCHandler;
 import handling.login.LoginServer;
 import handling.mina.MapleAcceptor;
 import java.io.IOException;
@@ -176,6 +177,13 @@ public final class LiveSettings {
                 v -> bool("tms.GmAutoHide", v), v -> Boolean.parseBoolean(v.trim()) ? null : revealGms());
         live("tms.NewCharFullSlots", "新創的角色背包每一欄都是 96 格，帳號的倉庫也擴充到 48 格（每次創角時讀取，已有的角色不受影響）",
                 v -> bool("tms.NewCharFullSlots", v), v -> null);
+        live(NPCHandler.AUCTION_KEY, "按下拍賣按鈕時開啟自訂選單（Libs/scripts/custom/01_拍賣選單，預設 false = 顯示目前暫停使用）",
+                v -> bool(NPCHandler.AUCTION_KEY, v), v -> null);
+        live("tms.PetNoHunger", "寵物的飢餓度不會下降（預設 false）", v -> bool("tms.PetNoHunger", v), v -> null);
+        live(MobPoints.KIND_KEY, "打怪掉落的點數種類：true = 楓葉點數，false = CASH（預設 false）",
+                v -> bool(MobPoints.KIND_KEY, v), v -> null);
+        live(MobPoints.LIMIT_KEY, "每個帳號每天能從打怪拿到的點數上限，每天午夜重新計算（0 或留空 = 不限制）",
+                v -> intIn(MobPoints.LIMIT_KEY, v, 0, Integer.MAX_VALUE, true), v -> null);
         live("tms.UserLimit", "同時上線人數上限", v -> intIn("tms.UserLimit", v, 0, Integer.MAX_VALUE, false), v -> {
             LoginServer.setUserLimit(Integer.parseInt(v.trim()));
             return null;

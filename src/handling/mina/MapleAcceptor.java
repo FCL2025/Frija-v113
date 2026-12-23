@@ -35,6 +35,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.mina.core.buffer.IoBuffer;
 import org.apache.mina.core.buffer.SimpleBufferAllocator;
 import org.apache.mina.core.service.IoHandler;
+import org.apache.mina.core.session.IoEvent;
+import org.apache.mina.core.session.IoEventType;
+import org.apache.mina.core.session.IoSession;
 import org.apache.mina.core.service.SimpleIoProcessorPool;
 import org.apache.mina.filter.codec.ProtocolCodecFilter;
 import org.apache.mina.filter.executor.ExecutorFilter;
@@ -282,6 +285,23 @@ public final class MapleAcceptor {
         }
         final NioSocketAcceptor acceptor = ACCEPTORS.get(address);
         return acceptor == null ? 0 : acceptor.getManagedSessionCount();
+    }
+
+    /**
+     * Runs {@code task} on a handler thread between two packets of this
+     * session, never at the same time as one of them.
+     */
+    static void runInOrder(final IoSession session, final Runnable task) {
+        HANDLER_POOL.execute(new IoEvent(IoEventType.MESSAGE_RECEIVED, session, null) {
+            @Override
+            public void fire() {
+                try {
+                    task.run();
+                } catch (final RuntimeException e) {
+                    LOG.log(System.Logger.Level.ERROR, "Task failed for " + session, e);
+                }
+            }
+        });
     }
 
     /** Stops accepting work and releases every socket, selector and thread. */

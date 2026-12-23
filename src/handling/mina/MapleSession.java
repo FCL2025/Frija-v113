@@ -105,6 +105,15 @@ public final class MapleSession {
         session.closeNow();
     }
 
+    /**
+     * Runs something for this player as if a packet had asked for it: on a
+     * handler thread and in turn with the player's packets. For timers that
+     * change the inventory, which two threads must not do at once.
+     */
+    public void execute(final Runnable task) {
+        MapleAcceptor.runInOrder(session, task);
+    }
+
     /** False once this session has been closed. */
     public boolean isConnected() {
         return session.isConnected();

@@ -20,6 +20,9 @@ import type {
   DropsResponse,
   EquipEffectPatch,
   EquipEffectRow,
+  GachaponMachine,
+  GachaponPatch,
+  GachaponSummary,
   GlobalDropPatch,
   GlobalDropRow,
   KickResponse,
@@ -260,9 +263,10 @@ export function useScriptSearch(q: string, kind: ScriptKind | '') {
 export function useSaveScript() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (v: { kind: ScriptKind; name: string; content: string }) =>
+    mutationFn: (v: { kind: ScriptKind; name: string; content: string; /** 已經有同名檔案時失敗 */ create?: boolean }) =>
       apiSend<ScriptSaveResponse>('PUT', `/api/scripts/file/${v.kind}/${encodeURIComponent(v.name)}`, {
         content: v.content,
+        create: v.create,
       }),
     onSuccess: (res, v) => {
       // 存檔成功：把檔案快取更新成剛存的內容，並讓清單（size/modified）失效
@@ -603,5 +607,53 @@ export function useDeleteEquipEffect() {
   return useMutation({
     mutationFn: (itemid: number) => apiSend<WriteResponse>('DELETE', `/api/equip-effects/${itemid}`),
     onSettled: () => void qc.invalidateQueries({ queryKey: dataKeys.equipEffects }),
+  })
+}
+
+/* ---------------------------------------------------------------------- */
+/* 轉蛋機                                                                   */
+/* ---------------------------------------------------------------------- */
+
+export const gachaponKeys = {
+  list: ['gachapon', 'list'] as const,
+  machine: (npcid: number) => ['gachapon', 'machine', npcid] as const,
+}
+
+export function useGachaponList() {
+  return useQuery({ queryKey: gachaponKeys.list, queryFn: () => apiFetch<GachaponSummary[]>('/api/gachapon') })
+}
+
+export function useGachapon(npcid: number) {
+  return useQuery({
+    queryKey: gachaponKeys.machine(npcid),
+    queryFn: () => apiFetch<GachaponMachine>(`/api/gachapon/${npcid}`),
+    // 編輯器只在開啟時讀一次，所以每次開啟都要是新的
+    gcTime: 0,
+    staleTime: Infinity,
+  })
+}
+
+export function useCreateGachapon() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { npcid: number; name: string }) => apiSend<GachaponMachine>('POST', '/api/gachapon', v),
+    onSettled: () => qc.invalidateQueries({ queryKey: gachaponKeys.list }),
+  })
+}
+
+export function useSaveGachapon() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { npcid: number; patch: GachaponPatch }) => apiSend<GachaponMachine>('PUT', `/api/gachapon/${v.npcid}`, v.patch),
+    onSuccess: (machine) => qc.setQueryData(gachaponKeys.machine(machine.npcid), machine),
+    onSettled: () => qc.invalidateQueries({ queryKey: gachaponKeys.list }),
+  })
+}
+
+export function useDeleteGachapon() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (npcid: number) => apiSend<WriteResponse>('DELETE', `/api/gachapon/${npcid}`),
+    onSettled: () => qc.invalidateQueries({ queryKey: gachaponKeys.list }),
   })
 }

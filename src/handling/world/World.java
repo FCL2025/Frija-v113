@@ -16,6 +16,7 @@ import handling.cashshop.CashShopServer;
 import handling.channel.ChannelServer;
 import handling.channel.PlayerStorage;
 import server.EquipEffects;
+import server.ServerProperties;
 import server.Timer;
 import server.maps.MapleMap;
 import server.maps.MapleMapItem;
@@ -105,6 +106,7 @@ public class World {
         //3000 good or bad? ive no idea >_>
         //buffs can also be done, but eh
         Timer.WORLD.register(new FieldRespawn(), FieldRespawn.PERIOD);
+        Timer.WORLD.register(new PetLoot(), PetLoot.PERIOD);
     }
 
     public static void handleMap(final MapleMap map, final int numTimes, final int size) {
@@ -152,6 +154,9 @@ public class World {
                             chr.unequipPet(pet, true, true);
                             return;
                         }
+                    }
+                    if (Boolean.parseBoolean(ServerProperties.getProperty("tms.PetNoHunger", "false").trim())) {
+                        continue;
                     }
                     int newFullness = pet.getFullness() - PetDataFactory.getHunger(pet.getPetItemId());
                     if (newFullness <= 5) {

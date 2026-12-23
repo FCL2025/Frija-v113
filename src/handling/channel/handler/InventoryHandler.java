@@ -2435,37 +2435,76 @@ if ((c.getPlayer().getSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel()) && c
 
             }
 
-            if (mapitem.getMeso() > 0) {
-                if (chr.getParty() != null && mapitem.getOwner() != chr.getId()) {
-                    final List<MapleCharacter> toGive = new LinkedList<>();
-                    final int splitMeso = mapitem.getMeso() * 40 / 100;
-                    for (MaplePartyCharacter z : chr.getParty().getMembers()) {
-                        MapleCharacter m = chr.getMap().getCharacterById(z.getId());
-                        if (m != null && m.getId() != chr.getId()) {
-                            toGive.add(m);
-                        }
+            takeWithPet(c, chr, mapitem, petz);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Lets a pet take a drop. The caller holds the lock of the drop and has
+     * checked that it is still there and that the player may have it.
+     */
+    private static void takeWithPet(final MapleClient c, final MapleCharacter chr, final MapleMapItem mapitem, final int petz) {
+        if (mapitem.getMeso() > 0) {
+            if (chr.getParty() != null && mapitem.getOwner() != chr.getId()) {
+                final List<MapleCharacter> toGive = new LinkedList<>();
+                final int splitMeso = mapitem.getMeso() * 40 / 100;
+                for (MaplePartyCharacter z : chr.getParty().getMembers()) {
+                    MapleCharacter m = chr.getMap().getCharacterById(z.getId());
+                    if (m != null && m.getId() != chr.getId()) {
+                        toGive.add(m);
                     }
-                    for (final MapleCharacter m : toGive) {
-                        m.gainMeso(splitMeso / toGive.size() + (m.getStat().hasPartyBonus ? (int) (mapitem.getMeso() / 20.0) : 0), true);
-                    }
-                    chr.gainMeso(mapitem.getMeso() - splitMeso, true);
-                } else {
-                    chr.gainMeso(mapitem.getMeso(), true);
                 }
-                removeItem_Pet(chr, mapitem, petz);
+                for (final MapleCharacter m : toGive) {
+                    m.gainMeso(splitMeso / toGive.size() + (m.getStat().hasPartyBonus ? (int) (mapitem.getMeso() / 20.0) : 0), true);
+                }
+                chr.gainMeso(mapitem.getMeso() - splitMeso, true);
             } else {
-                if (MapleItemInformationProvider.getInstance().isPickupBlocked(mapitem.getItemId()) || mapitem.getItemId() / 10000 == 291) {
-                    c.send(CharacterPacket.enableActions());
-                } else if (useItem(c, mapitem.getItemId())) {
-                    removeItem_Pet(chr, mapitem, petz);
-                } else if (MapleInventoryManipulator.checkSpace(c, mapitem.getItemId(), mapitem.getItem().getQuantity(), mapitem.getItem().getOwner())) {
-                    if (mapitem.getItem().getQuantity() >= 50 && mapitem.getItemId() == 2340000) {
-                        c.setMonitored(true); //hack check
-                    }
-                    MapleInventoryManipulator.addFromDrop(c, mapitem.getItem(), true, mapitem.getDropper() instanceof MapleMonster);
-                    removeItem_Pet(chr, mapitem, petz);
+                chr.gainMeso(mapitem.getMeso(), true);
+            }
+            removeItem_Pet(chr, mapitem, petz);
+        } else {
+            if (MapleItemInformationProvider.getInstance().isPickupBlocked(mapitem.getItemId()) || mapitem.getItemId() / 10000 == 291) {
+                c.send(CharacterPacket.enableActions());
+            } else if (useItem(c, mapitem.getItemId())) {
+                removeItem_Pet(chr, mapitem, petz);
+            } else if (MapleInventoryManipulator.checkSpace(c, mapitem.getItemId(), mapitem.getItem().getQuantity(), mapitem.getItem().getOwner())) {
+                if (mapitem.getItem().getQuantity() >= 50 && mapitem.getItemId() == 2340000) {
+                    c.setMonitored(true); //hack check
+                }
+                MapleInventoryManipulator.addFromDrop(c, mapitem.getItem(), true, mapitem.getDropper() instanceof MapleMonster);
+                removeItem_Pet(chr, mapitem, petz);
+            }
+        }
+    }
+
+    /**
+     * What the {@code pet_loot_range} of {@code server.EquipEffects} does: a pet
+     * takes a drop without going there. Only what the player's own kills have
+     * dropped: anything thrown away would come straight back, and the drops of
+     * others are theirs. Says nothing if there is no room, as it is tried again
+     * all the time.
+     */
+    public static void vacuumWithPet(final MapleClient c, final MapleCharacter chr, final MapleMapItem mapitem, final int petz) {
+        if (mapitem.isPlayerDrop() || mapitem.getOwner() != chr.getId()
+                || mapitem.getQuest() > 0 && chr.getQuestStatus(mapitem.getQuest()) != 1) {
+            return;
+        }
+        final Lock lock = mapitem.getLock();
+        lock.lock();
+        try {
+            if (mapitem.isPickedUp()) {
+                return;
+            }
+            if (mapitem.getMeso() <= 0) {
+                final int id = mapitem.getItemId();
+                final MapleItemInformationProvider ii = MapleItemInformationProvider.getInstance();
+                if (ii.isPickupBlocked(id) || id / 10000 == 291 || ii.isPickupRestricted(id) && chr.haveItem(id, 1, true, true)) {
+                    return;
                 }
             }
+            takeWithPet(c, chr, mapitem, petz);
         } finally {
             lock.unlock();
         }

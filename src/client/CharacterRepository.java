@@ -50,6 +50,7 @@ import java.util.Map.Entry;
 import server.CashShop;
 import server.MaplePortal;
 import server.MapleStorage;
+import server.MobPoints;
 import server.ServerProperties;
 import server.life.PlayerNPC;
 import server.maps.MapleMapFactory;
@@ -940,6 +941,7 @@ public class CharacterRepository {
             ps.setInt(5, chr.client.getAccID());
             ps.execute();
             ps.close();
+            MobPoints.save(con, chr.client.getAccID());
 
             if (chr.storage != null) {
                 chr.storage.saveToDB();

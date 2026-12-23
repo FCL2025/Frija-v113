@@ -44,6 +44,15 @@ tms.GmAutoHide    = false
 #新角色欄位全開：true 時新創的角色背包每一欄都是 96 格，帳號的倉庫也擴充到 48 格。已有的角色背包不變。
 #管理面板「遊戲設置」頁有開關。
 tms.NewCharFullSlots = false
+#寵物不會餓：true 時寵物的飢餓度不再下降。管理面板「遊戲設置」頁有開關。
+tms.PetNoHunger   = false
+#拍賣按鈕選單：true 時玩家按拍賣按鈕會開啟功能選單（Libs/scripts/custom/01_拍賣選單），false 時顯示目前暫停使用。
+#管理面板「遊戲設置」頁有開關。
+tms.AuctionMenu   = false
+#打怪掉落的點數種類：true = 楓葉點數，false = CASH。機率和多寡在管理面板「掉寶」頁的「打怪點數」設定。
+tms.MobMaplePoints = false
+#每個帳號每天能從打怪拿到的點數上限，每天午夜重新計算，0 = 不限制。
+tms.MobPointsDailyLimit = 0
 #每一擊的傷害上限，1 到 999999999999999，留空 = 199999（客戶端原本的上限）。
 #超過 199999 需要使用支援的 Frija-TMSLauncher。管理面板「登入器功能」頁可以修改。
 tms.MaxDamage     = 199999

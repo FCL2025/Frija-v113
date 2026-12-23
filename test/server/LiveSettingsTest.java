@@ -27,7 +27,8 @@ class LiveSettingsTest {
     void onlyUrlNeedsRestart() {
         assertEquals(LiveSettings.Mode.RESTART, LiveSettings.mode("tms.Url"));
         for (final String key : List.of("tms.User", "tms.Pass", "tms.Count", "tms.Exp", "tms.ServerName",
-                "tms.Events", "tms.WFlags", "tms.Admin", "tms.GmAutoHide", "tms.NewCharFullSlots", "tms.IP", "tms.Debug", "tms.HandlerThreads",
+                "tms.Events", "tms.WFlags", "tms.Admin", "tms.GmAutoHide", "tms.NewCharFullSlots", "tms.AuctionMenu",
+                "tms.PetNoHunger", "tms.MobMaplePoints", "tms.MobPointsDailyLimit", "tms.IP", "tms.Debug", "tms.HandlerThreads",
                 "tms.TimerThreads", "tms.DbPoolSize", "tms.DbPoolTimeout", "tms.PanelPort", "tms.PanelThreads",
                 "tms.PanelToken", "tms.AutoSaveMinutes", "tms.AutoUpdate", "tms.MaxDamage", "tms.MaxLevel", "tms.DoubleJump", "tms.NoMeleeSwing",
                 "tms.NoActionLock", "tms.PrimaryStatOnly", "tms.SameSexMarriage", "tms.NoSkillJobLimit",
@@ -57,6 +58,9 @@ class LiveSettingsTest {
         assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.Count", "0"));
         assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.Count", ""));
         assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.Flag", "4"));
+        assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.MobPointsDailyLimit", "-1"));
+        assertDoesNotThrow(() -> LiveSettings.validate("tms.MobPointsDailyLimit", ""));
+        assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.MobMaplePoints", "cash"));
         // Optional keys: blank means "the default".
         assertDoesNotThrow(() -> LiveSettings.validate("tms.DbPoolSize", ""));
         assertDoesNotThrow(() -> LiveSettings.validate("tms.Port3", ""));

@@ -169,11 +169,9 @@ public final class PacketHandlerRegistry {
         });
         put(RecvPacketOpcode.ENTER_CASH_SHOP, (slea, c, cs) -> InterServerHandler.enterCS(c, c.getPlayer(), false));
         put(RecvPacketOpcode.ENTER_MTS, (slea, c, cs) -> {
-            // 刻意保留：拍賣場（MTS）是接好的，但本服刻意關閉，改成回一則「目前暫停使用」。
+            // 刻意保留：拍賣場（MTS）是接好的，但本服刻意關閉，按鈕改成開啟自訂選單。
             //                InterServerHandler.enterCS(c, c.getPlayer(), true);
-            c.getPlayer().dropMessage(1, "目前暫停使用.");
-            // 客戶端送出後會一直等回應；沒有這行，之後按購物商城等按鈕都不會有反應，直到換地圖。
-            c.send(CharacterPacket.enableActions());
+            NPCHandler.auctionButton(c, c.getPlayer());
         });
         put(RecvPacketOpcode.MOVE_PLAYER, (slea, c, cs) -> PlayerHandler.movePlayer(slea, c, c.getPlayer()));
         put(RecvPacketOpcode.CHAR_INFO_REQUEST, (slea, c, cs) -> {

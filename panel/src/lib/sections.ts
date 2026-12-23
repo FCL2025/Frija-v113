@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Code2, Database, FileText, Gamepad2, LayoutDashboard, Radio, Settings2, ShoppingBag, SlidersHorizontal, Sparkles, Store, Terminal, UserCog, Users, Zap } from 'lucide-react'
+import { Code2, Database, Dices, FileText, Gamepad2, LayoutDashboard, Radio, Settings2, ShoppingBag, SlidersHorizontal, Sparkles, Store, Terminal, UserCog, Users, Zap } from 'lucide-react'
 
 export type SectionId =
   | 'dashboard'
@@ -16,6 +16,7 @@ export type SectionId =
   | 'shops'
   | 'cashshop'
   | 'equipeffects'
+  | 'gachapon'
   | 'commands'
 
 export type SectionGroup = '監控' | '管理' | '說明'
@@ -41,6 +42,7 @@ export const SECTIONS: readonly SectionMeta[] = [
   { id: 'shops', label: '商店', icon: Store, group: '管理' },
   { id: 'cashshop', label: '商城', icon: ShoppingBag, group: '管理' },
   { id: 'equipeffects', label: '裝備效果', icon: Sparkles, group: '管理' },
+  { id: 'gachapon', label: '轉蛋機', icon: Dices, group: '管理' },
   { id: 'scripts', label: '腳本', icon: Code2, group: '管理' },
   { id: 'commands', label: 'GM 指令', icon: Terminal, group: '說明' },
 ]

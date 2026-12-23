@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import CodeMirror, { EditorView, type ReactCodeMirrorRef } from '@uiw/react-codemirror'
 import { javascript } from '@codemirror/lang-javascript'
-import { AlertTriangle, FileCode2, LoaderCircle, Save, Search, X } from 'lucide-react'
+import { AlertTriangle, FileCode2, LoaderCircle, Plus, Save, Search, X } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { QueryError } from '@/components/query-error'
 import { StatusBadge } from '@/components/status-badge'
@@ -9,7 +9,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ApiError, errorMessage } from '@/lib/api'
 import { formatBytes, formatDateTime, formatNumber } from '@/lib/format'
@@ -24,9 +26,10 @@ const KIND_LABEL: Record<ScriptKind, string> = {
   quest: '任務',
   reactor: '反應物',
   event: '事件',
+  custom: '自訂',
 }
 
-const KINDS: ScriptKind[] = ['npc', 'portal', 'quest', 'reactor', 'event']
+const KINDS: ScriptKind[] = ['npc', 'portal', 'quest', 'reactor', 'event', 'custom']
 
 export function ScriptsSection() {
   const kinds = useScriptKinds()
@@ -35,6 +38,7 @@ export function ScriptsSection() {
   const [filter, setFilter] = useState('')
   const [search, setSearch] = useState('')
   const [dirty, setDirty] = useState(false)
+  const [creating, setCreating] = useState(false)
 
   const confirmDiscard = useCallback(() => {
     return !dirty || window.confirm('目前的修改尚未存檔，確定要放棄？')
@@ -66,7 +70,7 @@ export function ScriptsSection() {
       <div className="grid gap-4 xl:grid-cols-[22rem_1fr]">
         <div className="flex flex-col gap-3">
           <Tabs value={kind} onValueChange={(v) => setKind(v as ScriptKind)}>
-            <TabsList className="w-full">
+            <TabsList className="grid w-full grid-cols-3 group-data-horizontal/tabs:h-auto">
               {KINDS.map((k) => (
                 <TabsTrigger key={k} value={k} className="flex-1 px-1 text-xs">
                   {KIND_LABEL[k]}
@@ -96,7 +100,15 @@ export function ScriptsSection() {
           {search.trim().length >= 2 ? (
             <SearchResults q={search} kind={kind} onOpen={open} selected={selected} />
           ) : (
-            <FileList kind={kind} filter={filter} setFilter={setFilter} onOpen={open} selected={selected} />
+            <>
+              {kind === 'custom' && (
+                <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
+                  <Plus data-icon="inline-start" />
+                  新增腳本
+                </Button>
+              )}
+              <FileList kind={kind} filter={filter} setFilter={setFilter} onOpen={open} selected={selected} />
+            </>
           )}
         </div>
 
@@ -121,7 +133,104 @@ export function ScriptsSection() {
           )}
         </div>
       </div>
+      <CreateDialog
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreated={(name) => {
+          setCreating(false)
+          open({ kind: 'custom', name })
+        }}
+      />
     </div>
+  )
+}
+
+/** 新腳本的起點：能直接執行，並示範選單、結束對話和回到功能選單。 */
+const TEMPLATE = `/*
+	在這裡寫這支腳本的用途。
+	要讓玩家用得到，把它加到「01_拍賣選單/拍賣選單.js」的 menu。
+*/
+function start() {
+	cm.sendSimple("你好，#b#h ##k！#b\\r\\n#L0#第一個選項#l\\r\\n\\r\\n#k#L999#回到功能選單#l");
+}
+
+function action(mode, type, selection) {
+	if (mode == 1 && selection == 999) {
+		cm.openCustom("01_拍賣選單/拍賣選單");
+		return;
+	}
+	if (mode == 1 && selection == 0) {
+		cm.sendOk("你選了第一個選項。");
+	}
+	cm.dispose();
+}
+`
+
+// 與後端的 ScriptsApi 相同：Windows 檔名不能用的字元，開頭結尾也不能是點或空白
+const NAME_PART = /^(?![. ])[^\\/:*?"<>|]{1,60}(?<![. ])$/
+
+function CreateDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (name: string) => void }) {
+  const save = useSaveScript()
+  const list = useScriptList('custom')
+  const [folder, setFolder] = useState('')
+  const [name, setName] = useState('')
+  const folders = useMemo(
+    () => [...new Set((list.data ?? []).filter((f) => f.name.includes('/')).map((f) => f.name.split('/')[0]))],
+    [list.data],
+  )
+  useEffect(() => {
+    if (!open) return
+    setFolder('')
+    setName('')
+    save.reset()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+  const file = name.trim().replace(/\.js$/i, '')
+  const valid = NAME_PART.test(folder.trim()) && NAME_PART.test(file)
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!valid) return
+    const path = `${folder.trim()}/${file}.js`
+    save.mutate({ kind: 'custom', name: path, content: TEMPLATE, create: true }, { onSuccess: () => onCreated(path) })
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <DialogHeader>
+            <DialogTitle>新增自訂腳本</DialogTitle>
+            <DialogDescription>存放在 Libs/scripts/custom，內容先放一份能直接執行的範本。</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="script-folder">分類資料夾</Label>
+            <Input id="script-folder" list="script-folders" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="選現有的，或輸入新的，例如 10_活動" autoComplete="off" />
+            <datalist id="script-folders">
+              {folders.map((f) => (
+                <option key={f} value={f} />
+              ))}
+            </datalist>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="script-name">檔名</Label>
+            <Input id="script-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="例如 簽到" autoComplete="off" />
+          </div>
+          {save.isError && (
+            <Alert variant="destructive">
+              <AlertTitle>新增失敗</AlertTitle>
+              <AlertDescription>{errorMessage(save.error)}</AlertDescription>
+            </Alert>
+          )}
+          <DialogFooter>
+            <Button type="submit" size="sm" disabled={!valid || save.isPending}>
+              {save.isPending ? <LoaderCircle className="animate-spin" data-icon="inline-start" /> : <Plus data-icon="inline-start" />}
+              新增並開啟
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 

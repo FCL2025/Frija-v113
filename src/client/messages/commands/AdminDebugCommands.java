@@ -351,7 +351,7 @@ public class AdminDebugCommands {
             }
             // 上一個對話沒有正常結束時，不必先打 @ea 也能開啟
             NPCScriptManager.getInstance().dispose(c);
-            NPCScriptManager.getInstance().start(c, 9010000, "AdvancedSearch",
+            NPCScriptManager.getInstance().start(c, 9010000, "npc/AdvancedSearch",
                     Map.of("searchType", type, "searchText", search));
             return 1;
         }

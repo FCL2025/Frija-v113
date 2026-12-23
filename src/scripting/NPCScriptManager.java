@@ -22,10 +22,14 @@ package scripting;
 
 import java.util.Map;
 import client.MapleClient;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.WeakHashMap;
 import java.util.concurrent.locks.Lock;
+import server.Gachapon;
 import server.quest.MapleQuest;
 import tools.FileoutputUtil;
+import tools.packet.CharacterPacket;
 
 public class NPCScriptManager extends AbstractScriptManager {
 
@@ -39,13 +43,32 @@ public class NPCScriptManager extends AbstractScriptManager {
     }
 
     public final void start(final MapleClient c, final int npc) {
-        start(c, npc, String.valueOf(npc), Map.of());
+        start(c, npc, Gachapon.active(npc) != null ? Gachapon.SCRIPT : "npc/" + npc, Map.of());
+    }
+
+    /** See {@link NPCConversationManager#openCustom}. */
+    final void openCustom(final MapleClient c, final int npc, final String path) {
+        final Lock lock = c.getNPCLock();
+        lock.lock();
+        try {
+            dispose(c);
+            if (Files.isRegularFile(Path.of(ScriptCache.ROOT, "custom", path + ".js"))) {
+                start(c, npc, "custom/" + path, Map.of());
+            } else {
+                LOG.log(System.Logger.Level.WARNING, "找不到自訂腳本 " + ScriptCache.ROOT + "custom/" + path + ".js");
+                c.getPlayer().dropMessage(1, "這個功能目前沒有開放。");
+                c.send(CharacterPacket.enableActions());
+            }
+        } finally {
+            lock.unlock();
+        }
     }
 
     /**
-     * Opens a conversation with {@code npc} that runs {@code npc/<script>.js}
-     * instead of the NPC's own script.
+     * Opens a conversation with {@code npc} that runs another script than the
+     * NPC's own.
      *
+     * @param script below {@code Libs/scripts}, without the extension
      * @param vars globals the script can read from {@code start()} on
      */
     public final void start(final MapleClient c, final int npc, final String script, final Map<String, ?> vars) {
@@ -56,7 +79,7 @@ public class NPCScriptManager extends AbstractScriptManager {
                 c.getPlayer().dropMessage("[系統提示]您已經建立與NPC:" + npc + "的對話(start)。");
             }
             if (!cms.containsKey(c)) {
-                ScriptScope iv = getInvocable("npc/" + script + ".js", c, true);
+                ScriptScope iv = getInvocable(script + ".js", c, true);
                 if (iv == null) {
 
                     iv = getInvocable("npc/notcoded.js", c, true); //safe disposal
@@ -254,7 +277,7 @@ public class NPCScriptManager extends AbstractScriptManager {
         if (npccm != null) {
             cms.remove(c);
             if (npccm.getType() == -1) {
-                c.removeScriptScope("Libs/scripts/npc/" + npccm.getScript() + ".js");
+                c.removeScriptScope(ScriptCache.ROOT + npccm.getScript() + ".js");
                 c.removeScriptScope("Libs/scripts/npc/notcoded.js");
             } else {
                 c.removeScriptScope("Libs/scripts/quest/" + npccm.getQuest() + ".js");

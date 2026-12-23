@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { errorMessage } from '@/lib/api'
 import { useDeleteEquipEffect, useEquipEffects, useSaveEquipEffect } from '@/lib/queries'
 import type { EquipEffectRow, NameHit } from '@/lib/types'
@@ -18,6 +19,14 @@ import type { EquipEffectRow, NameHit } from '@/lib/types'
 // 範圍與後端的 server.EquipEffects 相同
 const MIN_RATE = 1
 const MAX_RATE = 5
+const MIN_PET_RANGE = 50
+const MAX_PET_RANGE = 2000
+const PET_PRESETS = [
+  { label: '小', value: 200 },
+  { label: '中', value: 400 },
+  { label: '一個畫面', value: 800 },
+  { label: '整張地圖', value: MAX_PET_RANGE },
+]
 const PRESETS = ['1', '1.1', '1.2', '1.5', '2']
 /** 野外地圖原本的生怪間隔，v113 的 Map.wz 全部都是 9 秒 */
 const BASE_SECONDS = 9
@@ -63,6 +72,12 @@ export function EquipEffectsSection() {
         ),
       },
       {
+        accessorKey: 'pet_loot_range',
+        header: '寵物吸取',
+        meta: { className: 'tabular-nums' },
+        cell: ({ row }) => (row.original.pet_loot_range > 0 ? `${row.original.pet_loot_range} 像素` : <span className="text-muted-foreground">—</span>),
+      },
+      {
         id: 'actions',
         header: '',
         enableSorting: false,
@@ -91,7 +106,7 @@ export function EquipEffectsSection() {
     <div className="flex max-w-4xl flex-col gap-4">
       <PageHeader
         title="裝備效果"
-        description="玩家穿上這些裝備時，所在的野外地圖會生出更多怪物，或生得更快"
+        description="玩家穿上這些裝備時，所在的野外地圖會生出更多怪物或生得更快，寵物也能從遠處撿東西"
         actions={
           <Button size="sm" onClick={() => setEditing('new')}>
             <Plus data-icon="inline-start" />
@@ -115,10 +130,11 @@ export function EquipEffectsSection() {
       />
       <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
         <li>存檔後立刻生效，玩家不用重新登入或重新穿上。</li>
-        <li>效果作用在整張地圖，同地圖的其他玩家也會受益。</li>
+        <li>生怪效果作用在整張地圖，同地圖的其他玩家也會受益。</li>
         <li>同時有好幾件時不會相加，生怪倍率和生怪速率各取最高的一件。</li>
-        <li>只在一般野外地圖生效。副本、組隊任務、Boss 房、金字塔、武陵道場、迷你地城、轉職考驗和活動地圖都不生效。</li>
+        <li>生怪效果只在一般野外地圖生效。副本、組隊任務、Boss 房、金字塔、武陵道場、迷你地城、轉職考驗和活動地圖都不生效。</li>
         <li>Boss 不會變多，有固定重生時間的怪物也照原本的時間出現。</li>
+        <li>寵物吸取只對穿戴的人有效，所有地圖都能用，要先叫出寵物。只會撿自己打倒的怪物掉的東西，不會撿玩家丟的或別人的。</li>
       </ul>
       <EffectDialog row={editing} existing={list.data ?? []} onClose={() => setEditing(null)} />
     </div>
@@ -139,11 +155,15 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
   const [item, setItem] = useState<NameHit | null>(null)
   const [count, setCount] = useState('1')
   const [speed, setSpeed] = useState('1')
+  const [pet, setPet] = useState(false)
+  const [range, setRange] = useState('400')
   useEffect(() => {
     if (row === null) return
     setItem(row === 'new' ? null : { id: row.itemid, name: row.itemName ?? '' })
     setCount(row === 'new' ? '1' : String(row.mob_count))
     setSpeed(row === 'new' ? '1' : String(row.spawn_speed))
+    setPet(row !== 'new' && row.pet_loot_range > 0)
+    setRange(row === 'new' || row.pet_loot_range === 0 ? '400' : String(row.pet_loot_range))
     save.reset()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [row])
@@ -152,13 +172,15 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
   const countTenths = toTenths(count)
   const speedTenths = toTenths(speed)
   const duplicate = create && item !== null && existing.some((e) => e.itemid === item.id)
-  const noEffect = countTenths === 10 && speedTenths === 10
-  const valid = item !== null && !duplicate && countTenths !== null && speedTenths !== null && !noEffect
+  const pixels = /^\d+$/.test(range.trim()) ? Number(range) : 0
+  const rangeOk = !pet || (pixels >= MIN_PET_RANGE && pixels <= MAX_PET_RANGE)
+  const noEffect = countTenths === 10 && speedTenths === 10 && !pet
+  const valid = item !== null && !duplicate && countTenths !== null && speedTenths !== null && rangeOk && !noEffect
 
   function submit(e: FormEvent) {
     e.preventDefault()
     if (!valid) return
-    save.mutate({ itemid: item.id, create, patch: { mob_count: countTenths / 10, spawn_speed: speedTenths / 10 } }, { onSuccess: onClose })
+    save.mutate({ itemid: item.id, create, patch: { mob_count: countTenths / 10, spawn_speed: speedTenths / 10, pet_loot_range: pet ? pixels : 0 } }, { onSuccess: onClose })
   }
 
   return (
@@ -192,6 +214,42 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
             onChange={setSpeed}
             result={speedTenths === null ? null : `原本每 ${BASE_SECONDS} 秒重生一次 → 每 ${seconds(speedTenths)} 秒`}
           />
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="effect-pet">寵物吸取</Label>
+              <Switch id="effect-pet" checked={pet} onCheckedChange={setPet} />
+            </div>
+            {pet ? (
+              <>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Input
+                    id="effect-pet-range"
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN_PET_RANGE}
+                    max={MAX_PET_RANGE}
+                    required
+                    value={range}
+                    onChange={(e) => setRange(e.target.value)}
+                    aria-label="寵物吸取範圍"
+                    aria-invalid={!rangeOk}
+                    className="w-24 text-right tabular-nums"
+                  />
+                  <span className="mr-2 text-sm text-muted-foreground">像素</span>
+                  {PET_PRESETS.map((p) => (
+                    <Button key={p.value} type="button" size="sm" variant={pixels === p.value ? 'default' : 'outline'} onClick={() => setRange(String(p.value))}>
+                      {p.label}
+                    </Button>
+                  ))}
+                </div>
+                <p className={rangeOk ? 'text-xs text-muted-foreground' : 'text-xs text-red-600 dark:text-red-400'}>
+                  {rangeOk ? '以角色為中心的半徑，範圍內的掉落物會一次全部撿起來。' : `請輸入 ${MIN_PET_RANGE} 到 ${MAX_PET_RANGE}`}
+                </p>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">關閉時，寵物照原本的方式走過去撿。</p>
+            )}
+          </div>
           {save.isError && (
             <Alert variant="destructive">
               <AlertTitle>存檔失敗</AlertTitle>
@@ -199,7 +257,7 @@ function EffectDialog({ row, existing, onClose }: { row: EquipEffectRow | 'new' 
             </Alert>
           )}
           <DialogFooter className="items-center">
-            {noEffect && <span className="text-xs text-muted-foreground">至少要有一個倍率大於 1</span>}
+            {noEffect && <span className="text-xs text-muted-foreground">至少要有一種效果</span>}
             <Button type="submit" size="sm" disabled={save.isPending || !valid}>
               {save.isPending ? <LoaderCircle className="animate-spin" data-icon="inline-start" /> : <Save data-icon="inline-start" />}
               存檔並生效

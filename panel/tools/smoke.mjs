@@ -315,6 +315,23 @@ try {
   }
   check('全域掉寶：切換分頁', await clickTab('全域掉寶')); await sleep(1500)
   check('全域掉寶：列表', /新增全域掉寶/.test(await text()))
+
+  // --- 打怪點數 -----------------------------------------------------------
+  const tiers = async () => (await api('/api/drops/global')).filter((d) => d.itemid === 0)
+  const tiersBefore = (await tiers()).length
+  check('打怪點數：切換分頁', await clickTab('打怪點數')); await sleep(1500)
+  check('打怪點數：開新增對話框', await clickButton('新增區間')); await sleep(800)
+  await setInput(`document.getElementById('points-min')`, '30'); await setInput(`document.getElementById('points-max')`, '20'); await sleep(200)
+  check('打怪點數：最少大於最多被擋下', /最少不能大於最多/.test(await text()) && await ev(`document.querySelector('[role=dialog] button[type=submit]').disabled`))
+  await setInput(`document.getElementById('points-max')`, '70'); await setInput(`document.getElementById('points-chance')`, '2.5'); await sleep(200)
+  await shot('23-mob-points-dialog')
+  check('打怪點數：存檔', await clickButton('存檔並生效')); await sleep(1500)
+  const tier = (await tiers()).find((d) => d.minimum_quantity === 30 && d.maximum_quantity === 70)
+  check('打怪點數：新增成功', tier?.chance === 25000 && /30 – 70 點/.test(await text()))
+  await shot('24-mob-points')
+  await ev(`window.confirm = () => true`)
+  await ev(`[...document.querySelectorAll('tr')].find((r) => r.textContent.includes('30 – 70 點'))?.querySelector('button[title="刪除"]')?.click()`); await sleep(1200)
+  check('打怪點數：刪除並還原', (await tiers()).length === tiersBefore)
   await go('shops', 2000)
   await ev(`document.querySelector('ul button')?.click()`); await sleep(1500)
   t = await text()
@@ -340,14 +357,69 @@ try {
   await setInput(`document.getElementById('effect-speed')`, '1.2'); await sleep(200)
   t = await text()
   check('裝備效果：預覽數量與秒數', /→ 38 隻/.test(t) && /→ 每 7.5 秒/.test(t))
+  await ev(`document.getElementById('effect-pet').click()`); await sleep(300)
+  await setInput(`document.getElementById('effect-pet-range')`, '3000'); await sleep(200)
+  check('裝備效果：吸取範圍過大被擋下', /請輸入 50 到 2000/.test(await text()) && await ev(`document.querySelector('[role=dialog] button[type=submit]').disabled`))
+  await setInput(`document.getElementById('effect-pet-range')`, '450'); await sleep(200)
   await shot('21-equip-effect-dialog')
   check('裝備效果：存檔', await clickButton('存檔並生效')); await sleep(1500)
   const saved = (await api('/api/equip-effects')).find((e) => e.itemid === equip.id)
-  check('裝備效果：新增成功', saved?.mob_count === 1.5 && saved?.spawn_speed === 1.2 && (await text()).includes('每 7.5 秒'), equip.name)
+  check('裝備效果：新增成功', saved?.mob_count === 1.5 && saved?.spawn_speed === 1.2 && saved?.pet_loot_range === 450 && (await text()).includes('每 7.5 秒'), equip.name)
   await shot('22-equip-effects')
   await ev(`window.confirm = () => true`)
   await ev(`[...document.querySelectorAll('tr')].find((r) => r.textContent.includes('${equip.id}'))?.querySelector('button[title="刪除"]')?.click()`); await sleep(1200)
   check('裝備效果：刪除並還原', (await api('/api/equip-effects')).length === effects.length)
+
+  // --- 轉蛋機 -------------------------------------------------------------
+  t = await go('gachapon', 2500)
+  const machines = await api('/api/gachapon')
+  check('轉蛋機：清單', machines.length > 0 && machines.every((m) => t.includes(m.name)), `${machines.length} 台`)
+  await shot('25-gachapon')
+  const pickName = async (selector, q) => {
+    await setInput(selector, q); await sleep(1200)
+    await ev(`document.querySelector('[role=listbox] [role=option]')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`); await sleep(500)
+  }
+  const npc = (await api('/api/names/npcs?q=瑪麗&limit=200')).find((h) => !machines.some((m) => m.npcid === h.id))
+  check('轉蛋機：開新增對話框', await clickButton('新增轉蛋機')); await sleep(800)
+  await pickName(`document.querySelector('[role=dialog] input[role=combobox]')`, String(npc.id))
+  await setInput(`document.getElementById('gacha-new-name')`, '測試轉蛋機'); await sleep(200)
+  await ev(`document.querySelector('[role=dialog] button[type=submit]').click()`); await sleep(2000)
+  check('轉蛋機：新增成功，預設停用', (await api('/api/gachapon')).find((m) => m.npcid === npc.id)?.enabled === false)
+  const addPrize = `[...document.querySelectorAll('input[role=combobox]')].at(-1)`
+  await pickName(addPrize, '2000000')
+  await pickName(addPrize, '1302000')
+  const chance = (id) => `[...document.querySelectorAll('tr')].find((r) => r.textContent.includes('${id}')).querySelector('input[placeholder=平分]')`
+  await setInput(chance(1302000), '120'); await sleep(300)
+  check('轉蛋機：錯誤的機率被擋下', /機率不正確/.test(await text()))
+  await setInput(chance(1302000), '100'); await sleep(300)
+  check('轉蛋機：沒有剩下的機率被擋下', /沒有剩下的機率/.test(await text()))
+  await setInput(chance(1302000), '1.5'); await sleep(300)
+  check('轉蛋機：平分剩下的機率', /其餘 98.5% 由 1 個獎品平分/.test(await text()))
+  await ev(`document.getElementById('gacha-enabled').click()`); await sleep(200)
+  await shot('26-gachapon-editor')
+  check('轉蛋機：存檔', await clickButton('存檔並生效')); await sleep(1800)
+  const machine = await api('/api/gachapon/' + npc.id)
+  check('轉蛋機：存檔成功', machine.enabled && machine.prizes.length === 2 && machine.prizes.find((p) => p.itemid === 1302000)?.chance === 15000
+    && machine.prizes.find((p) => p.itemid === 2000000)?.chance === null && /已存檔並生效/.test(await text()))
+  await ev(`window.confirm = () => true`)
+  await clickButton('刪除這台'); await sleep(1800)
+  check('轉蛋機：刪除並還原', (await api('/api/gachapon')).length === machines.length)
+
+  // --- 自訂腳本 -----------------------------------------------------------
+  await go('scripts', 2500)
+  check('自訂腳本：切換分頁', await clickTab('自訂')); await sleep(1200)
+  check('自訂腳本：資料夾裡的檔案', (await text()).includes('01_拍賣選單/拍賣選單.js'))
+  check('自訂腳本：開新增對話框', await clickButton('新增腳本')); await sleep(800)
+  await setInput(`document.getElementById('script-folder')`, '99_煙霧測試'); await setInput(`document.getElementById('script-name')`, '測試'); await sleep(200)
+  await ev(`document.querySelector('[role=dialog] button[type=submit]').click()`); await sleep(2500)
+  const custom = path.join(HERE, '..', '..', 'Libs', 'scripts', 'custom', '99_煙霧測試')
+  try {
+    const file = await api('/api/scripts/file/custom/' + encodeURIComponent('99_煙霧測試/測試.js'))
+    check('自訂腳本：新增並開啟', file.encodingOk && file.content.includes('cm.openCustom') && /存檔（Ctrl\+S）/.test(await text()))
+    await shot('27-custom-script')
+  } finally {
+    rmSync(custom, { recursive: true, force: true })
+  }
 
   // --- 深色模式與登出 -----------------------------------------------------
   await ev(`document.querySelector('button[aria-label*="深色"]')?.click()`); await sleep(500)

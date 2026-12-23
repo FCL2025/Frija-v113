@@ -24,8 +24,9 @@ import {
   useSaveGlobalDrop,
 } from '@/lib/queries'
 import type { DropRow, GlobalDropRow, NameHit } from '@/lib/types'
+import { MobPointsTab } from '@/sections/mob-points'
 
-type Tab = 'drops' | 'global'
+type Tab = 'drops' | 'global' | 'points'
 const PAGE_SIZE = 50
 
 export function DropsSection() {
@@ -37,10 +38,12 @@ export function DropsSection() {
         <TabsList>
           <TabsTrigger value="drops">掉寶</TabsTrigger>
           <TabsTrigger value="global">全域掉寶</TabsTrigger>
+          <TabsTrigger value="points">打怪點數</TabsTrigger>
         </TabsList>
       </Tabs>
       {tab === 'drops' && <DropsTab />}
       {tab === 'global' && <GlobalDropsTab />}
+      {tab === 'points' && <MobPointsTab />}
     </div>
   )
 }
@@ -224,6 +227,8 @@ function GlobalDropsTab() {
   const list = useGlobalDrops()
   const del = useDeleteGlobalDrop()
   const [editing, setEditing] = useState<GlobalDropRow | 'new' | null>(null)
+  // 道具 0 是點數，在「打怪點數」分頁
+  const rows = useMemo(() => (list.data ?? []).filter((r) => r.itemid !== 0), [list.data])
 
   const columns = useMemo<ColumnDef<GlobalDropRow, unknown>[]>(
     () => [
@@ -263,7 +268,7 @@ function GlobalDropsTab() {
         <span className="ml-auto text-xs text-muted-foreground">所有怪都可能掉；範圍 -1 = 全部，1 位數 = 大洲、2 位數 = 區域、3 位數 = 地圖前綴。chance 為 0 的列不會載入。</span>
       </div>
       <QueryError error={list.error} />
-      <DataTable columns={columns} data={list.data ?? []} getRowId={(r) => String(r.id)} loading={list.isPending} emptyMessage="沒有全域掉寶" />
+      <DataTable columns={columns} data={rows} getRowId={(r) => String(r.id)} loading={list.isPending} emptyMessage="沒有全域掉寶" />
       <GlobalDropDialog row={editing} onClose={() => setEditing(null)} />
     </div>
   )

@@ -510,7 +510,8 @@ final class DataApi {
             while (rs.next()) {
                 final int item = rs.getInt("itemid");
                 out.add(Json.obj("itemid", item, "itemName", Names.item(item),
-                        "mob_count", rs.getDouble("mob_count"), "spawn_speed", rs.getDouble("spawn_speed")));
+                        "mob_count", rs.getDouble("mob_count"), "spawn_speed", rs.getDouble("spawn_speed"),
+                        "pet_loot_range", rs.getInt("pet_loot_range")));
             }
         }
         return out;
@@ -562,8 +563,13 @@ final class DataApi {
             any |= tenths > EquipEffects.NONE;
             v.put(column.getKey(), rate);
         }
-        if (!any) {
-            throw new Router.HttpError(400, "生怪倍率和生怪速率至少要有一個大於 1");
+        final int range = ints(body, List.of("pet_loot_range"), true).get("pet_loot_range") instanceof Integer n ? n : 0;
+        if (range != 0 && (range < EquipEffects.MIN_PET_RANGE || range > EquipEffects.MAX_PET_RANGE)) {
+            throw new Router.HttpError(400, "寵物吸取範圍 " + EquipEffects.MIN_PET_RANGE + "–" + EquipEffects.MAX_PET_RANGE + "，0 = 關閉");
+        }
+        v.put("pet_loot_range", range);
+        if (!any && range == 0) {
+            throw new Router.HttpError(400, "至少要有一種效果：生怪倍率或生怪速率大於 1，或開啟寵物吸取");
         }
         return v;
     }

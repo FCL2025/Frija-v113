@@ -71,7 +71,9 @@ import handling.world.Guild;
 import handling.world.MapleParty;
 import handling.world.MaplePartyCharacter;
 import handling.world.guild.MapleGuild;
+import server.Gachapon;
 import server.MapleCarnivalChallenge;
+import server.RewardClaims;
 import java.util.HashMap;
 import handling.world.guild.MapleGuildAlliance;
 import java.util.Arrays;
@@ -100,7 +102,7 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
     private int numberMin, numberMax, styleCount;
     public boolean pendingDisposal = false;
     private Invocable iv;
-    private String script; // npc/<script>.js, normally the NPC id
+    private String script; // Libs/scripts/<script>.js, normally npc/<NPC id>
 
     public NPCConversationManager(MapleClient c, int npc, int questid, byte type, Invocable iv) {
         super(c);
@@ -455,6 +457,44 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
 
     public void openShop(int id) {
         MapleShopFactory.getInstance().getShop(id).sendShop(c);
+    }
+
+    /** The machine this conversation is about, null if the NPC is none. See {@code Libs/scripts/custom}. */
+    public Gachapon.Machine getGachapon() {
+        return Gachapon.active(npc);
+    }
+
+    /** Why the player can't draw now, or null. */
+    public String gachaponProblem() {
+        return Gachapon.problem(c, getGachapon());
+    }
+
+    public Gachapon.Result spinGachapon(final int times) {
+        return Gachapon.spin(c, getGachapon(), times);
+    }
+
+    /**
+     * Ends this conversation and starts {@code Libs/scripts/custom/<path>.js}
+     * with the same NPC. The caller has to return right after it, without
+     * {@code dispose()}.
+     */
+    public void openCustom(final String path) {
+        NPCScriptManager.getInstance().openCustom(c, npc, path);
+    }
+
+    /** Whether this account already took the reward with this name. */
+    public boolean hasClaimed(final String reward) {
+        return RewardClaims.has(c.getAccID(), reward);
+    }
+
+    /**
+     * Notes that this account takes a reward that exists once per account.
+     *
+     * @return false if it had it already, or the database can't be written.
+     *         The script must not give anything then.
+     */
+    public boolean claimOnce(final String reward) {
+        return RewardClaims.claim(c.getAccID(), reward);
     }
 
     public int gainGachaponItem(int id, int quantity) {

@@ -35,9 +35,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import server.AutobanManager;
+import server.Gachapon;
 import server.MapleShop;
 import server.MapleInventoryManipulator;
 import server.MapleStorage;
+import server.ServerProperties;
 import server.life.MapleNPC;
 import server.quest.MapleQuest;
 import scripting.NPCScriptManager;
@@ -52,6 +54,11 @@ import tools.packet.EventPacket;
 import tools.packet.InventoryPacket;
 
 public class NPCHandler {
+
+    /** 設定：拍賣按鈕是否開啟 {@link #AUCTION_SCRIPT}。 */
+    public static final String AUCTION_KEY = "tms.AuctionMenu";
+    private static final String AUCTION_SCRIPT = "custom/01_拍賣選單/拍賣選單";
+    private static final int AUCTION_NPC = 9010000;
 
     private static final System.Logger LOG = System.getLogger(NPCHandler.class.getName());
 
@@ -130,12 +137,38 @@ public class NPCHandler {
             return;
         }
 
-        if (npc.hasShop()) {
+        if (npc.hasShop() && Gachapon.active(npc.getId()) == null) {
             chr.setConversation(1);
             npc.sendShop(c);
         } else {
             NPCScriptManager.getInstance().start(c, npc.getId());
         }
+    }
+
+    /** 拍賣按鈕：開啟自訂的選單腳本，見 Libs/scripts/custom。設定關閉時維持原本的「目前暫停使用」。 */
+    public static final void auctionButton(final MapleClient c, final MapleCharacter chr) {
+        if (chr == null || chr.getMap() == null) {
+            return;
+        }
+        // 客戶端送出後會一直等回應；沒有這行，之後按購物商城等按鈕都不會有反應，直到換地圖。
+        c.send(CharacterPacket.enableActions());
+        final String problem;
+        if (!Boolean.parseBoolean(ServerProperties.getProperty(AUCTION_KEY, "false").trim())) {
+            problem = "目前暫停使用.";
+        } else if (!chr.isAlive()) {
+            problem = "死亡時無法使用。";
+        } else if (chr.getConversation() != 0) {
+            problem = "角色狀態異常，請使用@解卡/@ea 來解除異常狀態";
+        } else if (chr.getTrade() != null || chr.getPlayerShop() != null) {
+            problem = "交易或擺攤時無法使用。";
+        } else if (chr.getEventInstance() != null || chr.getMap().getSquadByMap() != null
+                || chr.getCarnivalParty() != null || chr.getPyramidSubway() != null) {
+            problem = "副本或活動進行中無法使用。";
+        } else {
+            NPCScriptManager.getInstance().start(c, AUCTION_NPC, AUCTION_SCRIPT, Map.of());
+            return;
+        }
+        chr.dropMessage(1, problem);
     }
 
     public static final void questAction(final SeekableLittleEndianAccessor slea, final MapleClient c, final MapleCharacter chr) {

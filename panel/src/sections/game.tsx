@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Backpack, ChevronsUp, EyeOff, LoaderCircle, Save, TrendingUp, type LucideIcon } from 'lucide-react'
+import { Backpack, ChevronsUp, EyeOff, Gavel, LoaderCircle, PawPrint, Save, TrendingUp, type LucideIcon } from 'lucide-react'
 import { Outcome } from '@/components/outcome'
 import { PageHeader } from '@/components/page-header'
 import { QueryError } from '@/components/query-error'
@@ -29,6 +29,22 @@ export function GameSection() {
         hint="開啟：新創的角色背包每一欄都是 96 格，帳號的倉庫也擴充到 48 格，不用再購買擴充。已有的角色背包不變，關閉後也不會縮回。"
       />
       <SwitchCard
+        icon={PawPrint}
+        title="寵物"
+        id="pet-no-hunger"
+        settingKey="tms.PetNoHunger"
+        label="寵物不會餓"
+        hint="開啟：寵物的飢餓度不再下降，不用餵食也不會自己回家。已經餓了的寵物不會自動恢復，餵一次就好。"
+      />
+      <SwitchCard
+        icon={Gavel}
+        title="拍賣按鈕"
+        id="auction-menu"
+        settingKey="tms.AuctionMenu"
+        label="開啟功能選單"
+        hint="開啟：玩家按拍賣按鈕會出現功能選單，有傳送、倉庫、商店、宅配、獎勵和造型。內容在「腳本」頁的「自訂」修改。關閉：顯示目前暫停使用。"
+      />
+      <SwitchCard
         icon={EyeOff}
         title="GM"
         id="gm-auto-hide"
@@ -53,7 +69,7 @@ const RATE_FIELDS: {
   { key: 'exp', label: '經驗', hint: '打怪獲得的經驗值', channelKey: 'expRate' },
   { key: 'meso', label: '楓幣', hint: '怪物掉落的楓幣數量', channelKey: 'mesoRate' },
   { key: 'drop', label: '掉寶', hint: '怪物掉落道具的機率', channelKey: 'dropRate' },
-  { key: 'cash', label: '點數', hint: '打怪獲得的點數', channelKey: 'cashRate' },
+  { key: 'cash', label: '點數', hint: '打怪獲得的點數，機率和多寡在「掉寶」頁的「打怪點數」設定', channelKey: 'cashRate' },
 ]
 
 function RatesCard() {

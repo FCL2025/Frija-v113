@@ -1,12 +1,14 @@
 package database;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -75,7 +77,8 @@ final class DatabaseUpgrade {
                         + "SELECT -1, 0, 4001126, 1, 1, 0, 100000, '楓葉：NPC 9010000、9330012 兌換用' FROM DUAL "
                         + "WHERE NOT EXISTS (SELECT 1 FROM drop_data_global WHERE itemid = 4001126)");
             }),
-            new Step(4, "玩家 NPC 的編號不可重複（MySQL 8.4 需要）", DatabaseUpgrade::makeScriptIdUnique));
+            new Step(4, "玩家 NPC 的編號不可重複（MySQL 8.4 需要）", DatabaseUpgrade::makeScriptIdUnique),
+            new Step(5, "轉蛋機改由管理面板設定", DatabaseUpgrade::keepOwnGachapon));
 
     static final int LATEST = STEPS.getLast().version();
 
@@ -177,6 +180,29 @@ final class DatabaseUpgrade {
         }
         st.execute("ALTER TABLE playernpcs " + (count(st, index) > 0 ? "DROP INDEX scriptid, " : "")
                 + "ADD UNIQUE KEY scriptid (scriptid)");
+    }
+
+    /**
+     * The scripts of these machines are no longer shipped, and an update removes
+     * them - except for those the administrator has changed. Such a script must
+     * go on working, so its machine is switched off.
+     */
+    private static void keepOwnGachapon(final Statement st) throws SQLException {
+        final List<Integer> own = new ArrayList<>();
+        try (ResultSet rs = st.executeQuery("SELECT npcid FROM gachapon_machines WHERE enabled = 1")) {
+            while (rs.next()) {
+                if (Files.isRegularFile(Path.of("Libs", "scripts", "npc", rs.getInt(1) + ".js"))) {
+                    own.add(rs.getInt(1));
+                }
+            }
+        }
+        for (final int npc : own) {
+            st.execute("UPDATE gachapon_machines SET enabled = 0 WHERE npcid = " + npc);
+        }
+        if (!own.isEmpty()) {
+            LOG.log(System.Logger.Level.INFO, "[資料庫] 這些轉蛋機有自己修改過的腳本，會繼續使用腳本："
+                    + own + "。要改用面板的設定，請到「轉蛋機」頁啟用。");
+        }
     }
 
     private static int count(final Statement st, final String sql) throws SQLException {

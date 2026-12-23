@@ -113,7 +113,11 @@ public class InterServerHandler {
         final int state = c.getLoginState();
         boolean allowLogin = false;
 
-        if (state != MapleClient.LOGIN_SERVER_TRANSITION || state != MapleClient.CHANGE_CHANNEL) {
+        // Only an account that a server of ours has just sent here may enter. This
+        // packet needs no login and names nothing but a character id, so without
+        // this check anyone at the account's last IP gets in without a password.
+        // It used to read "!= || !=", which is always true.
+        if (state == MapleClient.LOGIN_SERVER_TRANSITION || state == MapleClient.CHANGE_CHANNEL) {
             if (!World.isCharacterListConnected(c.loadCharacterNames(c.getWorld()))) {
                 allowLogin = true;
             }

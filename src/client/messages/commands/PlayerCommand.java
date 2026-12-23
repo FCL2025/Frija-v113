@@ -82,6 +82,8 @@ public class PlayerCommand {
     }
     public static class ea extends 查看 {
     }
+    public static class 解卡 extends 查看 {
+    }
         public static class 查看 extends CommandExecute {
 
         @Override
@@ -285,7 +287,7 @@ public class PlayerCommand {
 
         public int execute(MapleClient c, String[] splitted) {
             c.getPlayer().dropMessage(5, "指令列表 :");
-            c.getPlayer().dropMessage(5, "@查看/@ea <解除異常+查看當前狀態>");
+            c.getPlayer().dropMessage(5, "@解卡/@ea/@查看 <解除異常+查看當前狀態>");
             c.getPlayer().dropMessage(5, "@丟裝/@DropCash <丟棄點裝>");
             c.getPlayer().dropMessage(5, "@怪物/@mob <查看身邊怪物訊息>");      
             c.getPlayer().dropMessage(5, "@str/@dex/@int/@luk 數量 <快速配點>");

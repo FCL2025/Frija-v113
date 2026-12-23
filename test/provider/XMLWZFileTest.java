@@ -79,4 +79,18 @@ class XMLWZFileTest {
         assertNull(XMLWZFile.baseName("Character2.wz.partial"));
         assertNull(XMLWZFile.baseName("readme.txt"));
     }
+
+    @Test
+    @DisplayName("LONG values of newer clients are read as int")
+    void longValues() throws IOException {
+        final Path file = wz.resolve("Character.wz/Ring/1.img.xml");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "<imgdir name=\"a\"><long name=\"v\" value=\"480\"/><long name=\"big\" value=\"9999999999\"/>"
+                + "<int name=\"low\" value=\"-2147483648\"/></imgdir>");
+        final MapleData ring = open().getData("Ring/1.img");
+        assertEquals(480, MapleDataTool.getInt("v", ring));
+        assertEquals(480, MapleDataTool.getIntConvert("v", ring, 0));
+        assertEquals(Integer.MAX_VALUE, MapleDataTool.getInt("big", ring, 0));
+        assertEquals(Integer.MIN_VALUE, MapleDataTool.getInt("low", ring));
+    }
 }

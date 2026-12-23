@@ -174,7 +174,8 @@ public class XMLDomMapleData implements MapleData {
                 return Float.valueOf(Float.parseFloat(attributes.getNamedItem("value").getNodeValue()));
             }
             case INT: {
-                return Integer.valueOf(Integer.parseInt(attributes.getNamedItem("value").getNodeValue()));
+                // Also <long>, see getType()
+                return Math.clamp(Long.parseLong(attributes.getNamedItem("value").getNodeValue()), Integer.MIN_VALUE, Integer.MAX_VALUE);
             }
             case SHORT: {
                 return Short.valueOf(Short.parseShort(attributes.getNamedItem("value").getNodeValue()));
@@ -209,7 +210,8 @@ public class XMLDomMapleData implements MapleData {
             return MapleDataType.DOUBLE;
         } else if (nodeName.equals("float")) {
             return MapleDataType.FLOAT;
-        } else if (nodeName.equals("int")) {
+        } else if (nodeName.equals("int") || nodeName.equals("long")) {
+            // v113 has no LONG, but items taken from newer clients have some. Every caller expects an int.
             return MapleDataType.INT;
         } else if (nodeName.equals("short")) {
             return MapleDataType.SHORT;

@@ -9,8 +9,8 @@ import tools.packet.CharacterPacket;
 /**
  * Switches of Frija-TMSLauncher that the server decides for every player:
  * {@code tms.DoubleJump}, {@code tms.NoMeleeSwing}, {@code tms.NoActionLock},
- * {@code tms.PrimaryStatOnly}, {@code tms.SameSexMarriage}, {@code tms.NoSkillJobLimit} and
- * {@code tms.NoCashGenderLimit}. The first ones used to be in the {@code Hook.ini} of each player, who could turn on what the server didn't want.
+ * {@code tms.PrimaryStatOnly}, {@code tms.SameSexMarriage}, {@code tms.NoSkillJobLimit},
+ * {@code tms.NoCashGenderLimit} and {@code tms.AutoSkill}. The first ones used to be in the {@code Hook.ini} of each player, who could turn on what the server didn't want.
  *
  * <p>The client hooks these features at startup and only switches them, so
  * the packet can come at any time: it is sent when a character enters a
@@ -37,7 +37,10 @@ public final class ClientOptions {
                 "技能自由加點：一、二、三轉的技能點數沒有用完，也可以直接加後面轉職的技能"),
         // The cash shop checks this one as well, see CashItemInfo.genderEquals
         NO_CASH_GENDER_LIMIT("tms.NoCashGenderLimit", 6, false,
-                "點裝不分性別：角色可以穿另一個性別的點數裝備，商城也能購買、試穿和送禮");
+                "點裝不分性別：角色可以穿另一個性別的點數裝備，商城也能購買、試穿和送禮"),
+        // The client casts them like a key, so the server can't tell and has nothing to check
+        AUTO_SKILL("tms.AutoSkill", 7, false,
+                "自動施放技能：技能視窗的增益和召喚技能會多一個自動按鈕，開啟後效果消失時自動再施放，城鎮裡會暫停");
 
         public final String key;
         public final int bit;

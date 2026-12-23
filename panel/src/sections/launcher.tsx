@@ -160,6 +160,12 @@ const OPTIONS: { key: string; label: string; hint: string; defaultOn: boolean }[
     hint: '角色可以穿另一個性別的點數裝備，商城也能購買、試穿和送禮。一般裝備仍有性別限制。關閉後，已經穿上的不會被脫下。',
     defaultOn: false,
   },
+  {
+    key: 'tms.AutoSkill',
+    label: '自動施放技能',
+    hint: '技能視窗的增益和召喚技能會多一個「自動」按鈕，玩家開啟後，效果消失時會自動再施放。城鎮裡會暫停，MP 和材料照常消耗。關閉後按鈕會消失。玩家的客戶端需要 UI2.wz。',
+    defaultOn: false,
+  },
 ]
 
 function OptionsCard() {

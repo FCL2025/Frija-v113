@@ -24,8 +24,9 @@ class ClientOptionsTest {
     void bits() {
         final Map<String, String> all = Map.of("tms.DoubleJump", "TRUE", "tms.NoMeleeSwing", " true ",
                 "tms.NoActionLock", "true", "tms.PrimaryStatOnly", "True", "tms.SameSexMarriage", "true",
-                "tms.NoSkillJobLimit", "true", "tms.NoCashGenderLimit", "true");
-        assertEquals(0b1111111, ClientOptions.flags(all::get));
+                "tms.NoSkillJobLimit", "true", "tms.NoCashGenderLimit", "true",
+                "tms.AutoSkill", "true");
+        assertEquals(0b11111111, ClientOptions.flags(all::get));
         assertEquals(0b0000, ClientOptions.flags(Map.of("tms.DoubleJump", "false")::get));
         assertEquals(0b0010, ClientOptions.flags(Map.of("tms.DoubleJump", "false", "tms.NoMeleeSwing", "true")::get));
         assertEquals(0b0101, ClientOptions.flags(Map.of("tms.NoActionLock", "true")::get));
@@ -33,6 +34,7 @@ class ClientOptionsTest {
         assertEquals(0b10001, ClientOptions.flags(Map.of("tms.SameSexMarriage", "true")::get));
         assertEquals(0b100001, ClientOptions.flags(Map.of("tms.NoSkillJobLimit", "true")::get));
         assertEquals(0b1000001, ClientOptions.flags(Map.of("tms.NoCashGenderLimit", "true")::get));
+        assertEquals(0b10000001, ClientOptions.flags(Map.of("tms.AutoSkill", "true")::get));
     }
 
     @Test

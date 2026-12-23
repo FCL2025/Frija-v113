@@ -74,6 +74,8 @@ tms.SameSexMarriage = false
 tms.NoSkillJobLimit = false
 #點裝不分性別：角色可以穿另一個性別的點數裝備，商城也能購買、試穿和送禮。一般裝備仍有性別限制。需要 Frija-TMSLauncher
 tms.NoCashGenderLimit = false
+#自動施放技能：技能視窗的增益和召喚技能會多一個自動按鈕，開啟後效果消失時自動再施放，城鎮裡會暫停。需要 Frija-TMSLauncher
+tms.AutoSkill = false
 tms.UserLimit     = 600
 #（無作用）每個帳號的角色欄位數由資料表 character_slots 決定，沒有程式讀這一行。
 tms.MaxCharacters = 3

@@ -3,7 +3,7 @@ import { Gamepad2, LoaderCircle, Save, Swords } from 'lucide-react'
 import { Outcome } from '@/components/outcome'
 import { PageHeader } from '@/components/page-header'
 import { QueryError } from '@/components/query-error'
-import { SettingRow } from '@/components/setting-row'
+import { SettingGrid, SettingRow, SettingTile } from '@/components/setting-row'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,7 +15,7 @@ import { usePutSetting, useSettings } from '@/lib/queries'
 // 送給 Frija-TMSLauncher 的設定。原本的客戶端收不到，所以和其他遊戲設置分開放。
 export function LauncherSection() {
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <PageHeader
         title="登入器功能"
         description="只對使用 Frija-TMSLauncher 的玩家有效。立刻送給線上玩家，並寫回 Settings.ini，重啟後仍然有效"
@@ -184,18 +184,18 @@ function OptionsCard() {
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <QueryError error={settings.error} />
-        <div className="flex flex-col divide-y">
+        <SettingGrid>
           {OPTIONS.map((o) => (
-            <SettingRow key={o.key} id={o.key} label={o.label} hint={o.hint}>
+            <SettingTile key={o.key} id={o.key} label={o.label} hint={o.hint}>
               <Switch
                 id={o.key}
                 checked={isOn(o)}
                 disabled={!settings.data || put.isPending}
                 onCheckedChange={(on) => put.mutate({ key: o.key, value: String(on) })}
               />
-            </SettingRow>
+            </SettingTile>
           ))}
-        </div>
+        </SettingGrid>
         {put.isError && (
           <Alert variant="destructive">
             <AlertTitle>切換失敗</AlertTitle>

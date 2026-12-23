@@ -48,7 +48,7 @@ tms.NewCharFullSlots = false
 tms.PetNoHunger   = false
 #拍賣按鈕選單：true 時玩家按拍賣按鈕會開啟功能選單（Libs/scripts/custom/01_拍賣選單），false 時顯示目前暫停使用。
 #管理面板「遊戲設置」頁有開關。
-tms.AuctionMenu   = false
+tms.AuctionMenu   = true
 #打怪掉落的點數種類：true = 楓葉點數，false = CASH。機率和多寡在管理面板「掉寶」頁的「打怪點數」設定。
 tms.MobMaplePoints = false
 #每個帳號每天能從打怪拿到的點數上限，每天午夜重新計算，0 = 不限制。

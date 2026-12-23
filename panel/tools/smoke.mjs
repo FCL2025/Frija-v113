@@ -157,7 +157,7 @@ try {
   check('倍率表單預填線上值', expVal === String(exp0), `value=${expVal}`)
   check('GM 自動隱身開關', await ev(`document.getElementById('gm-auto-hide')?.getAttribute('role') === 'switch'`))
   check('新角色欄位全開開關', await ev(`document.getElementById('new-char-full-slots')?.getAttribute('role') === 'switch'`))
-  await go('launcher')
+  await go('launcher'); await shot('06-launcher')
   check('傷害上限表單', Number(await ev(`document.getElementById('max-damage')?.value`)) >= 1)
   await go('game')
   await shot('06-game')
@@ -191,14 +191,14 @@ try {
   check('設定：密碼不外流', /不會離開伺服器/.test(t) && !/tms\.Pass[\s\S]{0,60}(root|password)/.test(t))
   await shot('09-settings')
   const limit0 = (await api('/api/status')).userLimit
-  await ev(`(() => { const row = [...document.querySelectorAll('tr')].find((r) => r.textContent.includes('tms.UserLimit')); row.querySelector('button').click() })()`); await sleep(400)
-  await setInput(`document.querySelector('tr input')`, String(limit0 + 50)); await sleep(100)
+  await ev(`(() => { const row = document.querySelector('[data-setting="tms.UserLimit"]'); row.querySelector('button').click() })()`); await sleep(400)
+  await setInput(`document.querySelector('[data-setting="tms.UserLimit"] input')`, String(limit0 + 50)); await sleep(100)
   check('設定：保存（立即生效）', await clickButton('保存（立即生效）')); await sleep(1500)
   check('設定：三態顯示「已套用且已保存」', /已套用且已保存/.test(await text()))
   check('設定：UserLimit 線上生效', (await api('/api/status')).userLimit === limit0 + 50)
   await shot('10-settings-edited')
-  await ev(`(() => { const row = [...document.querySelectorAll('tr')].find((r) => r.textContent.includes('tms.UserLimit')); row.querySelector('button').click() })()`); await sleep(400)
-  await setInput(`document.querySelector('tr input')`, String(limit0)); await clickButton('保存（立即生效）'); await sleep(1200)
+  await ev(`(() => { const row = document.querySelector('[data-setting="tms.UserLimit"]'); row.querySelector('button').click() })()`); await sleep(400)
+  await setInput(`document.querySelector('[data-setting="tms.UserLimit"] input')`, String(limit0)); await clickButton('保存（立即生效）'); await sleep(1200)
   check('設定：改回原值', (await api('/api/status')).userLimit === limit0)
 
   // --- 腳本 ---------------------------------------------------------------

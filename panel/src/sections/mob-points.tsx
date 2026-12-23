@@ -24,7 +24,7 @@ const MAX_POINTS = 1_000_000
 /** 打怪點數：drop_data_global 裡道具 0 的列，每一列是一個「機率＋點數區間」。 */
 export function MobPointsTab() {
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="grid items-start gap-4 xl:grid-cols-2">
       <SettingsCard />
       <TiersCard />
     </div>

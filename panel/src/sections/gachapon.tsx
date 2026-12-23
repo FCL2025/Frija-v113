@@ -250,7 +250,7 @@ function MachineEditor({ machine, onDirty, onDeleted }: { machine: GachaponMachi
   const rows = draft.prizes.filter((p) => !needle || String(p.itemid).startsWith(needle) || (p.itemName ?? '').toLowerCase().includes(needle))
 
   return (
-    <form onSubmit={submit} className="flex min-w-0 flex-col gap-4">
+    <form onSubmit={submit} className="grid min-w-0 items-start gap-4 min-[1800px]:grid-cols-[24rem_minmax(0,1fr)]">
       <Card>
         <CardHeader>
           <CardTitle>{machine.name}</CardTitle>
@@ -390,7 +390,7 @@ function MachineEditor({ machine, onDirty, onDeleted }: { machine: GachaponMachi
         </CardContent>
       </Card>
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t bg-background py-3">
+      <div className="sticky bottom-0 z-10 col-span-full flex flex-wrap items-center gap-3 border-t bg-background py-3">
         <Button type="submit" disabled={!dirty || save.isPending || chances.problem !== null || missing > 0 || draft.ticket === 0}>
           {save.isPending ? <LoaderCircle className="animate-spin" data-icon="inline-start" /> : <Save data-icon="inline-start" />}
           存檔並生效

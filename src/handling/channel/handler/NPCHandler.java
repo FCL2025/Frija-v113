@@ -153,7 +153,7 @@ public class NPCHandler {
         // 客戶端送出後會一直等回應；沒有這行，之後按購物商城等按鈕都不會有反應，直到換地圖。
         c.send(CharacterPacket.enableActions());
         final String problem;
-        if (!Boolean.parseBoolean(ServerProperties.getProperty(AUCTION_KEY, "false").trim())) {
+        if ("false".equalsIgnoreCase(ServerProperties.getProperty(AUCTION_KEY, "true").trim())) {
             problem = "目前暫停使用.";
         } else if (!chr.isAlive()) {
             problem = "死亡時無法使用。";

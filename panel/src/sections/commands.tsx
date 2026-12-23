@@ -7,7 +7,6 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatNumber } from '@/lib/format'
 import { GM_LEVELS } from '@/lib/gm'
 import { useCommands } from '@/lib/queries'
@@ -95,40 +94,29 @@ export function CommandsSection() {
             {category}
             <span className="font-normal text-muted-foreground tabular-nums">{commands.length}</span>
           </h2>
-          <div className="overflow-hidden rounded-lg border">
-            <Table className="min-w-[44rem] table-fixed">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[36%] pl-3">指令</TableHead>
-                  <TableHead>用途</TableHead>
-                  <TableHead className="w-28">需要等級</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {commands.map((c) => (
-                  <TableRow key={c.name}>
-                    <TableCell className="pl-3 align-top font-mono text-xs leading-5 break-words whitespace-normal">
-                      <span className="font-semibold">{c.name}</span>
-                      {c.args && <span className="text-muted-foreground"> {c.args}</span>}
-                    </TableCell>
-                    <TableCell className="align-top leading-5 whitespace-normal">
-                      {c.description}
-                      {c.exactOnly && (
-                        <StatusBadge tone="warning" className="ml-2">
-                          必須輸入完整名稱
-                        </StatusBadge>
-                      )}
-                    </TableCell>
-                    <TableCell className="align-top">
-                      <Badge variant="secondary">
-                        {c.gmLevel} · {levelLabel(c.gmLevel)}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {commands.map((c) => (
+              <li key={c.name} className="flex flex-col gap-1 rounded-lg border px-3 py-2">
+                <div className="flex items-start justify-between gap-2">
+                  <code className="min-w-0 font-mono text-xs leading-5 break-words">
+                    <span className="font-semibold">{c.name}</span>
+                    {c.args && <span className="text-muted-foreground"> {c.args}</span>}
+                  </code>
+                  <Badge variant="secondary" className="shrink-0" title="需要的 GM 等級">
+                    {c.gmLevel} · {levelLabel(c.gmLevel)}
+                  </Badge>
+                </div>
+                <p className="text-sm leading-5">
+                  {c.description}
+                  {c.exactOnly && (
+                    <StatusBadge tone="warning" className="ml-2">
+                      必須輸入完整名稱
+                    </StatusBadge>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
         </section>
       ))}
     </div>

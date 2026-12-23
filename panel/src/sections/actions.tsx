@@ -37,11 +37,15 @@ import type { BroadcastType, ReloadResponse, ReloadTarget } from '@/lib/types'
 
 export function ActionsSection() {
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <PageHeader title="即時操作" description="按下去會馬上影響線上玩家的動作" />
-      <NoticeCard />
-      <ReloadCard />
-      <ShutdownCard />
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <NoticeCard />
+        <div className="flex flex-col gap-4">
+          <ReloadCard />
+          <ShutdownCard />
+        </div>
+      </div>
     </div>
   )
 }
@@ -233,11 +237,11 @@ function ReloadCard() {
         <CardDescription>與遊戲內 !reload… 指令相同的動作，直接呼叫對應的快取清除。</CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="flex flex-col divide-y">
+        <ul className="grid gap-3 md:grid-cols-2">
           {RELOADS.map((r) => {
             const res = results[r.target]
             return (
-              <li key={r.target} className="flex flex-wrap items-center gap-3 py-2">
+              <li key={r.target} className="flex items-start gap-3 rounded-lg border p-3">
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-medium">{r.label}</div>
                   <div className="text-xs text-muted-foreground">{r.hint}</div>

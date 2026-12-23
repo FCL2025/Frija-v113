@@ -13,3 +13,21 @@ export function SettingRow({ id, label, hint, children }: { id: string; label: s
     </div>
   )
 }
+
+/** 並排的設定格子，寬螢幕一列三格。 */
+export function SettingGrid({ children }: { children: ReactNode }) {
+  return <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{children}</div>
+}
+
+/** 一格設定：名稱和控制項在上面，說明用整格的寬度。 */
+export function SettingTile({ id, label, hint, children }: { id: string; label: string; hint: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg border p-3">
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        <Label htmlFor={id}>{label}</Label>
+        <div className="shrink-0">{children}</div>
+      </div>
+      <p className="text-xs text-muted-foreground">{hint}</p>
+    </div>
+  )
+}

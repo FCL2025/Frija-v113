@@ -78,7 +78,7 @@ Loaded Complete ::: 啟動完成於 ...
 | `tms.NoCashGenderLimit` | `true` 時角色可以穿另一個性別的點數裝備，商城也能購買、試穿和送禮，預設 `false`。需要 Frija-TMSLauncher |
 | `tms.NewCharFullSlots` | `true` 時新創的角色背包每一欄都是 96 格，帳號的倉庫也擴充到 48 格，不用再購買擴充，預設 `false`。已有的角色背包不變 |
 | `tms.PetNoHunger` | `true` 時寵物的飢餓度不會下降，預設 `false` |
-| `tms.AuctionMenu` | `true` 時按下拍賣按鈕會開啟功能選單，有傳送、倉庫、商店、宅配、獎勵和造型，預設 `false`（顯示目前暫停使用）。見[自訂腳本](#自訂腳本) |
+| `tms.AuctionMenu` | `true` 時按下拍賣按鈕會開啟功能選單，有傳送、倉庫、商店、宅配、獎勵和造型，預設 `true`。`false` 時顯示目前暫停使用。見[自訂腳本](#自訂腳本) |
 | `tms.MobMaplePoints` | 打怪掉落的點數種類，`true` = 楓葉點數，`false` = CASH，預設 `false`。機率和多寡在管理面板「掉寶」頁的「打怪點數」設定 |
 | `tms.MobPointsDailyLimit` | 每個帳號每天能從打怪拿到的點數上限，每天午夜重新計算，`0` = 不限制（預設） |
 | `tms.AutoRegister` | `true` 時，登入還不存在的帳號就會自動註冊 |

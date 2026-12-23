@@ -103,7 +103,7 @@ export function EquipEffectsSection() {
   )
 
   return (
-    <div className="flex max-w-4xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <PageHeader
         title="裝備效果"
         description="玩家穿上這些裝備時，所在的野外地圖會生出更多怪物或生得更快，寵物也能從遠處撿東西"
@@ -121,21 +121,23 @@ export function EquipEffectsSection() {
           <AlertDescription>{errorMessage(del.error)}</AlertDescription>
         </Alert>
       )}
-      <DataTable
-        columns={columns}
-        data={list.data ?? []}
-        getRowId={(r) => String(r.itemid)}
-        loading={list.isPending}
-        emptyMessage="還沒有設定任何裝備，按右上角的「新增裝備」開始"
-      />
-      <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-        <li>存檔後立刻生效，玩家不用重新登入或重新穿上。</li>
-        <li>生怪效果作用在整張地圖，同地圖的其他玩家也會受益。</li>
-        <li>同時有好幾件時不會相加，生怪倍率和生怪速率各取最高的一件。</li>
-        <li>生怪效果只在一般野外地圖生效。副本、組隊任務、Boss 房、金字塔、武陵道場、迷你地城、轉職考驗和活動地圖都不生效。</li>
-        <li>Boss 不會變多，有固定重生時間的怪物也照原本的時間出現。</li>
-        <li>寵物吸取只對穿戴的人有效，所有地圖都能用，要先叫出寵物。只會撿自己打倒的怪物掉的東西，不會撿玩家丟的或別人的。</li>
-      </ul>
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <DataTable
+          columns={columns}
+          data={list.data ?? []}
+          getRowId={(r) => String(r.itemid)}
+          loading={list.isPending}
+          emptyMessage="還沒有設定任何裝備，按右上角的「新增裝備」開始"
+        />
+        <ul className="list-disc space-y-1.5 rounded-lg border py-3 pr-3 pl-7 text-xs text-muted-foreground">
+          <li>存檔後立刻生效，玩家不用重新登入或重新穿上。</li>
+          <li>生怪效果作用在整張地圖，同地圖的其他玩家也會受益。</li>
+          <li>同時有好幾件時不會相加，生怪倍率和生怪速率各取最高的一件。</li>
+          <li>生怪效果只在一般野外地圖生效。副本、組隊任務、Boss 房、金字塔、武陵道場、迷你地城、轉職考驗和活動地圖都不生效。</li>
+          <li>Boss 不會變多，有固定重生時間的怪物也照原本的時間出現。</li>
+          <li>寵物吸取只對穿戴的人有效，所有地圖都能用，要先叫出寵物。只會撿自己打倒的怪物掉的東西，不會撿玩家丟的或別人的。</li>
+        </ul>
+      </div>
       <EffectDialog row={editing} existing={list.data ?? []} onClose={() => setEditing(null)} />
     </div>
   )

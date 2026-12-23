@@ -319,7 +319,21 @@ public class CharLoginHandler {
         c.send(LoginPacket.deleteCharResponse(Character_ID, state));
     }
 
+    /**
+     * The client sends the key presses it queued while it was connecting, so
+     * tapping Enter through the login sends one more selection to the channel
+     * that the player has just entered. No character may be picked on that
+     * connection, and closing it threw the player out of the game. Never act on
+     * such a packet, only drop it.
+     */
+    private static boolean isLateSelection(final MapleClient c) {
+        return c.getPlayer() != null;
+    }
+
     public static final void character_WithoutSecondPassword(final SeekableLittleEndianAccessor slea, final MapleClient c) {
+        if (isLateSelection(c)) {
+            return;
+        }
         final int charId = slea.readInt();
 
          if (!c.login_Auth(charId)) {
@@ -334,6 +348,9 @@ public class CharLoginHandler {
     }
 
     public static final void character_WithSecondPassword(final SeekableLittleEndianAccessor slea, final MapleClient c) {
+        if (isLateSelection(c)) {
+            return;
+        }
         final String password = slea.readMapleAsciiString();
         final int charId = slea.readInt();
 

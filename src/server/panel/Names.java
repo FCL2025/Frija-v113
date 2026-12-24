@@ -66,7 +66,7 @@ public final class Names {
         return m;
     }
 
-    static Map<Integer, String> mobs() {
+    public static Map<Integer, String> mobs() {
         Map<Integer, String> m = mobs;
         if (m == null) {
             synchronized (Names.class) {
@@ -79,7 +79,7 @@ public final class Names {
         return m;
     }
 
-    static Map<Integer, String> npcs() {
+    public static Map<Integer, String> npcs() {
         Map<Integer, String> m = npcs;
         if (m == null) {
             synchronized (Names.class) {

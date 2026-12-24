@@ -736,9 +736,8 @@ public class AdminMapCommands {
             MapleMonster onemob;
             try {
                 onemob = MapleLifeFactory.getMonster(mid);
-            } catch (RuntimeException e) {
-                c.getPlayer().dropMessage(5, "Error: " + e.getMessage());
-                return 0;
+            } catch (RuntimeException e) { // 找不到檔案時 XMLWZFile 丟例外
+                onemob = null;
             }
             if (onemob == null) {
                 c.getPlayer().dropMessage(5, "沒有這個怪物代碼：" + mid);

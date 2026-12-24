@@ -20,6 +20,7 @@
  */
 package scripting;
 
+import java.awt.Point;
 import java.sql.ResultSet;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -47,6 +48,7 @@ import server.MapleInventoryManipulator;
 import server.MapleShopFactory;
 import server.MapleSquad;
 import server.Timer;
+import server.life.MapleLifeFactory;
 import server.maps.MapleMap;
 import server.maps.Event_DojoAgent;
 import server.maps.AramiaFireWorks;
@@ -1411,12 +1413,18 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
         c.send(EventPacket.updateBeans(c.getPlayer().getId(), s));
     }
 
-    // npc/AdvancedSearch.js（!sea）用的搜尋，type：1 = 道具，2 = 地圖
+    // npc/AdvancedSearch.js（!sea）用的搜尋，type：1 = 道具，2 = 地圖，3 = 怪物，4 = NPC
 
     private static final int MAX_SEARCH_RESULTS = 100;
 
     private static List<Map.Entry<Integer, String>> search(final int type, final String text) {
-        final List<Map.Entry<Integer, String>> found = Names.find(type == 1 ? Names.items() : Names.mapTitles(), text);
+        final List<Map.Entry<Integer, String>> found = Names.find(switch (type) {
+            case 1 -> Names.items();
+            case 2 -> Names.mapTitles();
+            case 3 -> Names.mobs();
+            case 4 -> Names.npcs();
+            default -> throw new IllegalArgumentException("type " + type);
+        }, text);
         if (type == 1) {
             found.removeIf(e -> e.getKey() < 1000000); // 髮型與臉型，不是道具
         }
@@ -1456,9 +1464,35 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
     /** 有名稱不代表有資料：名稱表裡有些 ID 沒有實作，拿去傳送或發放會出錯。 */
     public boolean searchExists(final int type, final int id) {
         try {
-            return type == 1 ? MapleItemInformationProvider.getInstance().itemExists(id) : getMap(id) != null;
+            return switch (type) {
+                case 1 -> MapleItemInformationProvider.getInstance().itemExists(id);
+                case 2 -> getMap(id) != null;
+                case 3 -> MapleLifeFactory.getMonster(id) != null;
+                case 4 -> MapleLifeFactory.npcExists(id);
+                default -> false;
+            };
         } catch (final RuntimeException e) { // 找不到檔案時 XMLWZFile 丟例外
             return false;
         }
+    }
+
+    /**
+     * 在玩家腳下召喚搜尋到的怪物或 NPC。NPC 不存入資料庫，和 !npc 一樣在重開後消失。
+     *
+     * @return 玩家下方沒有地面、無法召喚時為 false
+     */
+    public boolean searchSpawn(final int type, final int id, final int quantity) {
+        final Point pos = getPlayer().getPosition();
+        // 和怪物一樣從高一點的地方往下找，站在斜坡上才不會找到下一層
+        final Point ground = getPlayer().getMap().calcPointBelow(new Point(pos.x, pos.y - 1));
+        if (ground == null) {
+            return false;
+        }
+        if (type == 3) {
+            spawnMonster(id, quantity, ground);
+        } else {
+            spawnNpc(id, ground);
+        }
+        return true;
     }
 }

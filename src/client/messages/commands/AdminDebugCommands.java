@@ -332,9 +332,9 @@ public class AdminDebugCommands {
     }
 
     /**
-     * 開啟檢索工具（npc/AdvancedSearch.js）找道具或地圖：!sea [item|map] [名稱或 ID]。
+     * 開啟檢索工具（npc/AdvancedSearch.js）找道具、地圖、怪物或 NPC：!sea [item|map|mob|npc] [名稱或 ID]。
      */
-    @CommandInfo(category = CommandCategory.QUERY, args = "[item/map] [名稱或代碼]", value = "開啟檢索工具，點選結果就能取得道具或傳送到地圖。")
+    @CommandInfo(category = CommandCategory.QUERY, args = "[item/map/mob/npc] [名稱或代碼]", value = "開啟檢索工具，點選結果就能取得道具、傳送到地圖、在自己的位置召喚怪物（一次最多 500 隻）或新增 NPC。NPC 只出現在目前頻道，伺服器重開後會消失。")
     public static class Sea extends CommandExecute {
 
         @Override
@@ -344,6 +344,8 @@ public class AdminDebugCommands {
             final int type = switch (words[0].toLowerCase()) {
                 case "item", "道具" -> 1;
                 case "map", "地圖" -> 2;
+                case "mob", "怪物" -> 3;
+                case "npc" -> 4;
                 default -> 0;
             };
             if (type != 0) {

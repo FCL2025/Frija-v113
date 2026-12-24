@@ -318,4 +318,18 @@ public class MapleLifeFactory {
         }
         return new MapleNPC(nid, name);
     }
+
+    /**
+     * {@link #getNPC} 只看名稱，沒有資料的 NPC 也會建立；這裡另外確認 Npc.wz 有它的檔案。
+     * 伺服器其他地方都不讀 Npc.wz，壓縮檔版也不會轉換它，所以沒有這個資料夾時只看名稱。
+     */
+    public static boolean npcExists(final int nid) {
+        final MapleNPC npc = getNPC(nid);
+        if (npc == null || npc.getName().equals("MISSINGNO")) {
+            return false;
+        }
+        final File npcs = new File(System.getProperty("net.sf.odinms.wzpath") + "/Npc.wz");
+        return !npcs.isDirectory() || MapleDataProviderFactory.getDataProvider(npcs).getRoot()
+                .getEntry(StringUtil.getLeftPaddedStr(nid + ".img", '0', 11)) != null;
+    }
 }

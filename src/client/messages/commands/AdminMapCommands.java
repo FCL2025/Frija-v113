@@ -740,6 +740,10 @@ public class AdminMapCommands {
                 c.getPlayer().dropMessage(5, "Error: " + e.getMessage());
                 return 0;
             }
+            if (onemob == null) {
+                c.getPlayer().dropMessage(5, "沒有這個怪物代碼：" + mid);
+                return 0;
+            }
 
             long newhp = 0;
             int newexp = 0;

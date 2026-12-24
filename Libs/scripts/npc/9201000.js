@@ -68,8 +68,8 @@ function action(mode, type, selection) {
 			}
 			if (!complete) {
 				cm.sendOk("請確認當前製作材料是否足夠！");
-			} else if (!cm.canHold((2240004 + (firstSelection * 3) + secondSelection), 1)) {
-				cm.sendOk("請確認背包空間是否足夠！");
+			} else if (!cm.canHold((2240004 + (firstSelection * 3) + secondSelection), 1) || !cm.canHold(5251006, 1)) {
+				cm.sendOk("請確認背包的消耗欄與特殊欄是否都有空間！");
 			} else {
 				cm.sendOk("做完了，趕快去找你心愛的人求婚吧！！");
 				cm.gainMeso(-mesos[secondSelection]);

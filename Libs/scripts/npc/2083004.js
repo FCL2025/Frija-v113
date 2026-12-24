@@ -99,10 +99,10 @@ function action(mode, type, selection) {
 		cm.dispose();
 		break;
 	case 1:
-		if (!cm.reAdd("HorntailBattle", "Horntail")) {
+		if (mode == 1 && !cm.reAdd("HorntailBattle", "Horntail")) {
 			cm.sendOk("錯誤.... 請重新再試一次。");
 		}
-		cm.safeDispose();
+		cm.dispose();
 		break;
 	case 5:
 		if (selection == 0) {

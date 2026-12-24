@@ -4,6 +4,17 @@ function start(mode, type, selection) {
 }
 
 function end(mode, type, selection) {
+    // 這個任務沒有 startscript，伺服器在接下任務時也會呼叫 end，這時任務還沒開始。
+    // WZ 只檢查 NPC，職業和等級與前後的 21300、21303 相同。
+    if (qm.getQuestStatus(21301) != 1) {
+        if (qm.getJob() == 2110 && qm.getPlayer().getLevel() >= 70) {
+            qm.forceStartQuest();
+        } else {
+            qm.sendOk("只有 70 級以上的狂狼勇士才能接下這個任務。");
+        }
+        qm.dispose();
+        return;
+    }
     if (mode == 1) {
         status++;
     } else {

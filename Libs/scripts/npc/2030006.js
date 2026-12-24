@@ -32,7 +32,7 @@ var correctAnswer = 0;
 
 function start() {
     if (cm.haveItem(4031058, 1)) {
-        cm.sendOk("#h #,你已經有了 #t4031058# 不要讓廢我時間.");
+        cm.sendOk("#h #,你已經有了 #t4031058# 不要浪費我的時間.");
         cm.dispose();
     }
     if (!(cm.haveItem(4031058, 1))) {
@@ -58,6 +58,9 @@ function action(mode, type, selection) {
         else if (status == 2) {
             if (!cm.haveItem(4005004)) {
                 cm.sendOk("#h #, 你沒有 #b黑暗水晶#k");
+                cm.dispose();
+            } else if (!cm.canHold(4031058)) {
+                cm.sendOk("你的其他欄空間不足，請先空出一格再來找我。");
                 cm.dispose();
             } else {
                 cm.gainItem(4005004, -1);

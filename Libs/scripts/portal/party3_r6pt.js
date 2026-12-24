@@ -14,10 +14,10 @@ function enter(pi) {
 		}else{
 			pi.warpS(pi.getMapId(),pi.getPortal().getId() + 4);
 		}
-		pi.playerMessage(-1, "Correct combination!");
+		pi.playerMessage(-1, "組合正確！");
     } else {
 		if(str.startsWith("rp01")){
-			pi.warpS(pi.getMapId(),0);
+			pi.warpS(pi.getMapId(),5); // r6fail
 		}else if (str.startsWith("rp05")){
 			pi.warpS(pi.getMapId(),1);
 		}else if(str.startsWith("rp09") ){
@@ -27,7 +27,7 @@ function enter(pi) {
 		}else{
 			pi.warpS(pi.getMapId(),pi.getPortal().getId() - 4);
 		}
-		pi.playerMessage(-1, "Incorrect combination.");
+		pi.playerMessage(-1, "組合錯誤。");
     }
  } catch (e) {
     pi.getPlayer().dropMessage(5, "Error: " + e);

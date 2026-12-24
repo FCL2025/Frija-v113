@@ -64,7 +64,9 @@ function action(mode, type, selection) {
 		    cm.sendNext("你已經可以轉職了,要轉職請點下一頁.");
 		}
 	    } else if (cm.getPlayer().getLevel() >= 70 && (cm.getJob() == 510 || cm.getJob() == 520)) {
-		if (cm.haveItem(4031059,1)) {
+		if (cm.haveItem(4031059, 1) && !cm.canHold(4031057)) {
+		    cm.sendOk("你的其他欄空間不足，請先空出一格再來找我。");
+		} else if (cm.haveItem(4031059,1)) {
 			cm.gainItem(4031057,1);
 			cm.gainItem(4031059, -1);
 			cm.warp(211000001, 0);
@@ -80,13 +82,15 @@ function action(mode, type, selection) {
             } else {
                 cm.sendOk("未知的錯誤請稍後在嘗試。");
             }
+            cm.dispose();
 		} else if (cm.isQuestActive(6330)) {
             var dd = cm.getEventManager("KyrinTrainingGroundV");
             if (dd != null) {
                 dd.startInstance(cm.getPlayer());
             } else {
                 cm.sendOk("未知的錯誤請稍後在嘗試。");
-			}				
+			}
+            cm.dispose();
 	    } else {
 		cm.sendOk("你好,我是卡伊琳-海盜轉職官.");
 		cm.dispose();
@@ -97,9 +101,16 @@ function action(mode, type, selection) {
     } else if (status == 2) {
 	cm.sendYesNo("你真的要成為一位 #r海盜#k ?");
     } else if (status == 3) {
+	if (cm.getInventory(2).getNumFreeSlot() < 3) {
+	    cm.sendOk("你的消耗欄空間不足，請先空出 3 格再來找我。");
+	    cm.dispose();
+	    return;
+	}
 	if (cm.getJob() == 0) {
 		cm.changeJob(500); // 海盜
 		cm.resetStats(4, 4, 4, 4);
+		cm.expandInventory(1, 4);
+		cm.expandInventory(4, 4);
 	}
 	    cm.gainItem(1482014, 1);
 	    cm.gainItem(1492014, 1);
@@ -109,7 +120,7 @@ function action(mode, type, selection) {
 	cm.sendOk("轉職成功 ! 請去開創天下吧.");
 	cm.dispose();
     } else if (status == 11) {
-	cm.sendNextPrev("你可以選擇你要轉職成為一位 #r打手#k, #r槍手#k.")
+	cm.sendNext("你可以選擇你要轉職成為一位 #r打手#k, #r槍手#k.")
     } else if (status == 12) {
 	cm.askAcceptDecline("但是我必須先測試你,你準備好了嗎 ?");
     } else if (status == 13) {

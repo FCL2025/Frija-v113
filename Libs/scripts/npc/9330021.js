@@ -54,7 +54,7 @@ function action(mode, type, selection) {
 			if (beauty == 1){
 				if (cm.haveItem(5150017) == true){
 					cm.gainItem(5150017, -1);
-					cm.setHair(hairnew[Math.floor(Math.random() * hairnew.length)]);
+					cm.setHair(hairnew[selection]);
 					cm.sendOk("你照鏡子看看吧~！");
 				} else {
 					cm.sendNext("痾.... 貌似沒有#t5150017#。");
@@ -63,7 +63,7 @@ function action(mode, type, selection) {
 			if (beauty == 2){
 				if (cm.haveItem(5151013) == true){
 					cm.gainItem(5151013, -1);
-					cm.setHair(haircolor[Math.floor(Math.random() * haircolor.length)]);
+					cm.setHair(haircolor[selection]);
 					cm.sendOk("你照鏡子看看吧~！");
 				} else {
 					cm.sendNext("痾.... 貌似沒有#t5151013#。");

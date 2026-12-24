@@ -115,8 +115,7 @@ function action(mode, type, selection) {
             if (selection == 0) {
                 if (!cm.canHold(1132012)) {
                     cm.sendOk("請空出一些空間。");
-                } else if (cm.haveItem(2022613, 150)) {
-                    cm.gainItem(2022613, -150);
+                } else if (takeBoxes(150)) {
                     cm.gainItem(1132012, 1);
                     cm.sendOk("來這是你的獎勵。");
                 } else {
@@ -125,8 +124,7 @@ function action(mode, type, selection) {
             } else if (selection == 1) {
                 if (!cm.canHold(1132013)) {
                     cm.sendOk("請空出一些空間。");
-                } else if (cm.haveItem(2022613, 400) && cm.haveItem(1132012)) {
-                    cm.gainItem(2022613, -400);
+                } else if (cm.haveItem(1132012, 1, false, true) && takeBoxes(400)) {
                     cm.gainItem(1132012, -1);
                     cm.gainItem(1132013, 1);
                     cm.sendOk("來這是你的獎勵。");
@@ -140,4 +138,20 @@ function action(mode, type, selection) {
         cm.warp(926010000, 0);
         cm.dispose();
     }
+}
+
+// 法老的寶盒有 2022613 和 2022618 兩種，合計數量足夠就扣除
+function takeBoxes(count) {
+    var first = cm.itemQuantity(2022613);
+    if (first + cm.itemQuantity(2022618) < count) {
+        return false;
+    }
+    var used = Math.min(first, count);
+    if (used > 0) {
+        cm.gainItem(2022613, -used);
+    }
+    if (count > used) {
+        cm.gainItem(2022618, used - count);
+    }
+    return true;
 }

@@ -2,7 +2,7 @@ var dh;
 var entry = true;
 
 function start() {
-    dh = cm.getEventManager("DollHouse");
+    dh = cm.getEventManager("Dollhouse");
     status = -1;
     action(1, 0, 0);
 }

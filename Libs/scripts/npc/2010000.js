@@ -105,7 +105,7 @@ eQuestPrizes[14] = new Array   ([2000006,30],	// Mana Elixir
     [2040805,1]);   // 10% Glove Attack
 eQuestPrizes[15] = new Array   ([2000006,30],   // Mana Elixir
     [4020006,7],	// Topaz Ore
-    [4020008.2],	// Black Crystal Ore
+    [4020008,2],	// Black Crystal Ore
     [4020007,2],	// Diamond Ore
     [2041020,1]);	// 10% Cape Dex
 eQuestPrizes[16] = new Array   ([2000001,30],	// Orange Potions
@@ -158,7 +158,7 @@ eQuestPrizes[23] = new Array   ([2000006,25],	// Mana Elixir
     [2041023,1]);	// 10% Cape LUK
 eQuestPrizes[24] = new Array   ([2000006,35],	// Mana Elixir
     [4020006,9],	// Topaz Ore
-    [4010008,4],	// Black Crystal Ore
+    [4020008,4],	// Black Crystal Ore
     [4020007,4],	// Diamond Ore
     [2041008,1]);   // 10% Cape HP
 var requiredItem  = 0;

@@ -5,6 +5,12 @@ function start(mode, type, selection) {
 }
 
 function end(mode, type, selection) {
+    // 這個任務沒有 startscript，伺服器在特魯那裡接下任務時也會呼叫 end，這時任務還沒開始。
+    if (qm.getQuestStatus(21720) == 0) {
+	qm.forceStartQuest();
+	qm.dispose();
+	return;
+    }
     if (mode == 1) {
 	status++;
     } else {
@@ -15,33 +21,33 @@ function end(mode, type, selection) {
 	status--;
     }
     if (status == 0) {
-	qm.sendNextS("What can I do for you? Tru sent me a message saying that you've been training diligently in Victoria Island while helping him with his work. What is it? What? The Black Wings?", 8);
+	qm.sendNextS("有什麼事嗎？#p1002104#傳消息來說，你在維多利亞島一邊幫他工作，一邊努力修煉。怎麼了？什麼？黑色翅膀？", 8);
     } else if (status == 1) {
-	qm.sendNextPrevS("#b(You tell her about the Puppeteer and the Black Wings, and about their mission.)#k", 2);
+	qm.sendNextPrevS("#b(告訴她傀儡師和黑色翅膀的事，以及他們的目的。)#k", 2);
     } else if (status == 2) {
-	qm.sendNextPrevS("I see... I didn''t know there was a group called the Black Wings... They must be fools if they''re trying to revive the Black Mage, knowing how dangerous he is.", 8);
+	qm.sendNextPrevS("原來如此…我都不知道有黑色翅膀這樣的組織…明知道黑魔法師有多危險，還想讓他復活，真是一群笨蛋。", 8);
     } else if (status == 3) {
-	qm.sendNextPrevS("That...that''s true...\r\r#b(She''s definitely not afraid to speak her mind.)#k", 2);
+	qm.sendNextPrevS("說…說得也是…\r\n#b(她說話還真是直接。)#k", 2);
     } else if (status == 4) {
-	qm.sendNextPrevS("The Book of Prophecy states that the hero will revive and fight against the Black Mage. I wasn''t sure if that was true, but this confirms that the Black Mage is still around.", 8);
+	qm.sendNextPrevS("預言書上說，英雄將會復活，與黑魔法師戰鬥。我本來不確定是不是真的，不過這樣一來就能肯定，黑魔法師還存在於這個世界上。", 8);
     } else if (status == 5) {
-	qm.sendNextPrevS("Aren't you scared?", 2);
+	qm.sendNextPrevS("妳不害怕嗎？", 2);
     } else if (status == 6) {
-	qm.sendYesNo("Scared? Pfft. Who cares if the Black Mage appears. You'll be here to protect us. If anything, this makes me want to prepare you for the big battle. Ah, that reminds me, I found a #bskill#k. Would you like to see it?");
+	qm.sendYesNo("害怕？哼，黑魔法師出現又怎麼樣，不是有你會保護我們嗎？反而讓我更想幫你為那場大戰做好準備。啊，說到這個，我找到了一個#b技能#k，你要看看嗎？");
     } else if (status == 7) {
-	if (qm.getQuestStatus(21720) == 0) {
+	if (qm.getQuestStatus(21720) == 1) {
 	    qm.forceCompleteQuest();
 	    qm.teachSkill(21001003, qm.getPlayer().getLearnedSkillLevel(21001003), 20);
 	    qm.gainExp(3900);
 	}
 	qm.aranTutInstructionalBubble("Effect/BasicEff.img/AranGetSkill");
-	qm.sendNextS('#b(You remembered the Polearm Booster skill!)#k', 2);
+	qm.sendNextS('#b(想起了神速之矛技能！)#k', 2);
     } else if (status == 8) {
-	qm.sendNextPrevS("This skill was found in an ancient incomprehensible script. I had a hunch it might be a skill you used in the past, and I think I was right. You're not as strong as you used to be, but you'll get there, in time.", 8);
+	qm.sendNextPrevS("這個技能是我在解讀古老的史書時發現的。我猜可能是你過去用過的技能，看來我猜對了。雖然你還沒有以前那麼強，不過總有一天會恢復的。", 8);
     } else if (status == 9) {
-	qm.sendNextPrevS("You are steadily becoming more powerful, and I''ll be here to keep motivating you. You have nothing to be afraid of. You will not lose the battle. You didn''t emerge from ice only to lose to the Black Mage, did you? This time, you''ll finish him, once and for all!", 8);
+	qm.sendNextPrevS("你正在一步一步變強，我也會一直在這裡替你加油。沒有什麼好怕的，你不會輸的。你從冰裡醒過來，可不是為了輸給黑魔法師吧？這一次一定要徹底打敗他！", 8);
     } else if (status == 10) {
-	qm.sendPrevS("To do so, there''s only one thing you can do. Train, train, train. Head to Victoria Island and continue training. Let''s make sure you become so powerful that the Black Mage doesn''t stand a chance!", 8);
+	qm.sendPrevS("為了做到這一點，你能做的只有一件事，就是修煉、修煉、再修煉。回維多利亞島繼續修煉吧，要變得強到讓黑魔法師毫無勝算！", 8);
     } else if (status == 11) {
 	qm.dispose();
     }

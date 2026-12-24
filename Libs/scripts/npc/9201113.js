@@ -89,10 +89,10 @@ function action(mode, type, selection) {
 	    cm.dispose();
 	    break;
 	case 1:
-		if (!cm.reAdd("CWKPQ", "CWKPQ")) {
+		if (mode == 1 && !cm.reAdd("CWKPQ", "CWKPQ")) {
 			cm.sendOk("Error... please try again.");
 		}
-		cm.safeDispose();
+		cm.dispose();
 		break;
 	case 5:
 	    if (selection == 0 || selection == 3) {

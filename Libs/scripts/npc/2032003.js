@@ -28,6 +28,11 @@ function action(mode, type, selection) {
 	cm.sendNextPrev("來，這是我給你的獎勵#b#t4031062##k。");
     }
     else if (status == 2) {
+	if (!cm.canHold(4031062)) {
+	    cm.sendOk("你的其他欄空間不足，請先空出一格再來找我。");
+	    cm.dispose();
+	    return;
+	}
 	cm.gainItem(4031062,1);
 	cm.warp(211042300);
 	// if this is their first time, exp gain

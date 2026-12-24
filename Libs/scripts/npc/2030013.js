@@ -110,10 +110,10 @@ function action(mode, type, selection) {
 		cm.safeDispose();
 		break;
 	case 2:
-		if (!cm.reAdd("ZakumBattle", "ZAK")) {
+		if (mode == 1 && !cm.reAdd("ZakumBattle", "ZAK")) {
 			cm.sendOk("錯誤請稍後在嘗試...");
 		}
-		cm.safeDispose();
+		cm.dispose();
 		break;
 	case 3:
 		if (mode == 1) {

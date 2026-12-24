@@ -13,25 +13,25 @@ function action(mode, type, selection) {
     }
 
     if (status == 0) {
-	cm.sendSimple("What do you want to do?#b\n\r #L0#Go to Fishing Map#l\r\n#L1#Buy fishing nets#l#k");
+	cm.sendSimple("你想做什麼？#b\r\n#L0#前往捕魚地圖#l\r\n#L1#購買#t2270008##l#k");
     } else if (status == 1) {
 		if (selection == 0) {
 			cm.warp(cm.getMapId() == 970020000 ? 970020005 : 970020000, 0);
 			cm.dispose();
 		} else {
-			cm.sendYesNo("It requires 300000 meso for 120 nets. Do you want to purchase?");
+			cm.sendYesNo("120 個#b#t2270008##k需要 300,000 楓幣，你要購買嗎？");
 		}
     } else if (status == 2) {
 	    if (cm.canHold(2270008,120) && cm.getMeso() >= 300000) {
 		if (!cm.haveItem(2270008)) {
 		    cm.gainMeso(-300000);
 		    cm.gainItem(2270008, 120);
-		    cm.sendNext("Happy Fishing~");
+		    cm.sendNext("祝你捕魚愉快~");
 		} else {
-		    cm.sendNext("You already have fishing bait.");
+		    cm.sendNext("你身上已經有#b#t2270008##k了。");
 		}
 	    } else {
-		cm.sendOk("Please check if you have the required meso or sufficient inventory slot.");
+		cm.sendOk("請確認楓幣是否足夠，以及消耗欄是否有空位。");
 	    }
 	    cm.safeDispose();
     }

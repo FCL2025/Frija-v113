@@ -15,7 +15,7 @@ function start() {
 
 function action(mode, type, selection) {
     if (status >= 2 && mode == 0) {
-	cm.sendOk("Alright, see you next time.");
+	cm.sendOk("好吧，下次見。");
 	cm.dispose();
 	return;
     }
@@ -27,8 +27,18 @@ function action(mode, type, selection) {
     }
     if (status == 0) {
 	if (cm.getQuestStatus(2051) == 1 && !cm.haveItem(4031032)) {
+	    if (!cm.canHold(4031032)) {
+		cm.sendOk("你的其他欄空間不足，請先空出一格再來找我。");
+		cm.dispose();
+		return;
+	    }
 	    cm.gainItem(4031032, 1); // Double-Rooted Red Ginseng
 	} else {
+	    if (!cm.canHold(1032013) || !cm.canHold(4020007)) {
+		cm.sendOk("請先把裝備欄和其他欄各空出一格再來拿吧。");
+		cm.dispose();
+		return;
+	    }
 	    var rand = 1 + Math.floor(Math.random() * 4);
 	    if (rand == 1) {
 		cm.gainItem(4020007, 2); // Diamond Ore

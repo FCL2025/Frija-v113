@@ -42,6 +42,17 @@ function CheckHorntailHead(eim) {
         eim.broadcastPlayerMsg(5, "闇黑龍王吼了一聲，你必須殺死闇黑龍王的右頭顱，才能進入下一關。");
     }
 }
+// 前兩關（240060000、240060100）全滅、斷線或時間到時，伺服器不會清掉遠征隊
+// （MapleMap.getSquadByMap 只認得 240060200），隊伍會一直停在「戰鬥中」，
+// 這個頻道之後就再也不能申請，所以副本結束時要在這裡清掉。
+function resetEvent() {
+    em.setProperty("state", "0");
+    em.setProperty("leader", "true");
+    var squad = em.getChannelServer().getMapleSquad("horntail");
+    if (squad != null) {
+        squad.clear();
+    }
+}
 function playerEntry(eim, player) {
     var map = eim.getMapFactory().getMap(240060000);
     player.changeMap(map, map.getPortal(0));
@@ -54,31 +65,24 @@ function changedMap(eim, player, mapid) {
     case 240060200:
         return;
     }
-    eim.unregisterPlayer(player);
-
-    if (eim.disposeIfPlayerBelow(0, 0)) {
-        em.setProperty("state", "0");
-        em.setProperty("leader", "true");
-    }
+    playerExit(eim, player);
 }
 
 function playerDisconnected(eim, player) {
-    //player.setMap(eim.getMapInstance(returnmap));
+    playerExit(eim, player);
     return 0;
 }
 
 function scheduledTimeout(eim) {
     eim.disposeIfPlayerBelow(100, 240050400);
-    em.setProperty("state", "0");
-    em.setProperty("leader", "true");
+    resetEvent();
 }
 
 function playerExit(eim, player) {
     eim.unregisterPlayer(player);
 
     if (eim.disposeIfPlayerBelow(0, 0)) {
-        em.setProperty("state", "0");
-        em.setProperty("leader", "true");
+        resetEvent();
     }
 }
 

@@ -48,7 +48,9 @@ function action(mode, type, selection) {
                     cm.sendNext("你已經可以轉職了,要轉職請點下一頁.");
                 }
             } else if (cm.getPlayer().getLevel() >= 70 && (cm.getJob() == 210 || cm.getJob() == 220 || cm.getJob() == 230)) {
-                if (cm.haveItem(4031059, 1)) {
+                if (cm.haveItem(4031059, 1) && !cm.canHold(4031057)) {
+                    cm.sendOk("你的其他欄空間不足，請先空出一格再來找我。");
+                } else if (cm.haveItem(4031059, 1)) {
                     cm.gainItem(4031057, 1);
                     cm.gainItem(4031059, -1);
                     cm.warp(211000001, 0);
@@ -77,11 +79,18 @@ function action(mode, type, selection) {
         cm.sendOk("轉職成功 ! 請去開創天下吧.");
         cm.dispose();
     } else if (status == 11) {
-        cm.sendNextPrev("你可以選擇你要轉職成為一位 #r巫師(火,毒)#k, #r巫師(冰,雷)#k 或 #r僧侶#k.");
+        cm.sendNext("你可以選擇你要轉職成為一位 #r巫師(火,毒)#k, #r巫師(冰,雷)#k 或 #r僧侶#k.");
     } else if (status == 12) {
         cm.askAcceptDecline("但是我必須先測試你,你準備好了嗎 ?");
     } else if (status == 13) {
-        cm.gainItem(4031009, 1);
+        if (!cm.haveItem(4031009)) {
+            if (!cm.canHold(4031009)) {
+                cm.sendOk("你的其他欄空間不足，請先空出一格再來找我。");
+                cm.dispose();
+                return;
+            }
+            cm.gainItem(4031009, 1);
+        }
         cm.warp(101020000);
         cm.sendOk("請去找 #b法師轉職教官#k . 他會幫助你的.");
         cm.dispose();

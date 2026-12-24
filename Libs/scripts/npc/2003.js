@@ -9,7 +9,7 @@ var sel;
 function start() {
     status = -1;
     sel = -1;
-    cm.sendSimple("我可以告訴你些冒險者的技巧唷!!\r\n#L0##b要怎麼移動？#l\r\n#L1#我要如何擊退怪物？#l\r\n#L2#我要怎麼撿起物品？#l\r\n#L3#當我死掉會發生什麼事情？#l\r\n#L4#我何時能選擇職業？#l\r\n#L5#告訴我有關這個島嶼！#l\r\n#L6#我要怎麼做才能成為戰士？#l\r\n#L7#我要怎麼做才能成為弓箭手？#l\r\n#L8#我要怎麼做才能成為魔法師？#l\r\n#L9#我要怎麼做才能成為盜賊？#l\r\n#L10#怎麼提升能力值？(S)#l\r\n#L11#我要怎麼確認我撿起來的物品呢？#l\r\n#L12#我要怎麼裝備物品？#l\r\n#L13#我要怎麼確認我身上已經裝備的物品？#l\r\n#L14#什麼是技能？(K)#l\r\n#L15#我要怎麼前往維多利亞島？#l\r\n#L16#楓幣是什麼？#l#k");
+    cm.sendSimple("我可以告訴你些冒險者的技巧唷!!\r\n#L0##b要怎麼移動？#l\r\n#L1#我要如何擊退怪物？#l\r\n#L2#我要怎麼撿起物品？#l\r\n#L3#當我死掉會發生什麼事情？#l\r\n#L4#我何時能選擇職業？#l\r\n#L5#告訴我有關這個島嶼！#l\r\n#L6#我要怎麼做才能成為劍士？#l\r\n#L7#我要怎麼做才能成為弓箭手？#l\r\n#L8#我要怎麼做才能成為法師？#l\r\n#L9#我要怎麼做才能成為盜賊？#l\r\n#L10#怎麼提升能力值？(S)#l\r\n#L11#我要怎麼確認我撿起來的物品呢？#l\r\n#L12#我要怎麼裝備物品？#l\r\n#L13#我要怎麼確認我身上已經裝備的物品？#l\r\n#L14#什麼是技能？(K)#l\r\n#L15#我要怎麼前往維多利亞島？#l\r\n#L16#楓幣是什麼？#l#k");
 }
 
 function action(mode, type, selection) {
@@ -26,11 +26,11 @@ function action(mode, type, selection) {
         if(sel == -1)
             sel = selection;
         if (sel == 0)
-            cm.sendNext("好，我來教你如何移動。 使用 #方向左鍵#k 就能在平台上移動了，按下 #bAlt#k 可以進行跳躍。 有些鞋子能提升你的速度以及跳躍力。");
+            cm.sendNext("好，我來教你如何移動。 使用 #b方向鍵#k 就能在平台上左右移動，按下 #bAlt#k 可以進行跳躍。 有些鞋子能提升你的速度以及跳躍力。");
         else if (sel == 1)
             cm.sendNext("好，擊退怪物很簡單，每個怪物有自己的血條，你可以使用武器將他們殺死。當然，如果怪物等級越高，你越難擊退它們。");
         else if (sel == 2)
-            cm.sendNext("接下來告訴你如何剪取物品，當你擊退怪物時，會有機會掉落寶物以及楓幣，當地上有物品時，按下#bZ#k 或是 數字鍵盤上的 #b0 來撿取物品。");
+            cm.sendNext("接下來告訴你如何撿取物品，當你擊退怪物時，會有機會掉落寶物以及楓幣，當地上有物品時，按下#bZ#k 或是 數字鍵盤上的 #b0#k 來撿取物品。");
         else if (sel == 3)
             cm.sendNext("你好奇地找出當你死會發生什麼嗎？ 當你的HP歸零時，你會變成幽靈。 而地上會出現一塊墓碑，而你無法移動，但是你還是可以聊天。");
         else if (sel == 4)
@@ -38,46 +38,46 @@ function action(mode, type, selection) {
         else if (sel == 5)
             cm.sendNext("你想要知道這個島嶼嗎？ 這裡是楓之島，這座島嶼浮在天空上。由於浮在天空上，強大的怪物們無法靠近。這裡非常和平，非常適合新手。");
         else if (sel == 6)
-            cm.sendNext("你想成為#b戰士#k？ 摁...那我建議你到維多利亞港，尋找一個叫做#r勇士之村#k的戰士村莊以及去找尋#bDances with Balrog#k。 他會教你如何成為一個戰士。 喔對了，有件很重要的事，你必須達到等級10才能成為戰士！");
+            cm.sendNext("你想成為#b劍士#k嗎？那你要到維多利亞島去，前往劍士的村莊 #r勇士之村#k，找 #b武術教練#k，他會教你如何成為一位劍士。對了，有件很重要的事，你必須達到 10 級才能成為劍士！");
         else if (sel == 7)
-            cm.sendNext("You want to become a #bBowman#k? You'll need to go to Victoria Island to make the job advancement. Head over to a bowman-town called #rHenesys#k and talk to the beautiful #bAthena Pierce#k and learn the in's and out's of being a bowman. Ohh, and one VERY important thing: You'll need to be at least level 10 in order to become a bowman!!");
+            cm.sendNext("你想成為#b弓箭手#k嗎？那你要到維多利亞島去轉職。前往弓箭手的村莊 #r弓箭手村#k，找美麗的 #b赫麗娜#k，她會告訴你關於弓箭手的一切。對了，有件很重要的事，你必須達到 10 級才能成為弓箭手！");
         else if (sel == 8)
-            cm.sendNext("You want to become a #bMagician#k? For you to do that, you'll have to head over to Victoria Island. Head over to a magician-town called #rEllinia#k, and at the very top lies the Magic Library. Inside, you'll meet the head of all wizards, #bGrendel the Really Old#k, who'll teach you everything about becoming a wizard.");
+            cm.sendNext("你想成為#b法師#k嗎？那你要到維多利亞島去。前往法師的村莊 #r魔法森林#k，在最高的地方有一座魔法森林圖書館，在裡面可以見到法師之首 #b漢斯#k，他會教你關於法師的一切。");
         else if (sel == 9)
-            cm.sendNext("You want to become a #bThief#k? In order to become one, you'll have to head over to Victoria Island. Head over to a thief-town called #rKerning City#k, and on the shadier side of town, you'll see a thief's hideaway. There, you'll meet #bDark Lord#k who'll teach you everything about being a thief. Ohh, and one VERY important thing: You'll need to be at least level 10 in order to become a thief!!");
+            cm.sendNext("你想成為#b盜賊#k嗎？那你要到維多利亞島去。前往盜賊的村莊 #r墮落城市#k，在城市陰暗的角落有盜賊的藏身處，在那裡可以見到 #b達克魯#k，他會教你關於盜賊的一切。對了，有件很重要的事，你必須達到 10 級才能成為盜賊！");
         else if (sel == 10)
-            cm.sendNext("You want to know how to raise your character's ability stats? First press #bS#k to check out the ability window. Every time you level up, you'll be awarded 5 ability points aka AP's. Assign those AP's to the ability of your choice. It's that simple.");
+            cm.sendNext("想知道怎麼提升能力值嗎？先按下 #bS#k 打開能力值視窗。每次升級都會得到 5 點能力點數，也就是 AP，把這些點數分配到你想要的能力上就可以了，很簡單吧。");
         else if (sel == 11)
-            cm.sendNext("You want to know how to check out the items you've picked up, huh? When you defeat a monster, it'll drop an item on the ground, and you may press #bZ#k to pick up the item. That item will then be stored in your item inventory, and you can take a look at it by simply pressing #bI#k.");
+            cm.sendNext("想知道怎麼確認撿到的物品嗎？擊退怪物後地上會掉落物品，按下 #bZ#k 就能撿起來。撿到的物品會放進背包，按下 #bI#k 就可以查看了。");
         else if (sel == 12)
-            cm.sendNext("You want to know how to wear the items, right? Press #bI#k to check out your item inventory. Place your mouse cursor on top of an item and double-click on it to put it on your character. If you find yourself unable to wear the item, chances are your character does not meet the level & stat requirements. You can also put on the item by opening the equipment inventory (#bE#k) and dragging the item into it. To take off an item, double-click on the item at the equipment inventory.");
+            cm.sendNext("想知道怎麼裝備物品嗎？按下 #bI#k 打開背包，把滑鼠移到物品上雙擊，就能穿戴在角色身上。如果沒辦法裝備，大概是角色的等級或能力值還沒有達到需求。你也可以打開裝備視窗 (#bE#k)，把物品拖曳進去。想要脫下裝備，在裝備視窗雙擊該物品就可以了。");
         else if (sel == 13)
-            cm.sendNext("You want to check on the equipped items, right? Press #bE#k to open the equipment inventory, where you'll see exactly what you are wearing right at the moment. To take off an item, double-click on the item. The item will then be sent to the item inventory.");
+            cm.sendNext("想確認身上的裝備嗎？按下 #bE#k 打開裝備視窗，就能看到現在身上穿戴的物品。想要脫下裝備，雙擊該物品，它就會回到背包裡。");
         else if (sel == 14)
-            cm.sendNext("The special 'abilities' you get after acquiring a job are called skills. You'll acquire skills that are specifically for that job. You're not at that stage yet, so you don't have any skills yet, but just remember that to check on your skills, press #bK#k to open the skill book. It'll help you down the road.");
+            cm.sendNext("轉職之後得到的特殊能力就叫做技能，每個職業都有自己專屬的技能。你現在還沒到那個階段，所以還沒有技能，不過先記住，按下 #bK#k 就能打開技能視窗，以後會用到的。");
         else if (sel == 15)
-            cm.sendNext("How do you get to Victoria Island? On the east of this island there's a harbor called Southperry. There, you'll find a ship that flies in the air. In front of the ship stands the captain. Ask him about it.");
+            cm.sendNext("想知道怎麼去維多利亞島嗎？在這座島的東邊有一個叫做楓之港的港口，那裡有一艘會在天空飛的船。船長就站在船的前面，去問問看吧。");
         else if (sel == 16)
-            cm.sendNext("It's the currency used in MapleStory. You may purchase items through mesos. To earn them, you may either defeat the monsters, sell items at the store, or complete quests...");
+            cm.sendNext("楓幣是楓之谷裡使用的貨幣，可以用來購買物品。想賺楓幣的話，可以擊退怪物、把物品賣給商店，或是完成任務...");
     } else if (status == 1) {
         if (sel == 0)
-            cm.sendNextPrev("In order to attack the monsters, you'll need to be equipped with a weapon. When equipped, press #bCtrl#k to use the weapon. With the right timing, you'll be able to easily take down the monsters.");
+            cm.sendNextPrev("想要攻擊怪物，必須先裝備武器。裝備好之後，按下 #bCtrl#k 就能使用武器。抓準時機的話，就能輕鬆擊退怪物。");
         else if (sel == 1)
-            cm.sendNextPrev("Once you make the job advancement, you'll acquire different kinds of skills, and you can assign them to HotKeys for easier access. If it's an attacking skill, you don't need to press Ctrl to attack, just press the button assigned as a HotKey.");
+            cm.sendNextPrev("轉職之後會學到各式各樣的技能，你可以把技能設定在快捷鍵上，使用起來更方便。如果是攻擊技能，不需要按 Ctrl，直接按下設定的快捷鍵就能攻擊。");
         else if (sel == 2)
-            cm.sendNextPrev("Remember, though, that if your item inventory is full, you won't be able to acquire more. So if you have an item you don't need, sell it so you can make something out of it. The inventory may expand once you make the job advancement.");
+            cm.sendNextPrev("不過要記得，背包滿了就沒辦法再撿物品了。如果有不需要的物品，就把它賣掉吧。轉職之後，背包的欄位可能會增加。");
         else if (sel == 3)  
-            cm.sendNextPrev("There isn't much to lose when you die if you are just a beginner. Once you have a job, however, it's a different story. You'll lose a portion of your EXP when you die, so make sure you avoid danger and death at all cost.");
+            cm.sendNextPrev("如果你還是初心者，死掉並不會損失什麼。不過有了職業之後就不一樣了，死掉會損失一部分的經驗值，所以一定要小心避開危險。");
         else if (sel == 4) 
-            cm.sendNextPrev("Level isn't the only thing that determines the advancement, though. You also need to boost up the levels of a particular ability based on the occupation. For example, to be a warrior, your STR has to be over 35, and so forth, you know what I'm saying? Make sure you boost up the abilities that has direct implications to your job.");
+            cm.sendNextPrev("不過選擇職業不只看等級，也要看你想往哪方面發展。例如劍士需要力量，弓箭手需要敏捷，法師需要智力，盜賊需要幸運。記得多提升和你的職業有關的能力值喔。");
         else if (sel == 5)
-            cm.sendNextPrev("But, if you want to be a powerful player, better not think about staying here for too long. You won't be able to get a job anyway. Underneath this island lies an enormous island called Victoria Island. That place is so much bigger than here, it's not even funny.");
+            cm.sendNextPrev("不過，如果你想變得更強，最好不要在這裡待太久，因為在這裡沒辦法轉職。在這座島的下方，有一座叫做維多利亞島的大島，那裡比這裡大得多了。");
         else if (sel == 8)
-            cm.sendNextPrev("Oh by the way, unlike other jobs, to become a magician you only need to be at level 8. What comes with making the job advancement early also comes with the fact that it takes a lot to become a true powerful mage. Think long and carefully before choosing your path.");
+            cm.sendNextPrev("對了，和其他職業不同，只要達到 8 級就能成為法師。雖然可以比較早轉職，但要成為真正強大的法師也需要付出許多努力。選擇之前，請好好考慮清楚。");
         else if (sel == 10)
-            cm.sendNextPrev("Place your mouse cursor on top of all abilities for a brief explanation. For example, STR for warriors, DEX for bowman, INT for magician, and LUK for thief. That itself isn't everything you need to know, so you'll need to think long and hard on how to emphasize your character's strengths through assigning the points.");
+            cm.sendNextPrev("把滑鼠移到各項能力上，就能看到簡單的說明。例如力量對應劍士，敏捷對應弓箭手，智力對應法師，幸運對應盜賊。不過這還不是全部，要怎麼分配點數來發揮角色的長處，就要靠你自己好好思考了。");
         else if (sel == 15)
-            cm.sendNextPrev("Oh yeah! One last piece of information before I go. If you are not sure where you are, always press #bW#k. The world map will pop up with the locator showing where you stand. You won't have to worry about getting lost with that.");
+            cm.sendNextPrev("對了！最後再告訴你一件事。如果不知道自己在哪裡，就按下 #bW#k，世界地圖會打開，並標示出你現在的位置。這樣就不用擔心會迷路了。");
         else
             start();
     }else

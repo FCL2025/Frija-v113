@@ -74,7 +74,7 @@ function action(mode, type, selection) {
 	   break;
 	case 925100201:
 	   if (cm.getMap().getAllMonstersThreadsafe().size() == 0) {
-		cm.sendNext("Excellent.");
+		cm.sendNext("Àu¨q¡I");
 		if (em.getProperty("stage2a").equals("0")) {
 		    cm.getMap().setReactorState();
 		    em.setProperty("stage2a", "1");

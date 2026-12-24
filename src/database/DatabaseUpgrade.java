@@ -78,7 +78,8 @@ final class DatabaseUpgrade {
                         + "WHERE NOT EXISTS (SELECT 1 FROM drop_data_global WHERE itemid = 4001126)");
             }),
             new Step(4, "玩家 NPC 的編號不可重複（MySQL 8.4 需要）", DatabaseUpgrade::makeScriptIdUnique),
-            new Step(5, "轉蛋機改由管理面板設定", DatabaseUpgrade::keepOwnGachapon));
+            new Step(5, "轉蛋機改由管理面板設定", DatabaseUpgrade::keepOwnGachapon),
+            new Step(6, "補上沒有來源的任務道具", DatabaseUpgrade::addQuestDrops));
 
     static final int LATEST = STEPS.getLast().version();
 
@@ -203,6 +204,38 @@ final class DatabaseUpgrade {
             LOG.log(System.Logger.Level.INFO, "[資料庫] 這些轉蛋機有自己修改過的腳本，會繼續使用腳本："
                     + own + "。要改用面板的設定，請到「轉蛋機」頁啟用。");
         }
+    }
+
+    /**
+     * Quest items that nothing dropped, so the quests could not be finished. The monster is the one the text of
+     * the quest names, and only a player on the quest sees the item. Each row: monster, item, quest, chance.
+     */
+    private static final int[][] QUEST_DROPS = {
+            {1210103, 4032137, 20711, 500000},
+            {1210103, 4032139, 20713, 400000},
+            {2230110, 4032146, 20722, 50000},
+            {2230111, 4032147, 20723, 50000},
+            {1110100, 4032317, 21717, 50000},
+            {1110100, 4032318, 21718, 50000},
+            {9300378, 4032324, 21737, 500000},
+            {5250002, 4032326, 21752, 400000},
+            {3300003, 4001317, 2326, 100000},
+            {9300141, 4031698, 3310, 300000},
+            {8110300, 4031737, 3343, 300000},
+            {7110301, 4031740, 3345, 100000},
+            {7110300, 4031741, 3345, 100000}
+    };
+
+    private static void addQuestDrops(final Statement st) throws SQLException {
+        for (final int[] d : QUEST_DROPS) {
+            st.execute("INSERT INTO drop_data (dropperid, itemid, minimum_quantity, maximum_quantity, questid, chance) "
+                    + "SELECT " + d[0] + ", " + d[1] + ", 1, 1, " + d[2] + ", " + d[3] + " FROM DUAL "
+                    + "WHERE NOT EXISTS (SELECT 1 FROM drop_data WHERE dropperid = " + d[0]
+                    + " AND itemid = " + d[1] + ")");
+        }
+        // The plants north of Ellinia, quest 20717
+        st.execute("INSERT INTO reactordrops (reactorid, itemid, chance, questid) SELECT 1012000, 4032143, 2, 20717 "
+                + "FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM reactordrops WHERE reactorid = 1012000 AND itemid = 4032143)");
     }
 
     private static int count(final Statement st, final String sql) throws SQLException {

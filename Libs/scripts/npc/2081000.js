@@ -25,6 +25,7 @@ function action(mode, type, selection) {
                 cm.sendOk("想想吧，然後讓我知道你的決定。");
             }
             cm.safeDispose();
+            return;
         }
         status--;
     }
@@ -64,7 +65,7 @@ function action(mode, type, selection) {
         }
     } else if (status == 3) {
         if (section == 0) {
-            if (selection == 0) {
+            if (selection <= 0) {
                 cm.sendOk("我不能賣你0個。");
                 cm.safeDispose();
             } else {
@@ -76,7 +77,7 @@ function action(mode, type, selection) {
             temp = selection;
             if (cm.haveItem(itemID[temp])) {
                 //cm.sendGetNumber("How many #b#t" + itemID[temp] + "#k's would you like to donate?\r\n#b< Owned : #c" + itemID[temp] + "# >#k", 0, 0, "#c" + itemID[temp] + "#");
-                cm.sendGetNumber("你要捐多少個 #b#t" + itemID[temp] + "#k'我會給你很好的酬勞的！", 1, 1, 999);
+                cm.sendGetNumber("你要捐多少個 #b#t" + itemID[temp] + "##k？", 1, 1, 999);
             } else {
                 cm.sendNext("我不認為你有這道具。");
                 cm.safeDispose();
@@ -84,7 +85,7 @@ function action(mode, type, selection) {
         }
     } else if (status == 4) {
         if (section == 0) {
-            if (cm.getMeso() < cost || !cm.canHold(4031346)) {
+            if (cm.getMeso() < cost || !cm.canHold(4031346, temp)) {
                 cm.sendOk("請確認是否有足夠的楓幣和道具欄位。");
             } else {
                 cm.sendOk("再會~");
@@ -94,7 +95,7 @@ function action(mode, type, selection) {
             cm.safeDispose();
 		} else if (section == 2) {
 			if(!cm.canHold(4031860,2) || !cm.canHold(4031861,2)){
-				cm.sendNext("The space doesnt enough .");
+				cm.sendNext("背包的其他欄空間不足。");
 				cm.dispose();
 				return;
 			}
@@ -104,7 +105,7 @@ function action(mode, type, selection) {
 				cm.gainItem(4031861,1);
 				cm.sendOk("恭喜你已經獲得#t4031860# x1 #t4031861# x1");
 			} else {
-				cm.sendOk("您貌似沒有#t4031348# 0.0");
+				cm.sendOk("您好像沒有#t4031348#。");
 			}
 			cm.safeDispose();
         } else {
@@ -112,7 +113,7 @@ function action(mode, type, selection) {
             cm.sendYesNo("你確定你想贊助 #b" + count + " #t" + itemID[temp] + "##k?");
         }
     } else if (status == 5) {
-        if (count == 0 || !cm.haveItem(itemID[temp], count)) {
+        if (count <= 0 || !cm.haveItem(itemID[temp], count)) {
             cm.sendNext("請確認贊助項目是否足夠。");
         } else {
             cm.gainItem(itemID[temp], -count);

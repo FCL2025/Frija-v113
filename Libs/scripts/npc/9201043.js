@@ -49,8 +49,10 @@ function action(mode, type, selection) {
             cm.dispose();
         }
     } else if (status == 1) {
-        cm.gainItem(4031592, -1);
-        cm.warp(670010100, 0);
+        if (cm.haveItem(4031592)) {
+            cm.gainItem(4031592, -1);
+            cm.warp(670010100, 0);
+        }
         cm.dispose();
     }
 }

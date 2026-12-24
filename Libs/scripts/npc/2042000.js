@@ -44,21 +44,22 @@ function action(mode, type, selection) {
                         cm.sendOk("請確認你隊伍內玩家的等級!");
                         cm.dispose();
                     } else if (checkLevelsAndMap(30, 50) == 2) {
-                        cm.sendOk("請確認你隊伍內的玩家都在這裡嗎?");
+                        cm.sendOk("請確認你隊伍內的玩家都在這張地圖和這個頻道。");
                         cm.dispose();
                     } else {
                         cm.getEventManager("cpq").startInstance(""+mapid, cm.getPlayer());
                         cm.dispose();
                     }
                 } else {
-                    cm.sendOk("Your party is not the appropriate size.");
+                    cm.sendOk("您的隊伍人數不符合這個場地的規定。");
+                    cm.dispose();
                 }
             } else if (cm.getParty() != null && cm.getEventManager("cpq").getInstance("cpq"+mapid).getPlayerCount() == cm.getParty().getMembers().size()) {
                 if (checkLevelsAndMap(30, 50) == 1) {
                     cm.sendOk("請確認你隊伍內玩家的等級!");
                     cm.dispose();
                 } else if (checkLevelsAndMap(30, 50) == 2) {
-                    cm.sendOk("請確認你隊伍內的玩家都在這裡嗎?");
+                    cm.sendOk("請確認你隊伍內的玩家都在這張地圖和這個頻道。");
                     cm.dispose();
                 } else {
                     //Send challenge packet here
@@ -71,7 +72,7 @@ function action(mode, type, selection) {
                     cm.dispose();
                 }
             } else {
-                cm.sendOk("The two parties participating in Monster Carnival must have an equal number of party member");
+                cm.sendOk("參加怪物擂台賽的兩個隊伍，人數必須相同。");
                 cm.dispose();
             }
 	} else {
@@ -80,9 +81,9 @@ function action(mode, type, selection) {
 	} else if (status == 2) {
 	    if (selection == 0) {
 		if (!cm.haveItem(4001129,50)) {
-		    cm.sendOk("你沒有楓葉黃金標誌。");
+		    cm.sendOk("你的#t4001129#不足 50 個。");
 		} else if (!cm.canHold(1122007,1)) {
-		    cm.sendOk("Please make room");
+		    cm.sendOk("請空出一些背包空間。");
 		} else {
 		    cm.gainItem(1122007,1,true);
 		    cm.gainItem(4001129,-50);
@@ -90,9 +91,9 @@ function action(mode, type, selection) {
 		cm.dispose();
 	    } else if (selection == 1) {
 		if (!cm.haveItem(4001129,30)) {
-		    cm.sendOk("你沒有楓葉黃金標誌。");
+		    cm.sendOk("你的#t4001129#不足 30 個。");
 		} else if (!cm.canHold(2041211,1)) {
-		    cm.sendOk("Please make room");
+		    cm.sendOk("請空出一些背包空間。");
 		} else {
 		    cm.gainItem(2041211,1);
 		    cm.gainItem(4001129,-30);
@@ -100,9 +101,9 @@ function action(mode, type, selection) {
 		cm.dispose();
 	    } else if (selection == 2) {
 		if (!cm.haveItem(4001254,50)) {
-		    cm.sendOk("你沒有楓葉黃金標誌。");
+		    cm.sendOk("你的#t4001254#不足 50 個。");
 		} else if (!cm.canHold(1122058,1)) {
-		    cm.sendOk("Please make room");
+		    cm.sendOk("請空出一些背包空間。");
 		} else {
 		    cm.gainItem(1122058,1,true);
 		    cm.gainItem(4001254,-50);
@@ -124,7 +125,7 @@ function checkLevelsAndMap(lowestlevel, highestlevel) {
         if (!(cPlayer.getLevel() >= lowestlevel && cPlayer.getLevel() <= highestlevel) && cPlayer.getJobId() != 900) {
             valid = 1;
         }
-        if (cPlayer.getMapid() != mapId) {
+        if (cPlayer.getMapid() != mapId || cPlayer.getChannel() != cm.getClient().getChannel()) {
             valid = 2;
         }
     }
@@ -140,13 +141,13 @@ function getCPQField(fieldnumber) {
             status = "擂台賽場地 "+fieldnumber+"(2v2)";
         } else if (event == null) {
             status = "擂台賽場地 "+fieldnumber+"(3v3)";
-        } else if (event != null && (event.getProperty("started").equals("false"))) {
+        } else if (event.getPlayerCount() > 0 && event.getProperty("started").equals("false")) {
             var averagelevel = 0;
             for (i = 0; i < event.getPlayerCount(); i++) {
                 averagelevel += event.getPlayers().get(i).getLevel();
             }
             averagelevel /= event.getPlayerCount();
-            status = event.getPlayers().get(0).getParty().getLeader().getName()+"/"+event.getPlayerCount()+"users/平均等級 "+averagelevel;
+            status = event.getPlayers().get(0).getParty().getLeader().getName()+"/"+event.getPlayerCount()+"人/平均等級 "+averagelevel;
         }
     }
     return status;

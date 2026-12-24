@@ -161,7 +161,9 @@ function action(mode, type, selection) {
             }
         }
 
-        if (!complete)
+        if (complete && !cm.canHold(item, qty))
+            cm.sendOk("請先空出一些背包空間。");
+        else if (!complete)
             cm.sendOk("我不能接受的替代品。如果你沒有什麼我需要的東西的話，我就不能來幫你.");
         else {
             if (mats instanceof Array) {

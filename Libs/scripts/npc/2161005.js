@@ -136,10 +136,10 @@ function action(mode, type, selection) {
 	    cm.dispose();
 	    break;
 	case 2:
-		if (!cm.reAdd("VonLeonBattle", "VonLeon")) {
+		if (mode == 1 && !cm.reAdd("VonLeonBattle", "VonLeon")) {
 			cm.sendOk("Error... please try again.");
 		}
-		cm.safeDispose();
+		cm.dispose();
 		break;
 	case 3:
 		if (mode == 1) {

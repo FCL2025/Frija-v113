@@ -17,6 +17,10 @@ function action(mode, type, selection) {
 	    if (status == 0) {
 	    	cm.sendYesNo("我可以帶你們前往#b結婚派對#k的獎勵關卡，準備好出發了嗎？");
 	    } else {
+		if (cm.getPlayerCount(680000401) == 0) {
+		    // 派對地圖的反應物不會自己重生，不重置的話第二場婚禮就沒有東西可以打
+		    cm.resetMap(680000401);
+		}
 		cm.warpMap(680000401,0);
 		cm.dispose();
 	    }

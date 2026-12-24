@@ -44,7 +44,8 @@ function action(mode, type, selection) {
         if (selection == 2) {
             cm.sendYesNo("你確定要去 #b" + menu[2] + "#k ？ 那麼你要付給我 #b" + cost[2] + " 楓幣#k。");
         } else {
-            if (cm.getMeso() < cost[selection]) {
+            // 靈藥幻境用的是是否對話，沒有 selection
+            if (cm.getMeso() < (cm.getMapId() == 251000000 ? cost[3] : cost[selection])) {
                 cm.sendNext("你的楓幣好像不夠喔。");
                 cm.dispose();
             } else {

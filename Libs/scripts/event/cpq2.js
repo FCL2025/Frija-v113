@@ -192,6 +192,7 @@ function playerRevive(eim, player) {
 }
 
 function playerDisconnected(eim, player) {
+    player.getMap().removePlayer(player); // 先離開擂台地圖，否則會在場地留下斷線者的殘影
 	player.setMap(eim.getMapInstance(exitMap));
     eim.unregisterPlayer(player);
     player.getCarnivalParty().removeMember(player);

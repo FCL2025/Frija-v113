@@ -12,14 +12,11 @@ function start() {
 }
 
 function action(mode, type, selection) {
-    if (mode == 0 && status == 0) {
+    if (mode != 1) { // 轉職後的對話不能往回走，否則會重複領取技能書與能力點數
         cm.dispose();
         return;
     }
-    if (mode == 1)
-        status++;
-    else
-        status--;
+    status++;
 
     if (status == 0) {
         if (!(cm.getJob() == 111 || cm.getJob() == 121 || cm.getJob() == 131 || cm.getJob() == 2111)) {
@@ -35,29 +32,29 @@ function action(mode, type, selection) {
                 pass = true;
             }
             if (cm.getJob() == 111) {
-                cm.sendSimple("恭喜你有資格4轉. \r\n請問你想4轉嗎??\r\n#b#L0#我想成為英雄.#l\r\n#b#L1#像我想一下...#l");
+                cm.sendSimple("恭喜你有資格4轉. \r\n請問你想4轉嗎??\r\n#b#L0#我想成為英雄.#l\r\n#b#L1#讓我再想一下...#l");
             } else if (cm.getJob() == 121) {
-                cm.sendSimple("恭喜你有資格4轉. \r\n請問你想4轉嗎??\r\n#b#L0#我想成為聖騎士.#l\r\n#b#L1#像我想一下...#l");
+                cm.sendSimple("恭喜你有資格4轉. \r\n請問你想4轉嗎??\r\n#b#L0#我想成為聖騎士.#l\r\n#b#L1#讓我再想一下...#l");
             } else if (cm.getJob() == 131) {
-                cm.sendSimple("恭喜你有資格4轉. \r\n請問你想4轉嗎??\r\n#b#L0#我想成為黑騎士.#l\r\n#b#L1#像我想一下...#l");
+                cm.sendSimple("恭喜你有資格4轉. \r\n請問你想4轉嗎??\r\n#b#L0#我想成為黑騎士.#l\r\n#b#L1#讓我再想一下...#l");
             } else if (cm.getJob() == 2111) {
                 if (cm.haveItem(4031348)) {
                     pass = true;
-                    cm.sendSimple("恭喜你有資格4轉. \r\n請問你想4轉嗎??\r\n#b#L0#我想成為狂狼勇士.#l\r\n#b#L1#像我想一下...#l");
+                    cm.sendSimple("恭喜你有資格4轉. \r\n請問你想4轉嗎??\r\n#b#L0#我想成為狂狼勇士.#l\r\n#b#L1#讓我再想一下...#l");
                 } else {
                     cm.sendOk("狂狼勇士要4轉，需要帶著 #b#t4031348##k 來找我。");
                     cm.dispose();
                     return;
                 }
             } else {
-                cm.sendOk("好吧假如你想要4轉麻煩再來找我");
+                cm.sendOk("好吧，假如你想要4轉，麻煩再來找我。");
                 cm.dispose();
                 return;
             }
         }
     } else if (status == 1) {
         if (selection == 1) {
-            cm.sendOk("好吧假如你想要4轉麻煩再來找我");
+            cm.sendOk("好吧，假如你想要4轉，麻煩再來找我。");
             cm.dispose();
             return;
         }
@@ -125,7 +122,7 @@ function action(mode, type, selection) {
     } else if (status == 3) {
         cm.sendNext("不要忘記了這一切都取決於你練了多少.");
     } else if (status == 4) {
-        cm.sendNextPrev("我已你為榮.");
+        cm.sendNextPrev("我以你為榮。");
         cm.dispose();
     }
 }

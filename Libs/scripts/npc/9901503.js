@@ -87,10 +87,10 @@ function action(mode, type, selection) {
 	    cm.dispose();
 	    break;
 	case 1:
-		if (!cm.reAdd("ChaosHorntail", "ChaosHT")) {
+		if (mode == 1 && !cm.reAdd("ChaosHorntail", "ChaosHT")) {
 			cm.sendOk("Error... please try again.");
 		}
-		cm.safeDispose();
+		cm.dispose();
 		break;
 	case 5:
 	    if (selection == 0) {

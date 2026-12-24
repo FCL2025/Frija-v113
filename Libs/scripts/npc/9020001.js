@@ -193,7 +193,11 @@ function action(mode, type, selection) {
                 cm.sendNext("真的很不可思議！");
             }
             if (status == 1) {
-                getPrize(eim, cm);
+                if (cm.canHold(1002026) && cm.canHold(2000001) && cm.canHold(4010000)) {
+                    getPrize(eim, cm);
+                } else {
+                    cm.sendOk("請先在裝備、消耗和其他欄各空出一格，再來找我領取獎勵。");
+                }
                 cm.dispose();
             }
         }

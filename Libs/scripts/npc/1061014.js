@@ -13,11 +13,11 @@ function action(mode, type, selection) {
 	    switch (cm.getChannelNumber()) {
 		case 5:
 		    balrogMode = true;
-		    cm.sendNext("The channel you are currently staying is available for #bNormal Balrog Expedition Squad#k. If you wish to join a different mode, please select the correct channel. \n\r #b#i3994116# Ch.5 / Level 40 and above / 6 ~ 15 users \n#b#i3994115# The rest of the channel  / Level 40 ~ Level 70 / 3 ~ 6 users.");
+		    cm.sendNext("目前所在的頻道可以申請#b普通巴洛古遠征隊#k。如果想參加其他模式，請移動到對應的頻道。\n\r #b#i3994116# 5 頻道 / 40 級以上 / 6 ~ 15 人 \n#b#i3994115# 其他頻道 / 40 級 ~ 70 級 / 3 ~ 6 人");
 		    break;
 		default:
 		    balrogMode = false;
-		    cm.sendNext("The channel you are currently staying is available for #bEasy Balrog Expedition Squad#k. If you wish to join a different mode, please select the correct channel. \n\r #b#i3994116# Ch.5 / Level 40 and above / 6 ~ 15 users \n#b#i3994115# The rest of the channel  / Level 40 ~ Level 70 / 3 ~ 6 users.");
+		    cm.sendNext("目前所在的頻道可以申請#b簡易巴洛古遠征隊#k。如果想參加其他模式，請移動到對應的頻道。\n\r #b#i3994116# 5 頻道 / 40 級以上 / 6 ~ 15 人 \n#b#i3994115# 其他頻道 / 40 級 ~ 70 級 / 3 ~ 6 人");
 		    break;
 	    }
 	    break;
@@ -25,7 +25,7 @@ function action(mode, type, selection) {
 	    var em = cm.getEventManager(balrogMode ? "BossBalrog_NORMAL" : "BossBalrog_EASY");
 
 	    if (em == null) {
-		cm.sendOk("The event isn't started, please contact a GM.");
+		cm.sendOk("副本目前沒有開啟，請聯絡管理員。");
 		cm.safeDispose();
 		return;
 	    }
@@ -36,117 +36,123 @@ function action(mode, type, selection) {
 		var squadAvailability = cm.getSquadAvailability("BossBalrog");
 		if (squadAvailability == -1) {
 		    status = 1;
-		    cm.sendYesNo("Would you like to become the leader of the Balrog Expedition Squad?");
+		    cm.sendYesNo("現在可以申請遠征隊，你想成為巴洛古遠征隊的隊長嗎？");
 
 		} else if (squadAvailability == 1) {
 		    // -1 = Cancelled, 0 = not, 1 = true
 		    var type = cm.isSquadLeader("BossBalrog");
 		    if (type == -1) {
-			cm.sendOk("The squad has ended, please re-register.");
+			cm.sendOk("遠征隊的申請已經結束，請重新申請。");
 			cm.safeDispose();
 		    } else if (type == 0) {
 			var memberType = cm.isSquadMember("BossBalrog");
 			if (memberType == 2) {
-			    cm.sendOk("You been banned from the squad.");
+			    cm.sendOk("你在這個遠征隊的限制名單裡。");
 			    cm.safeDispose();
 			} else if (memberType == 1) {
 			    status = 5;
-			    cm.sendSimple("What do you want to do? \r\n#b#L0#Check out members#l \r\n#b#L1#Join the squad#l \r\n#b#L2#Withdraw from squad#l");
+			    cm.sendSimple("你要做什麼? \r\n#b#L0#查看遠征隊名單#l \r\n#b#L1#加入遠征隊#l \r\n#b#L2#退出遠征隊#l");
 			} else if (memberType == -1) {
-			    cm.sendOk("The squad has ended, please re-register.");
+			    cm.sendOk("遠征隊的申請已經結束，請重新申請。");
 			    cm.safeDispose();
 			} else {
 			    status = 5;
-			    cm.sendSimple("What do you want to do? \r\n#b#L0#Check out members#l \r\n#b#L1#Join the squad#l \r\n#b#L2#Withdraw from squad#l");
+			    cm.sendSimple("你要做什麼? \r\n#b#L0#查看遠征隊名單#l \r\n#b#L1#加入遠征隊#l \r\n#b#L2#退出遠征隊#l");
 			}
 		    } else { // Is leader
 			status = 10;
-			cm.sendSimple("What do you want to do? \r\n#b#L0#Check out members#l \r\n#b#L1#Remove member#l \r\n#b#L2#Edit restricted list#l \r\n#r#L3#Enter map#l");
+			cm.sendSimple("你要做什麼? \r\n#b#L0#查看遠征隊名單#l \r\n#b#L1#管理遠征隊成員#l \r\n#b#L2#編輯限制名單#l \r\n#r#L3#進入地圖#l");
 		    // TODO viewing!
 		    }
 	    } else {
 			var eim = cm.getDisconnected(balrogMode ? "BossBalrog_NORMAL" : "BossBalrog_EASY");
 			if (eim == null) {
-				cm.sendOk("The squad's battle against the boss has already begun.");
+				cm.sendOk("遠征隊的挑戰已經開始了。");
 				cm.safeDispose();
 			} else {
-				cm.sendYesNo("Ah, you have returned. Would you like to join your squad in the fight again?");
+				cm.sendYesNo("你回來了啊。要重新加入遠征隊繼續戰鬥嗎？");
 				status = 2;
 			}
 	    }
 	} else {
 			var eim = cm.getDisconnected(balrogMode ? "BossBalrog_NORMAL" : "BossBalrog_EASY");
 			if (eim == null) {
-				cm.sendOk("The battle against the boss has already begun.");
+				cm.sendOk("遠征隊的挑戰已經開始了。");
 				cm.safeDispose();
 			} else {
-				cm.sendYesNo("Ah, you have returned. Would you like to join your squad in the fight again?");
+				cm.sendYesNo("你回來了啊。要重新加入遠征隊繼續戰鬥嗎？");
 				status = 2;
 			}
 	}
 	    } else {
-		cm.sendPrev("You need a party.");
+		cm.sendOk("你必須先加入隊伍。");
 		cm.safeDispose();
 	    }
 	    break;
 	case 1:
 	    if (mode == 1) {
 		if (!balrogMode) { // Easy Mode
-		    var lvl = cm.getPlayerStat("LVL");
-		    if (lvl >= 40 && lvl <= 70) {
-			if (cm.registerSquad("BossBalrog", 5, " has been named the Leader of the squad. If you would you like to join please register for the Expedition Squad within the time period.")) {
-				cm.sendOk("You have been named the Leader of the Squad. For the next 5 minutes, you can add the members of the Expedition Squad.");
+		    if (checkLevel()) {
+			if (cm.registerSquad("BossBalrog", 5, " 已經成為了遠征隊隊長。如果你想加入遠征隊，請在時間內和我對話申請加入。")) {
+				cm.sendOk("你已經成為了遠征隊隊長。接下來的 5 分鐘，請等待隊員們的申請。");
 			} else {
-				cm.sendOk("Error, try again.");
+				cm.sendOk("發生錯誤，請再試一次。");
 			}
 		    } else {
-			cm.sendNext("A member of the party is not within the range of Levels 40 and 70. Please set up your party so that everyone fits the level limit.");
+			cm.sendNext("簡易模式只有 40 級 ~ 70 級的玩家可以參加。");
 		    }
+		} else if (!checkLevel()) {
+			cm.sendNext("普通模式必須達到 40 級才能參加。");
 		} else { // Normal Mode
-			if (cm.registerSquad("BossBalrog", 5, " has been named the Leader of the squad. If you would you like to join please register for the Expedition Squad within the time period.")) {
-				cm.sendOk("You have been named the Leader of the Squad. For the next 5 minutes, you can add the members of the Expedition Squad.");
+			if (cm.registerSquad("BossBalrog", 5, " 已經成為了遠征隊隊長。如果你想加入遠征隊，請在時間內和我對話申請加入。")) {
+				cm.sendOk("你已經成為了遠征隊隊長。接下來的 5 分鐘，請等待隊員們的申請。");
 			} else {
-				cm.sendOk("Error, try again.");
+				cm.sendOk("發生錯誤，請再試一次。");
 			}
 		}
 	    } else {
-		cm.sendOk("Talk to me if you want to become the leader of the Expedition squad.")
+		cm.sendOk("如果你想成為遠征隊隊長，再來找我吧。");
 	    }
 	    cm.safeDispose();
 	    break;
 	case 2:
-		if (!cm.reAdd(balrogMode ? "BossBalrog_NORMAL" : "BossBalrog_EASY", "BossBalrog")) {
-			cm.sendOk("Error... please try again.");
+		if (mode == 1 && !cm.reAdd(balrogMode ? "BossBalrog_NORMAL" : "BossBalrog_EASY", "BossBalrog")) {
+			cm.sendOk("無法重新加入遠征隊，請再試一次。");
 		}
-		cm.safeDispose();
+		cm.dispose();
 		break;
 	case 5:
 	    if (selection == 0) {
 		if (!cm.getSquadList("BossBalrog", 0)) {
-		    cm.sendOk("Due to an unknown error, the request for squad has been denied.");
+		    cm.sendOk("由於未知的錯誤，操作失敗。");
 		    cm.safeDispose();
 		} else {
 		    cm.dispose();
 		}
 	    } else if (selection == 1) { // join
+		if (!checkLevel()) {
+		    cm.sendOk(balrogMode ? "普通模式必須達到 40 級才能參加。" : "簡易模式只有 40 級 ~ 70 級的玩家可以參加。");
+		    cm.safeDispose();
+		    return;
+		}
 		var ba = cm.addMember("BossBalrog", true);
 		if (ba == 2) {
-		    cm.sendOk("The squad is currently full, please try again later.");
+		    cm.sendOk("遠征隊員已經達到 30 名，請稍後再試。");
 		    cm.safeDispose();
 		} else if (ba == 1) {
-		    cm.sendOk("You have joined the squad successfully");
+		    cm.sendOk("申請加入遠征隊成功，請等候隊長指示。");
 		    cm.safeDispose();
 		} else {
-		    cm.sendOk("You are already part of the squad.");
+		    cm.sendOk("你已經參加了遠征隊，請等候隊長指示。");
 		    cm.safeDispose();
 		}
 	    } else {// withdraw
 		var baa = cm.addMember("BossBalrog", false);
 		if (baa == 1) {
-		    cm.sendOk("You have withdrawed from the squad successfully");
+		    cm.sendOk("成功退出遠征隊。");
 		    cm.safeDispose();
 		} else {
-		    cm.sendOk("You are not part of the squad.");
+		    cm.sendOk("你沒有參加遠征隊。");
 		    cm.safeDispose();
 		}
 	    }
@@ -154,19 +160,19 @@ function action(mode, type, selection) {
 	case 10:
 	    if (selection == 0) {
 		if (!cm.getSquadList("BossBalrog", 0)) {
-		    cm.sendOk("Due to an unknown error, the request for squad has been denied.");
+		    cm.sendOk("由於未知的錯誤，操作失敗。");
 		}
 		cm.safeDispose();
 	    } else if (selection == 1) {
 		status = 11;
 		if (!cm.getSquadList("BossBalrog", 1)) {
-		    cm.sendOk("Due to an unknown error, the request for squad has been denied.");
+		    cm.sendOk("由於未知的錯誤，操作失敗。");
 		    cm.safeDispose();
 		}
 	    } else if (selection == 2) {
 		status = 12;
 		if (!cm.getSquadList("BossBalrog", 2)) {
-		    cm.sendOk("Due to an unknown error, the request for squad has been denied.");
+		    cm.sendOk("由於未知的錯誤，操作失敗。");
 		    cm.safeDispose();
 		}
 	    } else if (selection == 3) { // get insode
@@ -175,7 +181,7 @@ function action(mode, type, selection) {
 		    dd.startInstance(cm.getSquad("BossBalrog"), cm.getMap());
 		    cm.dispose();
 		} else {
-		    cm.sendOk("Due to an unknown error, the request for squad has been denied.");
+		    cm.sendOk("由於未知的錯誤，操作失敗。");
 		    cm.safeDispose();
 		}
 	    }
@@ -191,4 +197,10 @@ function action(mode, type, selection) {
 	    cm.dispose();
 	    break;
     }
+}
+
+// 簡易模式 40 ~ 70 級，普通模式 40 級以上
+function checkLevel() {
+    var lvl = cm.getPlayerStat("LVL");
+    return lvl >= 40 && (balrogMode || lvl <= 70);
 }

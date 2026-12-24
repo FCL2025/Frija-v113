@@ -7,7 +7,12 @@ function start(mode, type, selection) {
 function end(mode, type, selection) {
 	if (qm.isQuestFinished(21202)) {
         if (qm.getPlayerStat("RSP") > (qm.getPlayerStat("LVL") - 30) * 3) {
-            qm.sendNext("請檢察你的技能點數是否有使用完畢。");
+            qm.sendNext("請檢查你的技能點數是否已經使用完畢。");
+            qm.dispose();
+            return;
+        }
+        if (!qm.canHold(1142130)) {
+            qm.sendNext("請先空出一格裝備欄。");
             qm.dispose();
             return;
         }

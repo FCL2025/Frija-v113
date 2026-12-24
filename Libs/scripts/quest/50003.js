@@ -8,12 +8,12 @@ function start(mode, type, selection) {
     if (mode == 1) {
         status++;
     } else {
-        qm.sendNext("...What is it? Ah, I see that he's coming really close!");
+        qm.sendNext("…什麼事情？現在，那個傢伙就在我眼前了…！");
         qm.dispose();
         return;
     }
     if (status == 0) {
-        qm.askAcceptDecline("Watch out, because he seems... much more powerful than before. Do not underestimate him!");
+        qm.askAcceptDecline("那個男人，好像比以前更強了…可不要小看他…！");
     } else if (status == 1) {
         qm.forceStartQuest();
         qm.dispose();
@@ -21,6 +21,7 @@ function start(mode, type, selection) {
 }
 
 function end(mode, type, selection) {
+    qm.sendNext("來得好…！看來你安然無恙啊。\r\n(#p9120025#恭敬地低下了頭)");
     qm.forceCompleteQuest();
     qm.dispose();
 }

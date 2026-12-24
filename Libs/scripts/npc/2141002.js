@@ -5,7 +5,7 @@
  */
 
 function start() {
-    cm.sendYesNo("Do you want to get out now?");
+    cm.sendYesNo("你現在要離開這裡嗎？");
 }
 
 function action(mode, type, selection) {

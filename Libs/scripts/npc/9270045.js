@@ -1,5 +1,5 @@
 function start() {
-	cm.sendYesNo("Would you like to leave this place?");
+	cm.sendYesNo("你要離開這裡嗎？");
 }
 
 function action(mode, type, selection) {

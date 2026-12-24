@@ -11,6 +11,7 @@ function action(mode, type, selection) {
 		    break;
 		default:
 		    cm.sendOk("這個頻道沒有活動喔");
+		    cm.dispose();
 		    break;
 	    }
 }

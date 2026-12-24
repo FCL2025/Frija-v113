@@ -138,7 +138,7 @@ CREATE TABLE `schema_version` (
   PRIMARY KEY (`version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=big5;
 
-INSERT INTO `schema_version` (`version`, `description`) VALUES (5, '全新建立');
+INSERT INTO `schema_version` (`version`, `description`) VALUES (6, '全新建立');
 
 -- --------------------------------------------------------
 
@@ -3396,7 +3396,7 @@ CREATE TABLE `drop_data` (
   `chance` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `mobid` (`dropperid`)
-) ENGINE=MyISAM AUTO_INCREMENT=39281 DEFAULT CHARSET=big5;
+) ENGINE=MyISAM AUTO_INCREMENT=39294 DEFAULT CHARSET=big5;
 
 --
 -- 資料表的匯出資料 `drop_data`
@@ -24416,7 +24416,20 @@ INSERT INTO `drop_data` (`id`, `dropperid`, `itemid`, `minimum_quantity`, `maxim
 (39277, 9400014, 1452017, 1, 1, 0, 100000),
 (39278, 9400014, 1092021, 1, 1, 0, 100000),
 (39279, 9400014, 1372011, 1, 1, 0, 100000),
-(39280, 9400014, 1332023, 1, 1, 0, 100000);
+(39280, 9400014, 1332023, 1, 1, 0, 100000),
+(39281, 1210103, 4032137, 1, 1, 20711, 500000),
+(39282, 1210103, 4032139, 1, 1, 20713, 400000),
+(39283, 2230110, 4032146, 1, 1, 20722, 50000),
+(39284, 2230111, 4032147, 1, 1, 20723, 50000),
+(39285, 1110100, 4032317, 1, 1, 21717, 50000),
+(39286, 1110100, 4032318, 1, 1, 21718, 50000),
+(39287, 9300378, 4032324, 1, 1, 21737, 500000),
+(39288, 5250002, 4032326, 1, 1, 21752, 400000),
+(39289, 3300003, 4001317, 1, 1, 2326, 100000),
+(39290, 9300141, 4031698, 1, 1, 3310, 300000),
+(39291, 8110300, 4031737, 1, 1, 3343, 300000),
+(39292, 7110301, 4031740, 1, 1, 3345, 100000),
+(39293, 7110300, 4031741, 1, 1, 3345, 100000);
 
 -- --------------------------------------------------------
 
@@ -26727,7 +26740,7 @@ CREATE TABLE `reactordrops` (
   `questid` int NOT NULL DEFAULT '-1',
   PRIMARY KEY (`reactordropid`),
   KEY `reactorid` (`reactorid`)
-) ENGINE=MyISAM AUTO_INCREMENT=883 DEFAULT CHARSET=big5 PACK_KEYS=1;
+) ENGINE=MyISAM AUTO_INCREMENT=884 DEFAULT CHARSET=big5 PACK_KEYS=1;
 
 --
 -- 資料表的匯出資料 `reactordrops`
@@ -27597,7 +27610,8 @@ INSERT INTO `reactordrops` (`reactordropid`, `reactorid`, `itemid`, `chance`, `q
 (879, 6802001, 3994003, 1, -1),
 (880, 6802001, 3994005, 1, -1),
 (881, 6802001, 3994058, 1, -1),
-(882, 7422000, 4031655, 1, 8689);
+(882, 7422000, 4031655, 1, 8689),
+(883, 1012000, 4032143, 2, 20717);
 
 -- --------------------------------------------------------
 

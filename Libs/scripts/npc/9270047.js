@@ -136,7 +136,7 @@ function action(mode, type, selection) {
 	    cm.dispose();
 	    break;
 	case 2:
-		if (!cm.reAdd("ScarTarBattle", "ScarTar")) {
+		if (mode == 1 && !cm.reAdd("ScarTarBattle", "ScarTar")) {
 			cm.sendOk("由於未知的錯誤，操作失敗。");
 		}
 		cm.safeDispose();

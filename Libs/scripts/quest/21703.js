@@ -51,7 +51,15 @@ function end(mode, type, selection) {
 	qm.sendYesNo("我已經沒什麼可繼續教你的了。你已經超越了我這個老頭子。你可以下山了……唉，沒什麼好憂鬱的。我這老頭子能夠有機會指導你，已經很滿足了。");
     } else if (status == 3) {
 	if (qm.getQuestStatus(21703) == 1) {
+	    // Act.img 的獎勵要由腳本發放，forceCompleteQuest 不會給
+	    if (qm.getPlayer().getInventory(qm.getInvType(2)).getNumFreeSlot() < 2) {
+		qm.sendNext("請先在消耗欄空出兩格，再來找我。");
+		qm.dispose();
+		return;
+	    }
 	    qm.forceCompleteQuest();
+	    qm.gainItem(2000022, 30);
+	    qm.gainItem(2000023, 30);
 	    qm.teachSkill(21000000, qm.getPlayer().getLearnedSkillLevel(21000000), 10);   // Combo Ability Skill
 	    qm.gainExp(2800);
 	}

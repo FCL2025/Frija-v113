@@ -22,13 +22,17 @@ function action(mode, type, selection) {
 	status--;
     }
     if (status == 0) {
-	cm.warp(105040300);
-            
-	if (cm.getQuestStatus(2053) == 1 && !cm.haveItem(4031026)) {
+	if (!cm.canHold(4031026)) {
+	    cm.sendOk("你的其他欄空間不足，請先空出一格再來找我。");
+	    cm.dispose();
+	    return;
+	}
+	if (cm.getQuestStatus(2053) == 1 && !cm.haveItem(4031026, 20)) {
 	    cm.gainItem(4031026, 20);
 	} else {
 	    cm.gainItem(itemSet[rand], 2);
 	}
+	cm.warp(105040300);
 	cm.dispose();
     }
 }

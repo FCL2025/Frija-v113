@@ -1,6 +1,6 @@
 var baseid = 105090311;
 var dungeonid = 105090320;
-var dungeons = 1;
+var dungeons = 20; // 105090320~105090339
 
 function enter(pi) {
     if (pi.getMapId() == baseid) {

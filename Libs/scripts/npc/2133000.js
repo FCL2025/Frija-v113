@@ -18,7 +18,9 @@ function action(mode, type, selection) {
 	cm.sendSimple("#b#L0#我要兌換亞泰爾耳環#l\r\n#L1#我要兌換藍色亞泰爾耳環#l\r\n#L2#我要進入毒霧森林#l#k");
     } else if (status == 1) {
 	if (selection == 0) {
-	    if (!cm.haveItem(1032060) && cm.haveItem(4001198, 20)) {
+	    if (!cm.canHold(1032060)) {
+		cm.sendOk("請空出一些裝備欄空間。");
+	    } else if (!cm.haveItem(1032060) && cm.haveItem(4001198, 20)) {
 		cm.gainItem(1032060,1, true);
 		cm.gainItem(4001198, -20);
 	    } else {

@@ -23,7 +23,7 @@ function action(mode, type, selection) {
 	    	cm.warp(670010300,0);
 	    } else {
 		if (!cm.isLeader()) {
-		    cm.sendOk("I want your leader, only.");
+		    cm.sendOk("請隊長來找我談話。");
 		    cm.dispose();
 		    return;
 		}
@@ -31,14 +31,14 @@ function action(mode, type, selection) {
 	    	cm.getMap().changeEnvironment("gate0", 2);
 	    	cm.getMap().changeEnvironment("gate1", 2);
 	    	cm.getMap().changeEnvironment("gate2", 2);
-	    	cm.sendOk("The gate is opened.");
+	    	cm.sendOk("門已經打開了。");
 	    }
 	    cm.dispose();
 	    break;
 	case 670010300:
 	    if (em.getProperty("apq2").equals("0")) {
 		if (!cm.isLeader()) {
-		    cm.sendOk("I want your leader, only.");
+		    cm.sendOk("請隊長來找我談話。");
 		    cm.dispose();
 		    return;
 		}
@@ -50,7 +50,7 @@ function action(mode, type, selection) {
 		    total += z;
 		}
 		if (total < 5) {
-		    cm.sendOk("There needs to be 5 players on the ropes.");
+		    cm.sendOk("必須有 5 個人在繩子上。");
 		} else {
 		    var num_correct = 0;
 		    for (var i = 0; i < 3; i++) {
@@ -69,27 +69,27 @@ function action(mode, type, selection) {
     	    		cm.playSound(true, "Party1/Failed");
 			em.setProperty("apq2_tries", "" + (parseInt(em.getProperty("apq2_tries")) + 1));
 			if (em.getProperty("apq2_tries").equals("7")) {
-			    cm.mapMessage(6, "7 incorrect tries were made.");
+			    cm.mapMessage(6, "已經答錯 7 次了，一群可怕的怪物受到召喚而出現。");
 			    for (var i = 0; i < 7; i++) {
 			        cm.spawnMonster(9400523 + i,10);
 			    }
 			    em.setProperty("apq2_tries", "0");
 			} else if (num_correct > 0) {
-			    cm.sendOk("One of the ropes is correct.");
+			    cm.sendOk("其中有一條繩子的人數是正確的。");
 			} else {
-			    cm.sendOk("All of the ropes are wrong.");
+			    cm.sendOk("所有繩子的人數都是錯的。");
 			}
 		    }
 		}
 	    } else {
-		cm.sendOk("The portal is opened! Go!");
+		cm.sendOk("下一階段的門已經打開了，快出發吧！");
 	    }
 	    cm.dispose();
 	    break;
 	case 670010400:
 	    if (em.getProperty("apq3").equals("0")) {
 		if (!cm.isLeader()) {
-		    cm.sendOk("I want your leader, only.");
+		    cm.sendOk("請隊長來找我談話。");
 		    cm.dispose();
 		    return;
 		}
@@ -104,7 +104,7 @@ function action(mode, type, selection) {
 		    total += z;
 		}
 		if (total != 5) {
-		    cm.sendOk("There needs to be 5 players on the platforms, all on different platforms.");
+		    cm.sendOk("必須有 5 個人各自站在不同的平台上。");
 		} else {
 		    var num_correct = 0;
 		    for (var i = 0; i < 9; i++) {
@@ -123,20 +123,20 @@ function action(mode, type, selection) {
     	    		cm.playSound(true, "Party1/Failed");
 			em.setProperty("apq3_tries", "" + (parseInt(em.getProperty("apq3_tries")) + 1));
 			if (em.getProperty("apq3_tries").equals("7")) {
-			    cm.mapMessage(6, "7 incorrect tries were made.");
+			    cm.mapMessage(6, "已經答錯 7 次了，一群可怕的怪物受到召喚而出現。");
 			    for (var i = 0; i < 7; i++) {
 			        cm.spawnMonster(9400523 + i,10);
 			    }
 			    em.setProperty("apq3_tries", "0");
 			} else {
-			    cm.sendOk("A number of slimes has been spawned according to how many platforms are correct.");
+			    cm.sendOk("依照站對的平台數量，召喚出了相同數量的水靈。");
 			    var rand = java.lang.Math.floor(java.lang.Math.random() * 4);
 			    cm.spawnMob(9400519 + rand, num_correct, 1663, 196);
 			}
 		    }
 		}
 	    } else {
-		cm.sendOk("The portal is opened! Go!");
+		cm.sendOk("下一階段的門已經打開了，快出發吧！");
 	    }
 	    cm.dispose();
 	    break;

@@ -42,6 +42,12 @@ function action(mode, type, selection) {
 			}
 		}
 
+		if (complete && !cm.canHold(itemID, selection)) {
+			cm.sendOk("你的其他欄空間不足，請先整理一下背包。");
+			cm.dispose();
+			return;
+		}
+
 		if (!complete) {
 			if (cm.getMeso() >= cost * selection)
 				cm.sendOk("我需要母礦來製作..");

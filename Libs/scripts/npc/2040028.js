@@ -18,7 +18,7 @@ function start() {
     } else {
         inQuest = false;
     }
-    dh = cm.getEventManager("DollHouse");
+    dh = cm.getEventManager("Dollhouse");
     status = -1;
     action(1, 0, 0);
 }
@@ -47,8 +47,10 @@ function action(mode, type, selection) {
             }
         } else if (status == 1) {
             if (havePendulum == true) {
-                if (!cm.canHold(2000010)) {
+                if (complete == false && !cm.canHold(2000010, 100)) {
                     cm.sendNext("請確認你的背包是否滿了。");
+                    cm.dispose();
+                    return;
                 }
                 cm.sendNextPrev("你有什麼感想？你喜歡 #b100 #t2000010#s#k 我給你的獎勵嗎？非常感謝你對我們的幫助，我現在就帶你出去吧。");
                 if (complete == false) {
@@ -64,6 +66,8 @@ function action(mode, type, selection) {
         } else if (status == 2) {
             if (cm.getPlayer().getEventInstance() != null)
                 cm.getPlayer().getEventInstance().removePlayer(cm.getChar());
+            else
+                cm.warp(221024400, 4);
             cm.dispose();
         }
     } else {

@@ -6,6 +6,6 @@ function enter(pi) {
 	pi.warp(910500200, "pt00");
 	return true;
     }
-    pi.playerMessage("Portal is sealed now.");
+    pi.playerMessage("此入口已被封印，請先消滅地圖內的所有怪物。");
     return true;
 }

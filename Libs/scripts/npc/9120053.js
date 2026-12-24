@@ -102,7 +102,7 @@ function action(mode, type, selection) {
         cm.dispose();
         break;
     case 2:
-        if (!cm.reAdd("CoreBlaze", "Core_Blaze")) {
+        if (mode == 1 && !cm.reAdd("CoreBlaze", "Core_Blaze")) {
             cm.sendOk("錯誤。。請再試一次");
         }
         cm.safeDispose();
@@ -110,9 +110,11 @@ function action(mode, type, selection) {
     case 3:
         if (mode == 1) {
             var squd = cm.getSquad("Core_Blaze");
-            if (squd != null && !squd.getAllNextPlayer().contains(cm.getPlayer().getName())) {
+            if (squd != null) {
+                // setNextPlayer 是開關：已經在候補名單裡的人再呼叫一次就會被移出去，先問再決定訊息（同 npc/9270047）。
+                var wasQueued = squd.isQueuedNextPlayer(cm.getPlayer().getName());
                 squd.setNextPlayer(cm.getPlayer().getName());
-                cm.sendOk("已經為你預約下一場的名額。");
+                cm.sendOk(wasQueued ? "已經為你取消下一場的預約。" : "已經為你預約下一場的名額。");
             }
         }
         cm.dispose();

@@ -215,6 +215,18 @@ function action(mode, type, selection) {
         if (!complete) {
             cm.sendOk("很抱歉由於你的材料不足，所以我不想幫你做了。");
         } else {
+            var outQty = qty;
+            if (item >= 2060000 && item <= 2060002)
+                outQty = 1000 - (item - 2060000) * 100;
+            else if (item >= 2061000 && item <= 2061002)
+                outQty = 1000 - (item - 2061000) * 100;
+            else if (item == 4003000)
+                outQty = 15 * qty;
+            if (!cm.canHold(item, outQty)) {
+                cm.sendOk("你的背包空間不足，請先整理一下再來找我。");
+                cm.dispose();
+                return;
+            }
             if (mats instanceof Array) {
                 for (var i = 0; i < mats.length; i++) {
                     cm.gainItem(mats[i], -matQty[i] * qty);

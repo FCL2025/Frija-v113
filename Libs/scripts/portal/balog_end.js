@@ -6,6 +6,12 @@ function enter(pi) {
 	pi.gainExpR(pi.getPlayer().getMapId() == 105100301 ? 260000 : 520000);
 	pi.gainNX(pi.getPlayer().getMapId() == 105100301 ? 2000 : 3000);
 	pi.gainItem(4001261, 1);
+	if (pi.isQuestActive(2244)) { // ±Z´µ©ZªºÄ~©Ó¤H¡Gªý¤î 200 ¦¸¤Ú¬¥¥jªº´_¬¡
+		var record = pi.getQuestRecord(2244);
+		var count = (parseInt(record.getCustomData()) || 0) + 1;
+		record.setCustomData(String(count));
+		pi.playerMessage(5, "ªý¤î¤Ú¬¥¥jªº´_¬¡¡G" + Math.min(count, 200) + " / 200");
+	}
 	pi.warp(105100100, 0);
 	pi.playPortalSE();
 }

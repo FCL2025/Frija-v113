@@ -38,7 +38,7 @@ public class MapleQuest {
     protected Map<Integer, Integer> relevantMobs;
     private boolean autoStart = false;
     private boolean autoPreComplete = false;
-    private boolean repeatable = false, customend = false;
+    private boolean repeatable = false, customstart = false, customend = false;
     /** The record a quest starts with, such as "000". Other quests compare it (infoNumber, infoex). */
     private String startInfo;
     private int viewMedalItem = 0, selectedSkillID = 0;
@@ -88,6 +88,8 @@ public class MapleQuest {
                     final MapleQuestRequirementType type = MapleQuestRequirementType.getByWZName(startReq.getName());
                     if (type.equals(MapleQuestRequirementType.interval)) {
                         ret.repeatable = true;
+                    } else if (type.equals(MapleQuestRequirementType.startscript)) {
+                        ret.customstart = true;
                     }
                     final MapleQuestRequirement req = new MapleQuestRequirement(ret, type, startReq);
                     if (req.getType().equals(MapleQuestRequirementType.mob)) {
@@ -233,6 +235,16 @@ public class MapleQuest {
         }
         final MapleQuest existing = quests.putIfAbsent(id, built);
         return existing != null ? existing : built;
+    }
+
+    /** Whether WZ names a script for accepting this quest. The client only asks for that script if it does. */
+    public final boolean hasStartScript() {
+        return customstart;
+    }
+
+    /** Whether WZ names a script for completing this quest. The client only asks for that script if it does. */
+    public final boolean hasEndScript() {
+        return customend;
     }
 
     public boolean canStart(MapleCharacter c, Integer npcid) {

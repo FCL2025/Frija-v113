@@ -148,7 +148,12 @@ public class NPCScriptManager extends AbstractScriptManager {
     }
 
     public final void startQuest(final MapleClient c, final int npc, final int quest) {
-        if (!MapleQuest.getInstance(quest).canStart(c.getPlayer(), null)) {
+        final MapleQuest q = MapleQuest.getInstance(quest);
+        if (!q.hasStartScript()) {
+            logUnknownQuestScript(c, quest);
+            return;
+        }
+        if (!q.canStart(c.getPlayer(), null)) {
             return;
         }
         final Lock lock = c.getNPCLock();
@@ -208,9 +213,26 @@ public class NPCScriptManager extends AbstractScriptManager {
         }
     }
 
+    /**
+     * The quest number comes from the client. Libs/scripts/quest has scripts for quests that v113 doesn't have, and
+     * for such a quest canStart has no requirement that could fail, so a crafted packet could run them for their
+     * exp and items. A real client asks only for the scripts that Check.img names.
+     */
+    private static void logUnknownQuestScript(final MapleClient c, final int quest) {
+        LOG.log(System.Logger.Level.WARNING, "[任務] " + c.getPlayer().getName() + " 要求執行任務 " + quest
+                + " 的腳本，但 WZ 裡這個任務沒有腳本，已忽略。");
+    }
+
     public final void endQuest(final MapleClient c, final int npc, final int quest, final boolean customEnd) {
-        if (!customEnd && !MapleQuest.getInstance(quest).canComplete(c.getPlayer(), null)) {
-            return;
+        if (!customEnd) {
+            final MapleQuest q = MapleQuest.getInstance(quest);
+            if (!q.hasEndScript()) {
+                logUnknownQuestScript(c, quest);
+                return;
+            }
+            if (!q.canComplete(c.getPlayer(), null)) {
+                return;
+            }
         }
         final Lock lock = c.getNPCLock();
         // 保留作為紀錄：其他幾個方法（action / endQuest 以外）在鎖之後都會先取出既有的 cm，

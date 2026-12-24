@@ -19,6 +19,9 @@ import tools.Pair;
 
 public class MapleQuestRequirement {
 
+    /** Pet skills that a quest teaches with {@code petskill} of Act.img. */
+    private static final int PET_RECALL = 0x80, PET_AUTO_SPEAKING = 0x100;
+
     private MapleQuest quest;
     private MapleQuestRequirementType type;
     private int intStore;
@@ -267,12 +270,19 @@ public class MapleQuestRequirement {
             case interval:
                 return c.getQuest(quest).getStatus() != 2 || c.getQuest(quest).getCompletionTime() <= System.currentTimeMillis() - intStore * 60 * 1000L;
             case pet:
+                // One of the listed pets has to be out, not all of them: the client looks its active
+                // pet up in this list (CQuestMan::CheckStartDemand). Asking for all 53 kinds meant
+                // that nobody could accept 4646, the quest for keeping three pets.
                 for (Pair<Integer, Integer> a : dataStore) {
-                    if (c.getPetById(a.getRight()) == -1) {
-                        return false;
+                    if (c.getPetById(a.getRight()) != -1) {
+                        return true;
                     }
                 }
-                return true;
+                return false;
+            case petRecallLimit: // 4660 and 4661: a pet can learn each of the two once
+                return firstPetLacks(c, PET_RECALL);
+            case petAutoSpeakingLimit:
+                return firstPetLacks(c, PET_AUTO_SPEAKING);
             case pettamenessmin:
                 for (MaplePet pet : c.getPets()) {
                     if (pet.getSummoned() && pet.getCloseness() >= intStore) {
@@ -283,6 +293,11 @@ public class MapleQuestRequirement {
             default:
                 return true;
         }
+    }
+
+    private static boolean firstPetLacks(final MapleCharacter c, final int flag) {
+        final MaplePet pet = c.getPet(0);
+        return pet != null && (pet.getFlags() & flag) == 0;
     }
 
     public MapleQuestRequirementType getType() {

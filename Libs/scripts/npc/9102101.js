@@ -31,15 +31,15 @@
 **/
 
 function start() {
-    cm.sendYesNo("#b(我能看到的東西覆蓋在草叢中。我應該拉出來？)");
+    cm.sendYesNo("#b(草叢裡好像藏著什麼東西。要拉出來看看嗎？)#k");
 }
 
 function action(mode, type, selection) {
     if (mode == -1) {
     } else if (mode == 0) {
-        cm.sendNext("#b(我沒有想太多，所以我沒有去碰它。)");
+        cm.sendNext("#b(沒有去碰草叢裡的東西。)#k");
     } else if (mode == 1) {
-        cm.sendNext("#b(呸...這是寵物便便!)");
+        cm.sendNext("#b(呸...這是寵物的便便！)#k");
         cm.gainItem(4031922, 1);
     }
     cm.dispose();

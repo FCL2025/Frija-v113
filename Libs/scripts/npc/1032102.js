@@ -121,28 +121,24 @@ function action(mode, type, selection) {
 					cm.dispose();
 				}
 			} else if (selection == 3) {
-				if (cm.haveItem(5380000, 15)) {
-					var job = cm.getPlayer().getJob();
-					if (job >= 1000 && job < 2000) {
-						cm.teachSkill(10000018, 1, 1);
-						cm.gainItem(5380000, -15);
-						cm.sendOk("已經學會囉！！");
-						cm.dispose();
-					} else if (job >= 2000 && job <= 2112 && job != 2001) {
-						cm.teachSkill(20000024, 1, 1);
-						cm.gainItem(5380000, -15);
-						cm.sendOk("已經學會囉！！");
-						cm.dispose();
-					} else {
-						cm.teachSkill(8, 1, 1);
-						cm.gainItem(5380000, -15);
-						cm.sendOk("已經學會囉！！");
-						cm.dispose();
-					}
-				} else {
-					cm.sendOk("很抱歉我需要#t5380000# 15個。");
-					cm.dispose();
+				// 巴特斯的任務 4646、4647 也能學，只要一個寵物點心；這裡是不解任務的捷徑
+				var job = cm.getPlayer().getJob();
+				var skill = 8;
+				if (job >= 1000 && job < 2000) {
+					skill = 10000018;
+				} else if (job >= 2000 && job <= 2112 && job != 2001) {
+					skill = 20000024;
 				}
+				if (cm.hasSkill(skill)) {
+					cm.sendOk("您已經學會帶領多隻寵物的技能了。");
+				} else if (cm.haveItem(5380000, 5)) {
+					cm.gainItem(5380000, -5);
+					cm.teachSkill(skill, 1, 1);
+					cm.sendOk("已經學會囉！！從現在起，您最多可以同時帶領 3隻寵物。");
+				} else {
+					cm.sendOk("很抱歉我需要#b#t5380000# 5個#k。\r\n如果不想花這麼多，也可以帶著寵物去找#b#m100000202##k的#b#p1012006##k，完成他的任務就能學會。");
+				}
+				cm.dispose();
 			} else if (selection == 4) { //寵物轉移親密度
 				if (!cm.haveItem(4160011, 1)) {
 					cm.sendNext("貌似沒有#t4160011#。");

@@ -138,7 +138,7 @@ CREATE TABLE `schema_version` (
   PRIMARY KEY (`version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=big5;
 
-INSERT INTO `schema_version` (`version`, `description`) VALUES (6, '全新建立');
+INSERT INTO `schema_version` (`version`, `description`) VALUES (7, '全新建立');
 
 -- --------------------------------------------------------
 
@@ -3396,7 +3396,7 @@ CREATE TABLE `drop_data` (
   `chance` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `mobid` (`dropperid`)
-) ENGINE=MyISAM AUTO_INCREMENT=39294 DEFAULT CHARSET=big5;
+) ENGINE=MyISAM AUTO_INCREMENT=39300 DEFAULT CHARSET=big5;
 
 --
 -- 資料表的匯出資料 `drop_data`
@@ -24429,7 +24429,13 @@ INSERT INTO `drop_data` (`id`, `dropperid`, `itemid`, `minimum_quantity`, `maxim
 (39290, 9300141, 4031698, 1, 1, 3310, 300000),
 (39291, 8110300, 4031737, 1, 1, 3343, 300000),
 (39292, 7110301, 4031740, 1, 1, 3345, 100000),
-(39293, 7110300, 4031741, 1, 1, 3345, 100000);
+(39293, 7110300, 4031741, 1, 1, 3345, 100000),
+(39294, 9600020, 4000407, 1, 1, 0, 600000),
+(39295, 9600023, 4000407, 1, 1, 0, 600000),
+(39296, 9600024, 4000402, 1, 1, 0, 600000),
+(39297, 9600022, 4000402, 1, 1, 0, 600000),
+(39298, 9600019, 4000406, 1, 1, 0, 600000),
+(39299, 9600021, 4000406, 1, 1, 0, 600000);
 
 -- --------------------------------------------------------
 
@@ -27730,7 +27736,7 @@ CREATE TABLE `shopitems` (
   `reqitem` int NOT NULL,
   `reqitemq` int NOT NULL,
   PRIMARY KEY (`shopitemid`)
-) ENGINE=MyISAM AUTO_INCREMENT=20025 DEFAULT CHARSET=big5;
+) ENGINE=MyISAM AUTO_INCREMENT=20026 DEFAULT CHARSET=big5;
 
 --
 -- 資料表的匯出資料 `shopitems`
@@ -27848,6 +27854,7 @@ INSERT INTO `shopitems` (`shopitemid`, `shopid`, `itemid`, `price`, `pitch`, `po
 (108, 5, 1041056, 45000, 0, 0, 0, 0),
 (157, 7, 2120000, 30, 0, 0, 0, 0),
 (158, 7, 2260000, 1000, 0, 0, 0, 0),
+(20025, 7, 4031993, 1000, 0, 0, 0, 0),
 (159, 6, 2000000, 30, 0, 0, 0, 0),
 (160, 6, 2000001, 150, 0, 0, 0, 0),
 (161, 6, 2000002, 280, 0, 0, 0, 0),

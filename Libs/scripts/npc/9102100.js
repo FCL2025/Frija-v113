@@ -1,45 +1,29 @@
-/**
--- Odin JavaScript --------------------------------------------------------------------------------
-	? - Victoria Road: Pet-Walking Road (100000202)
--- By ---------------------------------------------------------------------------------------------
-	Xterminator
--- Version Info -----------------------------------------------------------------------------------
-	1.0 - First Version by Xterminator
----------------------------------------------------------------------------------------------------
-**/
-
-var status = 0;
+/*
+ * 寵物公園（100000202）的草叢，巴特斯的紙條 (4031921) 就藏在這裡。
+ * 任務 4646「證明身為訓練師的能力」。旁邊的 9102101 都是假的。
+ */
+var status = -1;
 
 function start() {
-    status = -1;
-    action(1, 0, 0);
+    if (!cm.isQuestActive(4646)) {
+        cm.sendOk("#b(什麼都沒有。)#k");
+        cm.dispose();
+    } else if (cm.haveItem(4031921)) {
+        cm.sendOk("#b(紙條已經拿到了，回去找#p1012006#吧。)#k");
+        cm.dispose();
+    } else {
+        cm.sendYesNo("#b(草叢裡好像藏著什麼東西。要拉出來看看嗎？)#k");
+    }
 }
 
 function action(mode, type, selection) {
-    if (status == 0 && mode == 0) {
-	cm.sendNext("#b(I didn't touch this hidden item covered in grass)");
-	cm.dispose();
-	return;
+    if (mode != 1) {
+        cm.sendOk("#b(沒有去碰草叢裡的東西。)#k");
+    } else if (!cm.canHold(4031921, 1)) {
+        cm.sendOk("你的其他欄空間不足，請先空出一格再來。");
+    } else {
+        cm.gainItem(4031921, 1);
+        cm.sendOk("#b(找到#p1012006#藏起來的紙條了！)#k");
     }
-    if (mode == 1)
-	status++;
-    else
-	status--;
-    if (status == 0) {
-	if (cm.getQuestStatus(4646) == 1) {
-	    if (cm.haveItem(4031921)) {
-		cm.sendNext("#b(What's this... eww... a pet's poop was in there!)");
-		cm.dispose();
-	    } else {
-		cm.sendYesNo("#b(I can see something covered in grass. Should I pull it out?)");
-	    }
-	} else {
-	    cm.sendOk("#b(I couldn't find anything.)");
-	    cm.dispose();
-	}
-    } else if (status == 1) {
-	cm.sendNext("I found the item that Pet Trainer Bartos hid... this note.");
-	cm.gainItem(4031921, 1);
-	cm.dispose();
-    }
+    cm.dispose();
 }

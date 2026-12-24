@@ -79,7 +79,8 @@ final class DatabaseUpgrade {
             }),
             new Step(4, "玩家 NPC 的編號不可重複（MySQL 8.4 需要）", DatabaseUpgrade::makeScriptIdUnique),
             new Step(5, "轉蛋機改由管理面板設定", DatabaseUpgrade::keepOwnGachapon),
-            new Step(6, "補上沒有來源的任務道具", DatabaseUpgrade::addQuestDrops));
+            new Step(6, "補上沒有來源的任務道具", DatabaseUpgrade::addQuestDrops),
+            new Step(7, "補上少林寺與寵物訓練的任務道具", DatabaseUpgrade::addShaolinAndPetItems));
 
     static final int LATEST = STEPS.getLast().version();
 
@@ -226,13 +227,38 @@ final class DatabaseUpgrade {
             {7110300, 4031741, 3345, 100000}
     };
 
-    private static void addQuestDrops(final Statement st) throws SQLException {
-        for (final int[] d : QUEST_DROPS) {
+    /**
+     * The monsters of Shaolin dropped nothing, so 8531 to 8534 could not be finished, and 8534 is what lets a
+     * player challenge the monk (npc 9310039). Several quests ask for the same item, so everybody gets it.
+     */
+    private static final int[][] SHAOLIN_DROPS = {
+            {9600020, 4000407, 0, 600000},
+            {9600023, 4000407, 0, 600000},
+            {9600024, 4000402, 0, 600000},
+            {9600022, 4000402, 0, 600000},
+            {9600019, 4000406, 0, 600000},
+            {9600021, 4000406, 0, 600000}
+    };
+
+    private static void addShaolinAndPetItems(final Statement st) throws SQLException {
+        addDrops(st, SHAOLIN_DROPS);
+        // The drink for 4660 and 4661, at the pet merchant as the quests say
+        st.execute("INSERT INTO shopitems (shopid, itemid, price, pitch, position, reqitem, reqitemq) "
+                + "SELECT s.shopid, 4031993, 1000, 0, 0, 0, 0 FROM shops s WHERE s.npcid = 1012004 "
+                + "AND NOT EXISTS (SELECT 1 FROM shopitems i WHERE i.shopid = s.shopid AND i.itemid = 4031993)");
+    }
+
+    private static void addDrops(final Statement st, final int[][] drops) throws SQLException {
+        for (final int[] d : drops) {
             st.execute("INSERT INTO drop_data (dropperid, itemid, minimum_quantity, maximum_quantity, questid, chance) "
                     + "SELECT " + d[0] + ", " + d[1] + ", 1, 1, " + d[2] + ", " + d[3] + " FROM DUAL "
                     + "WHERE NOT EXISTS (SELECT 1 FROM drop_data WHERE dropperid = " + d[0]
                     + " AND itemid = " + d[1] + ")");
         }
+    }
+
+    private static void addQuestDrops(final Statement st) throws SQLException {
+        addDrops(st, QUEST_DROPS);
         // The plants north of Ellinia, quest 20717
         st.execute("INSERT INTO reactordrops (reactorid, itemid, chance, questid) SELECT 1012000, 4032143, 2, 20717 "
                 + "FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM reactordrops WHERE reactorid = 1012000 AND itemid = 4032143)");

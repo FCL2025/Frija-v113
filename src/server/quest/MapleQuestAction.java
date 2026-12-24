@@ -30,6 +30,7 @@ import constants.JobConstants;
 import client.inventory.InventoryException;
 import client.MapleCharacter;
 import client.inventory.MapleInventoryType;
+import client.inventory.MaplePet;
 import client.MapleQuestStatus;
 import client.MapleStat;
 import client.SkillFactory;
@@ -42,6 +43,8 @@ import server.MapleItemInformationProvider;
 import server.Randomizer;
 import tools.packet.CharacterPacket;
 import tools.packet.InventoryPacket;
+import tools.packet.MTSCSPacket;
+import tools.packet.PetPacket;
 import tools.packet.QuestPacket;
 
 public class MapleQuestAction {
@@ -373,6 +376,16 @@ public class MapleQuestAction {
 
     public void runEnd(MapleCharacter c, Integer extSelection) {
         switch (type) {
+            case petskill: {
+                final MaplePet pet = c.getPet(0);
+                if (pet != null) {
+                    final int flag = MapleDataTool.getInt(data, 0);
+                    pet.setFlags(pet.getFlags() | flag);
+                    c.getClient().send(PetPacket.updatePet(pet, c.getInventory(MapleInventoryType.CASH).getItem((byte) pet.getInventoryPosition())));
+                    c.getClient().send(MTSCSPacket.changePetFlag(pet.getUniqueId(), true, flag));
+                }
+                break;
+            }
             case exp: {
                 c.gainExp(MapleDataTool.getInt(data, 0) * GameConstants.getExpRate_Quest(c.getLevel()), true, true, true);
                 break;

@@ -76,6 +76,8 @@ tms.NoSkillJobLimit = false
 tms.NoCashGenderLimit = false
 #自動施放技能：技能視窗的增益和召喚技能會多一個自動按鈕，開啟後效果消失時自動再施放，城鎮裡會暫停。需要 Frija-TMSLauncher
 tms.AutoSkill = false
+#全職業跳打：所有職業都能在跳躍時使用普通攻擊和施放技能。需要 Frija-TMSLauncher
+tms.JumpAttack = false
 tms.UserLimit     = 600
 #（無作用）每個帳號的角色欄位數由資料表 character_slots 決定，沒有程式讀這一行。
 tms.MaxCharacters = 3

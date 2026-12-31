@@ -25,8 +25,8 @@ class ClientOptionsTest {
         final Map<String, String> all = Map.of("tms.DoubleJump", "TRUE", "tms.NoMeleeSwing", " true ",
                 "tms.NoActionLock", "true", "tms.PrimaryStatOnly", "True", "tms.SameSexMarriage", "true",
                 "tms.NoSkillJobLimit", "true", "tms.NoCashGenderLimit", "true",
-                "tms.AutoSkill", "true");
-        assertEquals(0b11111111, ClientOptions.flags(all::get));
+                "tms.AutoSkill", "true", "tms.JumpAttack", "true");
+        assertEquals(0b111111111, ClientOptions.flags(all::get));
         assertEquals(0b0000, ClientOptions.flags(Map.of("tms.DoubleJump", "false")::get));
         assertEquals(0b0010, ClientOptions.flags(Map.of("tms.DoubleJump", "false", "tms.NoMeleeSwing", "true")::get));
         assertEquals(0b0101, ClientOptions.flags(Map.of("tms.NoActionLock", "true")::get));
@@ -35,6 +35,7 @@ class ClientOptionsTest {
         assertEquals(0b100001, ClientOptions.flags(Map.of("tms.NoSkillJobLimit", "true")::get));
         assertEquals(0b1000001, ClientOptions.flags(Map.of("tms.NoCashGenderLimit", "true")::get));
         assertEquals(0b10000001, ClientOptions.flags(Map.of("tms.AutoSkill", "true")::get));
+        assertEquals(0b100000000, ClientOptions.flags(Map.of("tms.DoubleJump", "false", "tms.JumpAttack", "true")::get));
     }
 
     @Test
@@ -42,5 +43,6 @@ class ClientOptionsTest {
     void packet() {
         assertEquals(0x7D03, SendPacketOpcode.CLIENT_OPTIONS.getValue());
         assertArrayEquals(new byte[]{0x03, 0x7D, 0x0B, 0, 0, 0}, CharacterPacket.clientOptions(0b1011).getBytes());
+        assertArrayEquals(new byte[]{0x03, 0x7D, 0x01, 0x01, 0, 0}, CharacterPacket.clientOptions(0b100000001).getBytes());
     }
 }

@@ -166,6 +166,12 @@ const OPTIONS: { key: string; label: string; hint: string; defaultOn: boolean }[
     hint: '技能視窗的增益和召喚技能會多一個「自動」按鈕，玩家開啟後，效果消失時會自動再施放。城鎮裡會暫停，MP 和材料照常消耗。關閉後按鈕會消失。玩家的客戶端需要 UI2.wz。',
     defaultOn: false,
   },
+  {
+    key: 'tms.JumpAttack',
+    label: '全職業跳打',
+    hint: '所有職業都能在跳躍時使用普通攻擊和施放技能，例如法師、弓箭手和槍神。關閉時恢復各職業原有的跳躍攻擊限制。',
+    defaultOn: false,
+  },
 ]
 
 function OptionsCard() {

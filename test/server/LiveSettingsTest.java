@@ -32,7 +32,7 @@ class LiveSettingsTest {
                 "tms.TimerThreads", "tms.DbPoolSize", "tms.DbPoolTimeout", "tms.PanelPort", "tms.PanelThreads",
                 "tms.PanelToken", "tms.AutoSaveMinutes", "tms.AutoUpdate", "tms.MaxDamage", "tms.MaxLevel", "tms.DoubleJump", "tms.NoMeleeSwing",
                 "tms.NoActionLock", "tms.PrimaryStatOnly", "tms.SameSexMarriage", "tms.NoSkillJobLimit",
-                "tms.NoCashGenderLimit", "tms.AutoSkill", "tms.Port1", "tms.Port12")) {
+                "tms.NoCashGenderLimit", "tms.AutoSkill", "tms.JumpAttack", "tms.Port1", "tms.Port12")) {
             assertEquals(LiveSettings.Mode.LIVE, LiveSettings.mode(key), key);
         }
     }
@@ -77,6 +77,8 @@ class LiveSettingsTest {
         assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.MaxLevel", "1000"));
         assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.MaxLevel", "0"));
         assertDoesNotThrow(() -> LiveSettings.validate("tms.Debug", "TRUE"));
+        assertDoesNotThrow(() -> LiveSettings.validate("tms.JumpAttack", "true"));
+        assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.JumpAttack", "yes"));
         assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.PanelToken", "a b"));
         assertThrows(IllegalArgumentException.class, () -> LiveSettings.validate("tms.ServerName", "a\nb"));
     }

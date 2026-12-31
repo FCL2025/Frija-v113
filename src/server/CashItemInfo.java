@@ -2,6 +2,9 @@ package server;
 
 public class CashItemInfo {
 
+    /** itemid / 10000 of a package, whose contents are in CashPackage.img. */
+    private static final int PACKAGE_ITEM = 910;
+
     private int itemId;
     private int count;
     private int price;
@@ -25,6 +28,10 @@ public class CashItemInfo {
         this.gender = gender;
         this.onSale = sale;
         this.genderStated = genderStated;
+    }
+
+    public static boolean isPackage(int itemId) {
+        return itemId / 10000 == PACKAGE_ITEM;
     }
 
     public int getId() {

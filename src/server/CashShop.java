@@ -172,18 +172,26 @@ public class CashShop {
     }
 
     public void gift(int recipient, String from, String message, int sn, int uniqueid) {
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement("INSERT INTO `gifts` VALUES (DEFAULT, ?, ?, ?, ?, ?)")) {
+        try (Connection con = DatabaseConnection.getConnection()) {
+            gift(con, recipient, from, message, sn, uniqueid);
+        } catch (SQLException sqle) {
+            LOG.log(System.Logger.Level.ERROR, "Error sending a cash gift to character " + recipient, sqle);
+        }
+    }
+
+    public static boolean gift(Connection con, int recipient, String from, String message, int sn, int uniqueid) {
+        boolean inserted = false;
+        try (PreparedStatement ps = con.prepareStatement("INSERT INTO `gifts` VALUES (DEFAULT, ?, ?, ?, ?, ?)")) {
             ps.setInt(1, recipient);
             ps.setString(2, from);
             ps.setString(3, message);
             ps.setInt(4, sn);
             ps.setInt(5, uniqueid);
-            ps.executeUpdate();
+            inserted = ps.executeUpdate() == 1;
         } catch (SQLException sqle) {
-            // ERROR: the gift row was never written, so the recipient never gets it.
             LOG.log(System.Logger.Level.ERROR, "Error sending a cash gift to character " + recipient, sqle);
         }
+        return inserted;
     }
 
     public List<Pair<IItem, String>> loadGifts() {

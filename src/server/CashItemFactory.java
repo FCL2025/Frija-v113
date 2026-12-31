@@ -24,8 +24,6 @@ public class CashItemFactory {
     private static final System.Logger LOG = System.getLogger(CashItemFactory.class.getName());
 
     private static volatile CashItemFactory instance = new CashItemFactory();
-    /** itemid / 10000 of a package, whose contents are in CashPackage.img. */
-    private static final int PACKAGE_ITEM = 910;
     private final static int[] bestItems = new int[]{50400003, 50300092, 30200034, 50100010, 50300099};
     // volatile: read unsynchronized by getModInfo()/getAllModInfo() from any
     // handler thread, written under the initialize() lock below.
@@ -155,7 +153,7 @@ public class CashItemFactory {
         if (price <= 0) {
             return "沒有設定價格（discount_price）";
         }
-        if (itemid / 10000 == PACKAGE_ITEM) {
+        if (CashItemInfo.isPackage(itemid)) {
             return "套組只能用 Commodity.img 已有的 SN";
         }
         if (!MapleItemInformationProvider.getInstance().itemFileExists(itemid)) {

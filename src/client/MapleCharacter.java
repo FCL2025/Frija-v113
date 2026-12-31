@@ -59,6 +59,7 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 import client.anticheat.CheatTracker;
@@ -3318,6 +3319,35 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             // same event. ERROR rather than the INFO the stream would suggest -
             // the family columns were not written.
             LOG.log(System.Logger.Level.ERROR, "SQLException: " + se.getLocalizedMessage(), se);
+        }
+    }
+
+    public enum GiftResult {
+        SENT, INSUFFICIENT_POINTS, STORAGE_FAILURE
+    }
+
+    public GiftResult sendCashGift(int price, int recipient, String message, int sn) {
+        // 先借連線，避免等待連線池時占用貨幣鎖。
+        try (Connection con = DatabaseConnection.getConnection()) {
+            int uniqueId = MapleInventoryIdentifier.getInstance();
+            return chargeForGift(price, () -> CashShop.gift(con, recipient, name, message, sn, uniqueId));
+        } catch (SQLException | IllegalStateException e) {
+            LOG.log(System.Logger.Level.ERROR, "商城送禮失敗，收禮角色 ID " + recipient, e);
+            return GiftResult.STORAGE_FAILURE;
+        }
+    }
+
+    GiftResult chargeForGift(int price, BooleanSupplier writeGift) {
+        // 送禮期間的餘額檢查、寫入與扣點必須和其他點數異動互斥。
+        synchronized (currencyLock) {
+            if (price <= 0 || acash < price) {
+                return GiftResult.INSUFFICIENT_POINTS;
+            }
+            if (!writeGift.getAsBoolean()) {
+                return GiftResult.STORAGE_FAILURE;
+            }
+            acash -= price;
+            return GiftResult.SENT;
         }
     }
 

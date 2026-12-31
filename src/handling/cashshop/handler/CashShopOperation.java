@@ -10,7 +10,6 @@ import client.MapleCharacter;
 import client.MapleCharacterUtil;
 import client.inventory.MapleInventoryType;
 import client.inventory.MapleRing;
-import client.inventory.MapleInventoryIdentifier;
 import client.inventory.IItem;
 import handling.cashshop.CashShopServer;
 import handling.channel.ChannelServer;
@@ -222,37 +221,8 @@ public class CashShopOperation {
             } else {
                 c.send(MTSCSPacket.sendCSFail(0));
             }
-        } else if (action == 4 || action == 38) { //gift, package
-            slea.readMapleAsciiString(); // as13
-            final CashItemInfo item = CashItemFactory.getInstance().getItem(slea.readInt());
-            String partnerName = slea.readMapleAsciiString();
-            String msg = slea.readMapleAsciiString();
-            if (item == null || c.getPlayer().getCSPoints(1) < item.getPrice() || msg.length() > 73 || msg.length() < 1) { //dont want packet editors gifting random stuff =P
-                c.send(MTSCSPacket.sendCSFail(0));
-                doCSPackets(c);
-                return;
-            }
-            Pair<Integer, Pair<Integer, Integer>> info = MapleCharacterUtil.getInfoByName(partnerName, c.getPlayer().getWorld());
-            if (info == null || info.getLeft().intValue() <= 0 || info.getLeft().intValue() == c.getPlayer().getId() || info.getRight().getLeft().intValue() == c.getAccID()) {
-                c.send(MTSCSPacket.sendCSFail(0xA2)); //9E v75
-                doCSPackets(c);
-                return;
-            } else if (!item.genderEquals(info.getRight().getRight().intValue())) {
-                c.send(MTSCSPacket.sendCSFail(0xB0));
-                doCSPackets(c);
-                return;
-            } else {
-                for (int i : ItemConstants.cashBlock) {
-                    if (item.getId() == i) {
-                        c.getPlayer().dropMessage(1, ItemConstants.getCashBlockedMsg(item.getId()));
-                        doCSPackets(c);
-                        return;
-                    }
-                }
-                c.getPlayer().getCashInventory().gift(info.getLeft().intValue(), c.getPlayer().getName(), msg, item.getSN(), MapleInventoryIdentifier.getInstance());
-                c.getPlayer().modifyCSPoints(1, -item.getPrice(), false);
-                c.send(MTSCSPacket.sendGift(item.getPrice(), item.getId(), item.getCount(), partnerName ,action==4?false:true));
-            }
+        } else if (isGiftAction(action)) {
+            sendGift(slea, c, action != 4);
         } else if (action == 5) { // Wishlist
             chr.clearWishlist();
             if (slea.available() < 40) {
@@ -496,6 +466,95 @@ public class CashShopOperation {
 
         }
         doCSPackets(c);
+    }
+
+    // v113 普通送禮為 4，套組為 31，亦接受原有的套組動作 38。
+    static boolean isGiftAction(int action) {
+        return action == 4 || action == 31 || action == 38;
+    }
+
+    record GiftRequest(int sn, String recipient, String message) {
+        static GiftRequest read(SeekableLittleEndianAccessor slea) {
+            slea.readMapleAsciiString(); // 略過 SN 前的字串
+            int sn = slea.readInt();
+            String recipient = slea.readMapleAsciiString();
+            // 直接檢查封包中的 BIG5 位元組數。
+            int length = slea.readShort();
+            String message = length >= 1 && length <= 72 ? slea.readAsciiString(length) : null;
+            return new GiftRequest(sn, recipient, message);
+        }
+    }
+
+    static boolean validGiftContents(boolean isPackage, CashItemInfo item, List<CashItemInfo> contents) {
+        if (item == null || item.getPrice() <= 0 || isPackage != CashItemInfo.isPackage(item.getId())) {
+            return false;
+        }
+        if (!isPackage) {
+            return contents == null && validGiftItem(item);
+        }
+        return item.getCount() > 0 && contents != null && !contents.isEmpty()
+                && contents.stream().allMatch(CashShopOperation::validGiftItem);
+    }
+
+    private static boolean validGiftItem(CashItemInfo item) {
+        return item != null && item.getCount() > 0 && item.getCount() <= Short.MAX_VALUE
+                && ItemConstants.getInventoryType(item.getId()) != MapleInventoryType.UNDEFINED;
+    }
+
+    private static void sendGift(SeekableLittleEndianAccessor slea, MapleClient c, boolean isPackage) {
+        MapleCharacter sender = c.getPlayer();
+        GiftRequest request;
+        try {
+            request = GiftRequest.read(slea);
+        } catch (IndexOutOfBoundsException | NegativeArraySizeException e) {
+            sender.dropMessage(1, "送禮資料不完整，請重新操作。");
+            return;
+        }
+        CashItemFactory factory = CashItemFactory.getInstance();
+        CashItemInfo item = factory.getItem(request.sn());
+        List<CashItemInfo> contents = item == null ? null : factory.getPackageItems(item.getId());
+        if (!validGiftContents(isPackage, item, contents)) {
+            sender.dropMessage(1, "商品或套組內容無效，無法送禮。");
+            return;
+        }
+        if (sender.getCSPoints(1) < item.getPrice()) {
+            sender.dropMessage(1, "購物商城點數不足，無法送禮。");
+            return;
+        }
+        if (request.message() == null) {
+            sender.dropMessage(1, "請輸入 1 至 72 個位元組的留言，中文字最多 36 個。");
+            return;
+        }
+        Pair<Integer, Pair<Integer, Integer>> info = MapleCharacterUtil.getInfoByName(
+                request.recipient(), sender.getWorld());
+        if (info == null || info.getLeft() <= 0) {
+            sender.dropMessage(1, "查不到收禮角色，請確認角色名稱與伺服器後再試。");
+            return;
+        }
+        if (info.getLeft() == sender.getId()) {
+            sender.dropMessage(1, "無法送禮給自己。");
+            return;
+        }
+        if (info.getRight().getLeft() == c.getAccID()) {
+            sender.dropMessage(1, "無法送禮給同一帳號的其他角色。");
+            return;
+        }
+        if (!item.genderEquals(info.getRight().getRight())) {
+            sender.dropMessage(1, "此商品的性別限制與收禮角色不符。");
+            return;
+        }
+        for (int id : ItemConstants.cashBlock) {
+            if (item.getId() == id) {
+                sender.dropMessage(1, ItemConstants.getCashBlockedMsg(item.getId()));
+                return;
+            }
+        }
+        switch (sender.sendCashGift(item.getPrice(), info.getLeft(), request.message(), item.getSN())) {
+            case SENT -> c.send(MTSCSPacket.sendGift(
+                    item.getPrice(), item.getId(), item.getCount(), request.recipient(), isPackage));
+            case INSUFFICIENT_POINTS -> sender.dropMessage(1, "購物商城點數不足，無法送禮。");
+            case STORAGE_FAILURE -> sender.dropMessage(1, "禮物儲存失敗，請稍後再試。");
+        }
     }
 
     private static final MapleInventoryType getInventoryType(final int id) {

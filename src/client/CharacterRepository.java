@@ -317,11 +317,18 @@ public class CharacterRepository {
                 rs = ps.executeQuery();
                 ISkill skil;
                 while (rs.next()) {
-                    skil = SkillFactory.getSkill(rs.getInt("skillid"));
-                    if (skil != null && JobConstants.isApplicableSkill(rs.getInt("skillid"))) {
-                        ret.skills.put(skil, new SkillEntry(rs.getByte("skilllevel"), rs.getByte("masterlevel"), rs.getLong("expiration")));
+                    final int id = rs.getInt("skillid");
+                    final SkillEntry learned = new SkillEntry(rs.getByte("skilllevel"), rs.getByte("masterlevel"), rs.getLong("expiration"));
+                    // Old saves may contain deletion markers or tutorial combos granted by max-all.
+                    // Skip them before login. The normal full save replaces the stale rows.
+                    if (!learned.canKeep(id, ret.job, ret.getMapId())) {
+                        continue;
+                    }
+                    skil = SkillFactory.getSkill(id);
+                    if (skil != null && JobConstants.isApplicableSkill(id)) {
+                        ret.skills.put(skil, learned);
                     } else if (skil == null) { //doesnt. exist. e.g. bb
-                        ret.remainingSp[JobConstants.getSkillBookForSkill(rs.getInt("skillid"))] += rs.getByte("skilllevel");
+                        ret.remainingSp[JobConstants.getSkillBookForSkill(id)] += learned.skillevel;
                     }
                 }
                 rs.close();
@@ -884,7 +891,8 @@ public class CharacterRepository {
             ps.setInt(1, chr.id);
 
             for (final Entry<ISkill, SkillEntry> skill : chr.skills.entrySet()) {
-                if (JobConstants.isApplicableSkill(skill.getKey().getId())) { //do not save additional skills
+                if (JobConstants.isApplicableSkill(skill.getKey().getId())
+                        && skill.getValue().canKeep(skill.getKey().getId(), chr.job, chr.getMapId())) {
                     ps.setInt(2, skill.getKey().getId());
                     ps.setByte(3, skill.getValue().skillevel);
                     ps.setByte(4, skill.getValue().masterlevel);

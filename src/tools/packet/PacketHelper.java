@@ -47,6 +47,7 @@ import server.movement.LifeMovementFragment;
 import server.shops.AbstractPlayerStore;
 import server.shops.IMaplePlayerShop;
 import tools.KoreanDateUtil;
+import tools.data.output.GenericLittleEndianWriter;
 import tools.data.output.MaplePacketLittleEndianWriter;
 
 public class PacketHelper {
@@ -112,9 +113,16 @@ public class PacketHelper {
     }
 
     public static final void addSkillInfo(final MaplePacketLittleEndianWriter mplew, final MapleCharacter chr) {
-        final Map<ISkill, SkillEntry> skills = chr.getSkills();
-        mplew.writeShort(skills.size());
-        for (final Entry<ISkill, SkillEntry> skill : skills.entrySet()) {
+        writeSkillInfo(mplew, chr.getSkills(), chr.getJob(), chr.getMapId());
+    }
+
+    static void writeSkillInfo(final GenericLittleEndianWriter mplew, final Map<ISkill, SkillEntry> skills,
+            final int job, final int mapId) {
+        // Count the same snapshot we write. Login accepts learned levels only, unlike UPDATE_SKILLS.
+        final List<Entry<ISkill, SkillEntry>> learned = skills.entrySet().stream()
+                .filter(e -> e.getValue().canKeep(e.getKey().getId(), job, mapId)).toList();
+        mplew.writeShort(learned.size());
+        for (final Entry<ISkill, SkillEntry> skill : learned) {
             mplew.writeInt(skill.getKey().getId());
             mplew.writeInt(skill.getValue().skillevel);
             // 逆向出來的線路格式筆記：其他版本在此還送技能到期時間，v113 沒有。

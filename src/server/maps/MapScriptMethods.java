@@ -24,7 +24,6 @@ import java.awt.Point;
 
 import client.MapleClient;
 import client.MapleQuestStatus;
-import client.SkillFactory;
 import scripting.EventManager;
 import scripting.NPCScriptManager;
 import server.Randomizer;
@@ -853,11 +852,7 @@ public class MapScriptMethods {
     }
 
     private static void startIceCaveTutorial(final MapleClient c) {
-        c.getPlayer().changeSkillLevel(SkillFactory.getSkill(20000014), (byte) -1, (byte) 0);
-        c.getPlayer().changeSkillLevel(SkillFactory.getSkill(20000015), (byte) -1, (byte) 0);
-        c.getPlayer().changeSkillLevel(SkillFactory.getSkill(20000016), (byte) -1, (byte) 0);
-        c.getPlayer().changeSkillLevel(SkillFactory.getSkill(20000017), (byte) -1, (byte) 0);
-        c.getPlayer().changeSkillLevel(SkillFactory.getSkill(20000018), (byte) -1, (byte) 0);
+        // The temporary combos were removed when leaving the opening battle, before the warp.
         c.send(UIPacket.showWZEffect("Effect/Direction1.img/aranTutorial/ClickLirin"));
         c.send(UIPacket.introDisableUI(false));
         c.send(UIPacket.introLock(false));

@@ -247,7 +247,7 @@ public class JobConstants {
      * 才檢查地圖並扣除能量。有期限的騎乘技能另由 {@code ISkill.isTimeLimited} 判斷。
      */
     public static boolean isEventSkill(final int skill) {
-        if (isMulungSkill(skill) || isPyramidSkill(skill)) {
+        if (isMulungSkill(skill) || isPyramidSkill(skill) || isAranTutorialSkill(skill)) {
             return true;
         }
         switch (skill) {
@@ -264,15 +264,19 @@ public class JobConstants {
             case 20009001:
             case 20009002:
             case 10001013: // String.wz 裡沒有名稱
-            case 20000014: // 狂狼勇士新手區
-            case 20000015:
-            case 20000016:
-            case 20000017:
-            case 20000018:
             case 20001013: // 助手
                 return true;
         }
         return false;
+    }
+
+    public static boolean isAranTutorialSkill(final int id) {
+        return id >= 20000014 && id <= 20000018;
+    }
+
+    /** The opening battle, including the portals that give each combo before the warp. */
+    public static boolean isAranTutorialMap(final int mapId) {
+        return mapId / 1000 == 914000;
     }
 
     /** 召喚獸兩次攻擊的平均間隔下限。客戶端是 3000 毫秒，砲台章魚王與海鷗突擊隊是 1500（0x76EC3C）。 */

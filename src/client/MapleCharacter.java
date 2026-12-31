@@ -526,7 +526,9 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             ret.quests.put(quest, queststatus);
         }
         for (final Map.Entry<Integer, SkillEntry> qs : ct.Skills.entrySet()) {
-            ret.skills.put(SkillFactory.getSkill(qs.getKey()), qs.getValue());
+            if (qs.getValue().canKeep(qs.getKey(), ret.job, ret.getMapId())) {
+                ret.skills.put(SkillFactory.getSkill(qs.getKey()), qs.getValue());
+            }
         }
         ret.monsterbook = new MonsterBook(ct.mbook);
         ret.inventory = (MapleInventory[]) ct.inventorys;
@@ -1396,6 +1398,9 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             cancelEffectFromBuffStat(MapleBuffStat.HOMING_BEACON);
         }
         if (map.getId() == nowmapid) {
+            if (JobConstants.isAranTutorialMap(nowmapid) && !JobConstants.isAranTutorialMap(to.getId())) {
+                clearAranTutorialSkills();
+            }
             client.send(warpPacket);
 
             map.removePlayer(this);
@@ -1431,6 +1436,9 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
     public void changeJob(int newJob) {
         try {
             final boolean isEv = JobConstants.isEvan(job) || JobConstants.isResist(job);
+            if (job == 2000 && newJob != job) {
+                clearAranTutorialSkills();
+            }
             this.job = (short) newJob;
             if (newJob != 0 && newJob != 1000 && newJob != 2000 && newJob != 2001 && newJob != 3000) {
                 if (isEv) {
@@ -1624,15 +1632,8 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         if (skill == null || (!JobConstants.isApplicableSkill(skill.getId()) && !JobConstants.isApplicableSkill_(skill.getId()))) {
             return;
         }
-        sendSkill(skill.getId(), newLevel, newMasterlevel);
-        if (newLevel == 0 && newMasterlevel == 0) {
-            if (skills.containsKey(skill)) {
-                skills.remove(skill);
-            } else {
-                return; //nothing happen
-            }
-        } else {
-            skills.put(skill, new SkillEntry(newLevel, newMasterlevel, expiration));
+        if (!updateSkill(skill, new SkillEntry(newLevel, newMasterlevel, expiration))) {
+            return;
         }
         refreshEquipSkills();
         if (JobConstants.isRecoveryIncSkill(skill.getId())) {
@@ -1654,11 +1655,11 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         final Map<ISkill, SkillEntry> changed = new LinkedHashMap<>();
         for (final Entry<ISkill, SkillEntry> change : changes.entrySet()) {
             final ISkill skill = change.getKey();
-            final SkillEntry entry = change.getValue();
             if (!JobConstants.isApplicableSkill(skill.getId()) && !JobConstants.isApplicableSkill_(skill.getId())) {
                 continue;
             }
-            if (entry.skillevel == 0 && entry.masterlevel == 0) {
+            final SkillEntry entry = change.getValue().forUpdate(skill.getId(), job, getMapId());
+            if (entry.removesSkill()) {
                 if (skills.remove(skill) == null) {
                     continue;
                 }
@@ -1680,7 +1681,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
     private int maxSkills(final Predicate<ISkill> filter) {
         final Map<ISkill, SkillEntry> changes = new LinkedHashMap<>();
         for (final ISkill skill : SkillFactory.getAllSkills()) {
-            if (JobConstants.isApplicableSkill(skill.getId()) && filter.test(skill)) {
+            if (JobConstants.isApplicableSkill(skill.getId()) && !JobConstants.isAranTutorialSkill(skill.getId()) && filter.test(skill)) {
                 changes.put(skill, new SkillEntry(skill.getMaxLevel(), skill.getMaxLevel(), getDefaultSkillExpiration(skill)));
             }
         }
@@ -1729,21 +1730,31 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
         return changeSkillsLevel(changes);
     }
 
-    public void changeSkillLevel_Skip(final ISkill skill, byte newLevel, byte newMasterlevel) {
-        if (skill == null) {
-            return;
-        }
-        sendSkill(skill.getId(), newLevel, newMasterlevel);
-        if (newLevel == 0 && newMasterlevel == 0) {
-            if (skills.containsKey(skill)) {
-                skills.remove(skill);
-            } else {
-                return; //nothing happen
+    // The introduction can end via a cutscene, a direct warp or a GM job change.
+    private void clearAranTutorialSkills() {
+        final Map<ISkill, SkillEntry> changes = new LinkedHashMap<>();
+        for (final ISkill skill : skills.keySet()) {
+            if (JobConstants.isAranTutorialSkill(skill.getId())) {
+                changes.put(skill, SkillEntry.REMOVED);
             }
-        } else {
-            skills.put(skill, new SkillEntry(newLevel, newMasterlevel, -1L));
         }
+        changeSkillsLevel(changes);
+    }
 
+    private boolean updateSkill(final ISkill skill, final SkillEntry change) {
+        final SkillEntry entry = change.forUpdate(skill.getId(), job, getMapId());
+        sendSkill(skill.getId(), entry);
+        if (entry.removesSkill()) {
+            return skills.remove(skill) != null;
+        }
+        skills.put(skill, entry);
+        return true;
+    }
+
+    public void changeSkillLevel_Skip(final ISkill skill, byte newLevel, byte newMasterlevel) {
+        if (skill != null) {
+            updateSkill(skill, new SkillEntry(newLevel, newMasterlevel, -1L));
+        }
     }
 
     public void playerDead() {
@@ -2120,7 +2131,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
             pendingExpiration = null;
             if (pendingSkills != null) {
                 for (Integer z : pendingSkills) {
-                    sendSkill(z, (byte) 0, (byte) 0);
+                    sendSkill(z, new SkillEntry((byte) 0, (byte) 0, -1L));
                     client.send(ChatPacket.serverNotice(5, "[" + SkillFactory.getSkillName(z) + "] skill has expired and will not be available for use."));
                 }
             } //not real msg
@@ -2366,13 +2377,11 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
 
     /** What the client has to show for a learned entry: the equipment can give a higher level. */
     private SkillEntry withEquipSkill(final int skill, final SkillEntry learned) {
-        final byte level = equipSkills.getOrDefault(skill, (byte) 0);
-        return level <= learned.skillevel ? learned
-                : new SkillEntry(level, (byte) Math.max(level, learned.masterlevel), learned.expiration);
+        return learned.withEquipment(equipSkills.getOrDefault(skill, (byte) 0));
     }
 
-    private void sendSkill(final int skill, final byte level, final byte masterLevel) {
-        final SkillEntry shown = withEquipSkill(skill, new SkillEntry(level, masterLevel, -1L));
+    private void sendSkill(final int skill, final SkillEntry learned) {
+        final SkillEntry shown = withEquipSkill(skill, learned);
         client.send(CharacterPacket.updateSkill(skill, shown.skillevel, shown.masterlevel));
     }
 
@@ -2405,7 +2414,7 @@ public class MapleCharacter extends AbstractAnimatedMapleMapObject {
                     continue;
                 }
                 // -1 makes the client forget the skill, 0 would leave hidden skills in its window
-                changed.put(skill, withEquipSkill(id, skills.getOrDefault(skill, new SkillEntry((byte) -1, (byte) 0, -1L))));
+                changed.put(skill, withEquipSkill(id, skills.getOrDefault(skill, SkillEntry.REMOVED)));
                 if (getSkillLevel(skill) == 0) {
                     lost.add(id);
                 }

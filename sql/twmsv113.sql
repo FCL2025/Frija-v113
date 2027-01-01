@@ -138,7 +138,7 @@ CREATE TABLE `schema_version` (
   PRIMARY KEY (`version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=big5;
 
-INSERT INTO `schema_version` (`version`, `description`) VALUES (7, '全新建立');
+INSERT INTO `schema_version` (`version`, `description`) VALUES (8, '全新建立');
 
 -- --------------------------------------------------------
 
@@ -3396,7 +3396,7 @@ CREATE TABLE `drop_data` (
   `chance` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `mobid` (`dropperid`)
-) ENGINE=MyISAM AUTO_INCREMENT=39300 DEFAULT CHARSET=big5;
+) ENGINE=MyISAM AUTO_INCREMENT=39301 DEFAULT CHARSET=big5;
 
 --
 -- 資料表的匯出資料 `drop_data`
@@ -24435,7 +24435,8 @@ INSERT INTO `drop_data` (`id`, `dropperid`, `itemid`, `minimum_quantity`, `maxim
 (39296, 9600024, 4000402, 1, 1, 0, 600000),
 (39297, 9600022, 4000402, 1, 1, 0, 600000),
 (39298, 9600019, 4000406, 1, 1, 0, 600000),
-(39299, 9600021, 4000406, 1, 1, 0, 600000);
+(39299, 9600021, 4000406, 1, 1, 0, 600000),
+(39300, 9000002, 4031013, 1, 1, 0, 300000);
 
 -- --------------------------------------------------------
 

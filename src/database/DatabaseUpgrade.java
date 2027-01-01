@@ -80,7 +80,8 @@ final class DatabaseUpgrade {
             new Step(4, "玩家 NPC 的編號不可重複（MySQL 8.4 需要）", DatabaseUpgrade::makeScriptIdUnique),
             new Step(5, "轉蛋機改由管理面板設定", DatabaseUpgrade::keepOwnGachapon),
             new Step(6, "補上沒有來源的任務道具", DatabaseUpgrade::addQuestDrops),
-            new Step(7, "補上少林寺與寵物訓練的任務道具", DatabaseUpgrade::addShaolinAndPetItems));
+            new Step(7, "補上少林寺與寵物訓練的任務道具", DatabaseUpgrade::addShaolinAndPetItems),
+            new Step(8, "補齊二轉考場的任務道具", st -> addDrops(st, DatabaseUpgrade.SECOND_JOB_DROPS)));
 
     static final int LATEST = STEPS.getLast().version();
 
@@ -238,6 +239,26 @@ final class DatabaseUpgrade {
             {9600022, 4000402, 0, 600000},
             {9600019, 4000406, 0, 600000},
             {9600021, 4000406, 0, 600000}
+    };
+
+    // The mage rooms spawn 9000001 and 9000002, but the old dump listed 9000000 instead of 9000002.
+    private static final int[][] SECOND_JOB_DROPS = {
+            {9000200, 4031013, 0, 300000},
+            {9000201, 4031013, 0, 300000},
+            {9000001, 4031013, 0, 300000},
+            {9000002, 4031013, 0, 300000},
+            {9000100, 4031013, 0, 300000},
+            {9000101, 4031013, 0, 300000},
+            {9000300, 4031013, 0, 300000},
+            {9000301, 4031013, 0, 300000},
+            {9001005, 4031857, 0, 999999},
+            {9001006, 4031856, 0, 999999},
+            {9001011, 4032096, 20201, 700000},
+            {9001011, 4032097, 20202, 700000},
+            {9001011, 4032098, 20203, 700000},
+            {9001011, 4032099, 20204, 700000},
+            {9001011, 4032100, 20205, 700000},
+            {9001012, 4032311, 21202, 999999}
     };
 
     private static void addShaolinAndPetItems(final Statement st) throws SQLException {

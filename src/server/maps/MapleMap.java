@@ -438,6 +438,10 @@ public final class MapleMap {
         return ret;
     }
 
+    static int dropChance(final int chance, final int dropRate, final int dropMod, final double dropBuff, final double showdown) {
+        return (int) ((double) chance * dropRate * dropMod * (dropBuff / 100.0) * (showdown / 100.0));
+    }
+
     private void dropFromMonster(final MapleCharacter chr, final MapleMonster mob) {
         if (mob == null || chr == null || ChannelServer.getInstance(channel) == null || dropsDisabled || mob.dropsDisabled() || chr.getPyramidSubway() != null) { //no drops in pyramid ok? no cash either
             return;
@@ -476,7 +480,7 @@ public final class MapleMap {
             if (de.itemId() == mob.getStolen()) {
                 continue;
             }
-            if (Randomizer.nextInt(999999) < (int) (de.chance() * chServerrate * chr.getDropMod() * (chr.getStat().dropBuff / 100.0) * (showdown / 100.0))) {
+            if (Randomizer.nextInt(999999) < dropChance(de.chance(), chServerrate, chr.getDropMod(), chr.getStat().dropBuff, showdown)) {
                 if (droptype == 3) {
                     pos.x = (mobpos + (d % 2 == 0 ? (40 * (d + 1) / 2) : -(40 * (d / 2))));
                 } else {

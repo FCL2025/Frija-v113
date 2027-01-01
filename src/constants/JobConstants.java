@@ -514,15 +514,6 @@ public class JobConstants {
         return 0;
     }
 
-    public static int getExpRate_Below10(final int job) {
-        if (JobConstants.isEvan(job)) {
-            return 1;
-        } else if (JobConstants.isAran(job) || JobConstants.isKOC(job)) {
-            return 5;
-        }
-        return 1;
-    }
-
     public static int getJobNumber(int jobz) {
         int job = (jobz % 1000);
         if (job / 100 == 0) {

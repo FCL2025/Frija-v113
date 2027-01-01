@@ -69,7 +69,7 @@ public class ChannelServer {
     private static final System.Logger LOG = System.getLogger(ChannelServer.class.getName());
 
     public static long serverStartTime;
-    private int expRate, mesoRate, dropRate, cashRate;
+    private volatile int expRate, mesoRate, dropRate, cashRate;
     // volatile: everything on this line and the next two can be changed by
     // server.LiveSettings - from a panel thread or the Settings.ini watcher -
     // while handler threads read it.

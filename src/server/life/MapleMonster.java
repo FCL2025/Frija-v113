@@ -33,7 +33,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
 
 import constants.ItemConstants;
-import constants.JobConstants;
 import client.inventory.IItem;
 import client.ISkill;
 import client.inventory.Item;
@@ -430,7 +429,7 @@ public final class MapleMonster extends AbstractLoadedMapleLife {
             }
             // 乘法要用 long，否則倍率高時會溢位成負數，經驗值就不見了
             exp = Math.clamp((long) exp * attacker.getEXPMod() * (int) (attacker.getStat().expBuff / 100.0), 0, Integer.MAX_VALUE);
-            exp = Math.clamp((long) exp * (attacker.getLevel() < 10 ? JobConstants.getExpRate_Below10(attacker.getJob()) : ChannelServer.getInstance(map.getChannel()).getExpRate()), 0, Integer.MAX_VALUE);
+            exp = Math.clamp((long) exp * ChannelServer.getInstance(map.getChannel()).getExpRate(), 0, Integer.MAX_VALUE);
             //do this last just incase someone has a 2x exp card and its set to max value
             int Class_Bonus_EXP = 0;
             if (Class_Bonus_EXP_PERCENT > 0) {

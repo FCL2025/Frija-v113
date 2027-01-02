@@ -763,7 +763,7 @@ public class MapleItemInformationProvider {
             final int succ = (ItemConstants.isTablet(scrollId.getItemId()) ? ItemConstants.getSuccessTablet(scrollId.getItemId(), nEquip.getLevel()) : ((ItemConstants.isEquipScroll(scrollId.getItemId()) || ItemConstants.isPotentialScroll(scrollId.getItemId()) ? 0 : stats.get("success"))));
             final int curse = (ItemConstants.isTablet(scrollId.getItemId()) ? ItemConstants.getCurseTablet(scrollId.getItemId(), nEquip.getLevel()) : ((ItemConstants.isEquipScroll(scrollId.getItemId()) || ItemConstants.isPotentialScroll(scrollId.getItemId()) ? 0 : stats.get("cursed"))));
             int success = succ + (vegas == 5610000 && succ == 10 ? 20 : (vegas == 5610001 && succ == 60 ? 30 : 0));
-            if (ItemConstants.isPotentialScroll(scrollId.getItemId()) || ItemConstants.isEquipScroll(scrollId.getItemId()) || Randomizer.nextInt(100) <= success) {
+            if (ItemConstants.isPotentialScroll(scrollId.getItemId()) || ItemConstants.isEquipScroll(scrollId.getItemId()) || Randomizer.nextInt(100) < success) {
                 switch (scrollId.getItemId()) {
                     case 2049000:
                     case 2049001:
@@ -846,7 +846,7 @@ public class MapleItemInformationProvider {
                             break;
                         } else if (ItemConstants.isEquipScroll(scrollId.getItemId())) {
                             final int chanc = Math.max((scrollId.getItemId() == 2049300 ? 100 : 80) - (nEquip.getEnhance() * 10), 10);
-                            if (Randomizer.nextInt(100) > chanc) {
+                            if (Randomizer.nextInt(100) >= chanc) {
                                 return null; //destroyed, nib
                             }
                             if (nEquip.getStr() > 0 || Randomizer.nextInt(50) == 1) { //1/50
@@ -896,7 +896,7 @@ public class MapleItemInformationProvider {
                         } else if (ItemConstants.isPotentialScroll(scrollId.getItemId())) {
                             if (nEquip.getState() == 0) {
                                 final int chanc = scrollId.getItemId() == 2049400 ? 90 : 70;
-                                if (Randomizer.nextInt(100) > chanc) {
+                                if (Randomizer.nextInt(100) >= chanc) {
                                     return null; //destroyed, nib
                                 }
                                 nEquip.resetPotential();
@@ -952,7 +952,7 @@ public class MapleItemInformationProvider {
                 if (!ws && !ItemConstants.isCleanSlate(scrollId.getItemId()) && !ItemConstants.isSpecialScroll(scrollId.getItemId()) && !ItemConstants.isEquipScroll(scrollId.getItemId()) && !ItemConstants.isPotentialScroll(scrollId.getItemId())) {
                     nEquip.setUpgradeSlots((byte) (nEquip.getUpgradeSlots() - 1));
                 }
-                if (Randomizer.nextInt(99) < curse) {
+                if (Randomizer.nextInt(100) < curse) {
                     return null;
                 }
             }

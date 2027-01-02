@@ -2706,7 +2706,7 @@ if ((c.getPlayer().getLearnedSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel(
                 final ISkill CurrSkillData = SkillFactory.getSkill(CurrentLoopedSkillId);
                 if (chr.getLearnedSkillLevel(CurrSkillData) >= ReqSkillLevel && chr.getMasterLevel(CurrSkillData) < MasterLevel) {
                     canuse = true;
-                    if (Randomizer.nextInt(99) <= SuccessRate && SuccessRate != 0) {
+                    if (Randomizer.nextInt(100) < SuccessRate) {
                         success = true;
                         final ISkill skill2 = CurrSkillData;
                         chr.changeSkillLevel(skill2, chr.getLearnedSkillLevel(skill2), (byte) MasterLevel);

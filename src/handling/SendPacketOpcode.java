@@ -182,6 +182,7 @@ public enum SendPacketOpcode implements WritableIntValueHolder {
     MONSTERBOOK_CHANGE_COVER,
     FAIRY_PEND_MSG,
     VICIOUS_HAMMER,
+    VEGA_SCROLL,
     FISHING_BOARD_UPDATE,
     FISHING_CAUGHT,
     OX_QUIZ,

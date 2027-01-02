@@ -51,7 +51,9 @@ import handling.world.Broadcast;
 import handling.world.MaplePartyCharacter;
 import java.awt.Rectangle;
 import java.util.Collections;
+import java.util.Objects;
 import java.util.concurrent.locks.Lock;
+import java.util.function.IntFunction;
 import server.AutobanManager;
 import server.Randomizer;
 import server.RandomRewards;
@@ -410,6 +412,7 @@ public class InventoryHandler {
         // Anti cheat and validation
         List<Integer> scrollReqs = ii.getScrollReqs(scroll.getItemId());
         if (scrollReqs.size() > 0 && !scrollReqs.contains(toScroll.getItemId())) {
+            chr.dropMessage(5, scrollReqMessage(scrollReqs, ii::getName));
             c.send(InventoryPacket.getInventoryFull());
             return false;
         }
@@ -492,17 +495,32 @@ public class InventoryHandler {
             } else {
                 chr.getInventory(MapleInventoryType.EQUIP).removeItem(toScroll.getPosition());
             }
-        } else if (vegas == 0) {
+        } else {
             c.send(InventoryPacket.scrolledItem(scroll, scrolled, false, false));
         }
 
+        // 使用提升卡時，自己的結果由提升卡的視窗顯示
         chr.getMap().broadcastMessage(chr, InventoryPacket.getScrollEffect(c.getPlayer().getId(), scrollSuccess, legendarySpirit), vegas == 0);
+        if (vegas > 0) {
+            final boolean success = scrollSuccess == IEquip.ScrollResult.SUCCESS;
+            c.send(InventoryPacket.vegaScrollStart(success));
+            c.send(InventoryPacket.vegaScrollEnd(success));
+        }
 
         // equipped item was scrolled and changed
-        if (dst < 0 && (scrollSuccess == IEquip.ScrollResult.SUCCESS || scrollSuccess == IEquip.ScrollResult.CURSE) && vegas == 0) {
+        if (dst < 0 && (scrollSuccess == IEquip.ScrollResult.SUCCESS || scrollSuccess == IEquip.ScrollResult.CURSE)) {
             chr.equipChanged();
         }
         return true;
+    }
+
+    /** 專用卷軸用錯裝備時的說明。同名的裝備只列一次，最多列三個。 */
+    static String scrollReqMessage(final List<Integer> scrollReqs, final IntFunction<String> itemName) {
+        final List<String> names = scrollReqs.stream().map(itemName::apply).filter(Objects::nonNull).distinct().toList();
+        if (names.isEmpty()) {
+            return "此卷軸只能用在指定的裝備。";
+        }
+        return "此卷軸只能用在：" + String.join("、", names.subList(0, Math.min(names.size(), 3))) + (names.size() > 3 ? " 等裝備" : "");
     }
 
     public static final void useCatchItem(final SeekableLittleEndianAccessor slea, final MapleClient c, final MapleCharacter chr) {
@@ -1672,16 +1690,21 @@ if ((c.getPlayer().getLearnedSkillLevel(skillSPTo) + 1 <= skillSPTo.getMaxLevel(
         return CashUse.of(used, cc);
     }
 
+    /**
+     * 卷軸成功提升卡。客戶端按下確認後會鎖住視窗（ESC 也無效），只有 VEGA_SCROLL 能解除，
+     * 所以不論結果如何都必須回覆。客戶端不檢查專用卷軸的 req，用錯裝備時也會送出這個封包。
+     */
     private static CashUse useVega(final SeekableLittleEndianAccessor slea, final MapleClient c, final int itemId) {
-        boolean used = false;
-        boolean cc = false;
         slea.readInt(); // Inventory type, always eq
         final byte dst = (byte) slea.readInt();
         slea.readInt(); // Inventory type, always use
         final byte src = (byte) slea.readInt();
-        used = useUpgradeScroll(src, dst, (byte) 2, c, c.getPlayer(), itemId); //cannot use ws with vega but we dont care
-        cc = used;
-        return CashUse.of(used, cc);
+        // 提升卡不能和祝福卷軸一起使用，所以 ws 是 0。封包後面的祝福卷軸欄位，客戶端固定送 1，不能採用
+        final boolean used = useUpgradeScroll(src, dst, (byte) 0, c, c.getPlayer(), itemId);
+        if (!used) {
+            c.send(InventoryPacket.vegaScrollRefused());
+        }
+        return CashUse.of(used);
     }
 
     private static CashUse useSealingLock(final SeekableLittleEndianAccessor slea, final MapleClient c) {

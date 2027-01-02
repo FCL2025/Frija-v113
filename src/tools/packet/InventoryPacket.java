@@ -301,6 +301,31 @@ public class InventoryPacket {
         return mplew.getPacket();
     }
 
+    /**
+     * 卷軸成功提升卡的結果。需要兩個封包：第一個決定成功或失敗並開始播放動畫，
+     * 第二個讓動畫結束後顯示結果視窗。只送一個的話視窗會一直等下去。
+     */
+    public static MaplePacket vegaScrollStart(final boolean success) {
+        return vegaScroll(success ? 0x3C : 0x41);
+    }
+
+    public static MaplePacket vegaScrollEnd(final boolean success) {
+        return vegaScroll(success ? 0x3D : 0x3F);
+    }
+
+    /** 顯示「無法使用這個道具。」並關閉視窗。其他四個以外的代碼，客戶端都這樣處理。 */
+    public static MaplePacket vegaScrollRefused() {
+        return vegaScroll(0);
+    }
+
+    private static MaplePacket vegaScroll(final int code) {
+        final MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
+
+        mplew.writeShort(SendPacketOpcode.VEGA_SCROLL.getValue());
+        mplew.write(code);
+        return mplew.getPacket();
+    }
+
     //miracle cube?
     public static MaplePacket getPotentialEffect(final int chr, final int itemid) {
         MaplePacketLittleEndianWriter mplew = new MaplePacketLittleEndianWriter();
